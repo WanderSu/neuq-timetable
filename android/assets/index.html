@@ -1105,6 +1105,18 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
 #tabs{padding-bottom:7px}
 .tab-pill{top:7px;bottom:7px}
 .gridbox{padding-bottom:2px}
+/* 耗时操作遮罩 */
+#busy{position:fixed;inset:0;z-index:80;display:none;align-items:center;justify-content:center;
+  background:rgba(12,18,30,.26);-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#busy.on{display:flex}
+#busy .busy-card{display:flex;align-items:center;gap:10px;padding:14px 18px;border-radius:16px;
+  background:var(--v5-card,#fff);border:1px solid var(--v5-stroke,rgba(0,0,0,.06));
+  box-shadow:0 18px 44px rgba(20,35,60,.24);font-size:13px;color:var(--title);max-width:78vw}
+#busy .spin{width:16px;height:16px;flex:none;border-radius:50%;border:2px solid var(--line);
+  border-top-color:var(--primary);animation:busySpin .8s linear infinite}
+@keyframes busySpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){#busy .spin{animation-duration:2.6s}}
+#resync[disabled]{opacity:.6}
 #main{padding-top:var(--sat)}
 .wrap{padding-left:var(--sal);padding-right:var(--sar);padding-bottom:calc(74px + var(--sab))}
 /* 底部导航是悬浮胶囊（bottom:10px），要整体抬起来，不能只加内边距——
@@ -1327,7 +1339,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
       <div class="card settings-card note-card">
         <div class="note-copy">
           课表与空教室实时来自教务系统；空教室按「日期 + 节次」判定，按楼栋分组。<br>
-          「补课 / 调课 / 删除」只存本机，不会写回教务；重新导入后手动修改仍保留。<br>
+          「补课 / 调课 / 删除」只存本机，不会写回教务；点「重新导入课表」会用教务课表覆盖本机，并清掉这些手动修改（会先弹确认）。<br>
           教务登录过期会自动重登；未记住密码时就地输入一次即可，课表不会清空。
         </div>
       </div>
@@ -1379,6 +1391,10 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
   </div>
 </div>
 <div class="toast" id="toast"></div>
+<!-- 耗时操作的遮罩：重新导入课表时给出反馈，顺便挡住连点 -->
+<div id="busy" role="status" aria-live="polite">
+  <div class="busy-card"><i class="spin"></i><span id="busyTxt">正在处理…</span></div>
+</div>
 
 <script>
 'use strict';
@@ -1398,6 +1414,12 @@ const mondayOf=d=>{const x=new Date(d.getFullYear(),d.getMonth(),d.getDate());co
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 let toastT;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),1900);}
+/* 耗时操作遮罩：给出“正在…”的反馈，同时挡住重复点击 */
+let busyCount=0;
+function showBusy(m){busyCount++;const b=$('#busy');if($('#busyTxt'))$('#busyTxt').textContent=m||'正在处理…';if(b)b.classList.add('on');}
+function busyText(m){if(busyCount&&$('#busyTxt'))$('#busyTxt').textContent=m||'';}
+function hideBusy(){busyCount=Math.max(0,busyCount-1);if(!busyCount){const b=$('#busy');if(b)b.classList.remove('on');}}
+function isBusy(){return busyCount>0;}
 
 /* ============ 本机设置：主题 / 提醒 ============ */
 const CFG_KEY='neuq_cfg_v1';
@@ -3567,9 +3589,19 @@ $('#clearCache').onclick=()=>{
 };
 $('#resync').onclick=async()=>{
   if(!DB) return;
+  if(isBusy()) return;                 /* 正在导入时忽略重复点击 */
   const sid=DB.sid||DB.base.sid, pwd=savedPwd();
   if(!pwd){ toast('需要重新输入密码'); return showLogin(true); }
-  await doSync(sid,pwd);
+  const n=(DB.hidden||[]).length+(DB.manual||[]).length;
+  const msg='重新导入会用教务课表覆盖本机'+(n?'，并清掉你手动改过的 '+n+' 处（补课 / 调课 / 隐藏的课）':'')+'。确定继续？';
+  if(!confirm(msg)) return;
+  const btn=$('#resync'), oldTxt=btn.textContent;
+  btn.disabled=true; btn.textContent='正在导入…';
+  showBusy('正在导入课表…');
+  let ok=false;
+  try{ ok=await doSync(sid,pwd,{overwrite:true}); }
+  finally{ hideBusy(); btn.disabled=false; btn.textContent=oldTxt; }
+  if(!ok){ const e=$('#loginErr'); toast('导入失败：'+((e&&e.textContent)||'请检查网络或账号')); }
 };
 
 /* ============ 登录页 ============ */
@@ -3594,11 +3626,12 @@ $('#doLogin').onclick=async()=>{
 function showErr(m){ const e=$('#loginErr'); e.textContent=m; e.style.display='block'; }
 function hideErr(){ $('#loginErr').style.display='none'; }
 
-async function doSync(sid,pwd){
+async function doSync(sid,pwd,opts){
+  const overwrite=!!(opts&&opts.overwrite);
   hideErr();
   $('#doLogin').disabled=true; $('#loginSync').style.display='block';
   $('#lsBar').style.width='5%'; $('#lsSp').textContent='';
-  const step=(t,p)=>{ $('#lsSt').textContent=t; if(p)$('#lsBar').style.width=(p*100)+'%'; };
+  const step=(t,p)=>{ $('#lsSt').textContent=t; if(p)$('#lsBar').style.width=(p*100)+'%'; busyText(t); };
   try{
     const res=await syncAll(sid,pwd,step);
     step('正在保存…',.9);
@@ -3620,11 +3653,13 @@ async function doSync(sid,pwd){
       ids:res.ids||[],semis:res.semis||[],grades:res.grades||old.grades||null,
       byTerm,schemaV:2,
       calendarAnchor:res.calendarAnchor||old.calendarAnchor||{term:res.base.term,week1:res.base.week1},
-      parseV:6,authOut:false,hidden:same?(old.hidden||[]):(t.hidden||[]),
-      manual:same?(old.manual||[]):(t.manual||[]),
+      parseV:6,authOut:false,
+      hidden:overwrite?[]:(same?(old.hidden||[]):(t.hidden||[])),
+      manual:overwrite?[]:(same?(old.manual||[]):(t.manual||[])),
       exams:same?(old.exams||[]):(t.exams||[]),
       examSync:same?(old.examSync||null):(t.examSync||null),
       lastChanges:changes.length?{ts:Date.now(),items:changes}:old.lastChanges||null};
+    if(overwrite&&byTerm[newId]){ byTerm[newId].manual=[]; byTerm[newId].hidden=[]; }
     saveDB(); curW=DB.base.week1?Math.min(Math.max(weekOf(new Date()),1),DB.base.totalWeeks):1;
     $('#lsBar').style.width='100%'; $('#lsSt').textContent='导入完成';
     await wait(320);
@@ -3632,7 +3667,7 @@ async function doSync(sid,pwd){
     renderHeader(); renderTT(); if(DB.grades) renderGrade();
     requestAnimationFrame(()=>syncTabPill(false));
     sideEffects();
-    toast('已导入 '+DB.std.length+' 条 · '+courseList().length+' 门课');
+    toast((overwrite?'已按教务课表覆盖 · ':'已导入 ')+DB.std.length+' 条 · '+courseList().length+' 门课');
     if(changes.length) setTimeout(()=>showChanges(changes),500);
     return true;
   }catch(e){
