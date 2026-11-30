@@ -2851,7 +2851,7 @@ function renderExam(){
         return '<div class="exam-item'+(past?' past':'')+'" data-eid="'+esc(e.id)+'">'+
           '<div class="exam-date-mini"><b>'+esc(g.p.day)+'</b><span>'+esc(g.p.mon)+'</span></div>'+
           '<div class="exam-item-main"><b>'+esc(e.name)+'</b><small>'+esc(e.start||'')+(e.end?'–'+esc(e.end):'')+
-          (e.room?' · '+esc(e.room):'')+(e.type?' · '+esc(e.type):'')+'</small></div>'+
+          (e.room?' · '+esc(e.room):'')+(e.type?' · '+esc(e.type):'')+(+e.lead>0?' · 提前'+esc(examLeadLabel(e.lead)):'')+'</small></div>'+
           '<span class="badge '+(past?'':'warn')+'">'+esc(past?'已结束':examCountdown(e))+'</span></div>';
       }).join('');
   }).join('');
@@ -2859,6 +2859,7 @@ function renderExam(){
 function showExamForm(e){
   const cur=e?{...e}:{id:String(Date.now()),name:'',date:ymd(new Date()),start:'08:00',end:'10:00',room:'',type:'期中',note:''};
   let curType=cur.type||'期中';
+  let curLead=+cur.lead||0;
   const types=['期中','期末','随堂','补考','其他'];
   const body='<div style="padding:2px 2px 4px">'+
     '<div class="formrow"><label>名称</label><input class="txt" id="exName" placeholder="如 材料成型力学 期中" value="'+esc(cur.name)+'"></div>'+
@@ -2867,13 +2868,14 @@ function showExamForm(e){
     '<div class="formrow"><label>结束</label><input class="txt" id="exEnd" type="time" value="'+esc(cur.end)+'"></div>'+
     '<div class="formrow"><label>教室</label><input class="txt" id="exRoom" placeholder="可留空" value="'+esc(cur.room)+'"></div>'+
     '<div class="formrow"><label>类型</label><div class="chips" id="exType">'+types.map(t=>'<button class="chip sm'+(t===curType?' on':'')+'" data-et="'+esc(t)+'">'+esc(t)+'</button>').join('')+'</div></div>'+
+    '<div class="formrow"><label>提醒</label>'+examLeadChips('exLeadForm',curLead)+'</div>'+
     '<div class="formrow"><label>备注</label><input class="txt" id="exNote" placeholder="可留空" value="'+esc(cur.note)+'"></div></div>';
   sheet(e?'编辑考试':'添加考试',body,[
     {t:'保存',fn:()=>{
       const name=$('#exName').value.trim(),date=$('#exDate').value,start=$('#exStart').value,end=$('#exEnd').value;
       if(!name||!date||!start) return toast('名称、日期、开始时间不能为空');
       DB.exams=DB.exams||[];
-      const item={id:cur.id,name,date,start,end,room:$('#exRoom').value.trim(),type:curType,note:$('#exNote').value.trim(),src:'custom',semId:DB.base.semId||DB.base.term||''};
+      const item={id:cur.id,name,date,start,end,room:$('#exRoom').value.trim(),type:curType,note:$('#exNote').value.trim(),lead:curLead,src:'custom',semId:DB.base.semId||DB.base.term||''};
       const i=DB.exams.findIndex(x=>x.id===cur.id);
       if(i>=0) DB.exams[i]=item; else DB.exams.push(item);
       saveDB(); closeSheet(); renderExam(); toast('考试已保存');
@@ -2884,6 +2886,7 @@ function showExamForm(e){
     curType=b.dataset.et;
     document.querySelectorAll('#exType .chip').forEach(x=>x.classList.toggle('on',x===b));
   });
+  bindExamLeadChips('exLeadForm',v=>{ curLead=v; });
 }
 function showExamDetail(e){
   const t=examDay(e)+' '+(e.start||'')+(e.end?'–'+e.end:'');
@@ -2892,9 +2895,18 @@ function showExamDetail(e){
     '<div style="font-size:12px;color:#5F5E59;margin-top:6px">'+esc(t)+(e.room?' · '+esc(e.room):'')+'</div></div>'+
     '<div class="kv"><div class="k">类型</div><div class="v">'+esc(e.type||'—')+'</div></div>'+
     '<div class="kv"><div class="k">倒计时</div><div class="v">'+esc(examCountdown(e))+'</div></div>'+
+    '<div class="kv"><div class="k">提醒</div><div class="v">'+examLeadChips('exLeadDetail',e.lead||0)+'</div></div>'+
     (e.note?'<div class="kv"><div class="k">备注</div><div class="v">'+esc(e.note)+'</div></div>':''),
     [{t:'编辑',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>showExamForm(e),100)}},
      {t:'删除',c:'danger',fn:()=>{DB.exams=(DB.exams||[]).filter(x=>x.id!==e.id);saveDB();closeSheet();renderExam();toast('已删除');}}]);
+  /* 详情页里直接改提醒：立即保存并重挂闹钟 */
+  bindExamLeadChips('exLeadDetail',v=>{
+    const i=(DB.exams||[]).findIndex(x=>x.id===e.id);
+    if(i<0) return;
+    DB.exams[i].lead=v; e.lead=v; saveDB();
+    if(v&&window.Neuq&&Neuq.requestNotifPermission){ try{ Neuq.requestNotifPermission(); }catch(_){} }
+    toast(v?('已设置开考前 '+examLeadLabel(v)+'提醒'):'已关闭这场考试的提醒');
+  });
 }
 $('#examAdd').onclick=()=>showExamForm(null);
 $('#examSync').onclick=async()=>{
@@ -2905,7 +2917,8 @@ $('#examSync').onclick=async()=>{
     const r=await fetchExams();
     if(!r.items.length){ toast('教务这个批次还没有考试安排'); return; }
     const custom=(DB.exams||[]).filter(e=>e.src!=='jw');
-    DB.exams=custom.concat(r.items);
+    const prevLead={}; (DB.exams||[]).forEach(x=>{ if(+x.lead>0) prevLead[x.id]=+x.lead; });
+    DB.exams=custom.concat(r.items.map(x=>Object.assign({},x,{lead:prevLead[x.id]||0})));
     DB.examSync={ts:Date.now(),batch:r.batch};
     saveDB(); renderExam();
     toast('已同步 '+r.items.length+' 场期末考试');
@@ -3354,7 +3367,7 @@ $('#nowBar').onclick=()=>{
 let sideT=null;
 function sideEffects(){
   clearTimeout(sideT);
-  sideT=setTimeout(()=>{ syncReminders(); pushWidget(); },400);
+  sideT=setTimeout(()=>{ syncReminders(); pushWidget(); pushExamReminders(); },400);
 }
 function buildAlarms(){
   if(!CFG.remind||!DB||!DB.base||!DB.base.week1) return [];
@@ -3379,6 +3392,27 @@ function buildAlarms(){
 function syncReminders(){
   if(!window.Neuq||!Neuq.scheduleReminders) return;
   try{ Neuq.scheduleReminders(JSON.stringify({on:!!CFG.remind,lead:+CFG.lead||10,items:buildAlarms()})); }catch(e){}
+}
+/* 考试提醒：每场考试单独设置提前量（0=不提醒） */
+const EXAM_LEADS=[{v:0,l:'不提醒'},{v:30,l:'30 分钟'},{v:60,l:'1 小时'},{v:120,l:'2 小时'}];
+function examLeadLabel(v){ const o=EXAM_LEADS.find(x=>x.v===+v); return o?o.l:'不提醒'; }
+function pushExamReminders(){
+  if(!window.Neuq||!Neuq.scheduleExamReminders) return;
+  const items=(DB&&DB.exams?DB.exams:[]).filter(e=>e&&+e.lead>0&&e.date&&e.start)
+    .map(e=>({name:e.name||'考试',date:e.date,start:e.start,room:e.room||'',lead:+e.lead}));
+  try{ Neuq.scheduleExamReminders(JSON.stringify({items:items})); }catch(e){}
+}
+/* 提醒选项按钮：在详情页和编辑表单里共用 */
+function examLeadChips(id,cur){
+  return '<div class="chips" id="'+id+'">'+EXAM_LEADS.map(o=>
+    '<button class="chip sm'+(+cur===o.v?' on':'')+'" data-lead="'+o.v+'">'+o.l+'</button>').join('')+'</div>';
+}
+function bindExamLeadChips(id,onPick){
+  const box=document.getElementById(id); if(!box) return;
+  box.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    box.querySelectorAll('.chip').forEach(x=>x.classList.toggle('on',x===b));
+    onPick(+b.dataset.lead);
+  });
 }
 function snapshot(){
   if(!DB||!DB.base||!DB.base.week1) return null;

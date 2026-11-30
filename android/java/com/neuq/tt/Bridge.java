@@ -269,6 +269,7 @@ public class Bridge {
         SecureStore.clear(ctx);
         sp.edit().clear().apply();
         try { Reminders.clearAll(ctx); } catch (Exception ignored) {}
+        try { ExamReminders.clearAll(ctx); } catch (Exception ignored) {}
         try { TodayWidget.clear(ctx); } catch (Exception ignored) {}
         try { WeekWidget.clear(ctx); } catch (Exception ignored) {}
         try { DaysWidget.refresh(ctx); } catch (Exception ignored) {}
@@ -336,6 +337,22 @@ public class Bridge {
     @JavascriptInterface
     public void scheduleReminders(String json) {
         try { Reminders.schedule(ctx, new JSONObject(json)); } catch (Exception ignored) {}
+    }
+
+    /** 考试提醒：{items:[{name,date,start,room,lead}]}，lead 为提前分钟数。 */
+    @JavascriptInterface
+    public void scheduleExamReminders(final String json) {
+        WidgetTrace.add(ctx, "bridge.examReminders", "len=" + (json == null ? -1 : json.length()));
+        try {
+            ExamReminders.schedule(ctx, json);
+        } catch (Throwable t) {
+            WidgetTrace.add(ctx, "bridge.examReminders", "FAIL " + t);
+        }
+    }
+
+    @JavascriptInterface
+    public void testExamNotification() {
+        Notif.showExam(ctx, "考试提醒（测试）", "14:00 · 工学馆 215 · 1 小时后开考", 9101);
     }
 
     @JavascriptInterface
