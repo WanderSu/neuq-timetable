@@ -34,6 +34,18 @@ class WidgetData {
 
     boolean valid() { return root != null && days != null && days.length() > 0; }
 
+    /** 今日课程的原始数组（供组件列表使用）；未同步或今天无课时返回空数组。 */
+    static JSONArray todayItems(Context c) {
+        WidgetData d = load(c);
+        if (!d.valid() || d.todayIndex() < 0) return new JSONArray();
+        return d.items(d.todayIndex());
+    }
+
+    /** 组件标题栏右侧的短日期，如 "11.30 周一"。 */
+    static String shortNow() {
+        return new SimpleDateFormat("M.d", Locale.CHINA).format(new Date()) + " " + weekdayNow();
+    }
+
     int todayIndex() {
         if (days == null) return -1;
         for (int i = 0; i < days.length(); i++) {

@@ -32,7 +32,7 @@ public class TodayWidget extends AppWidgetProvider {
         WidgetTrace.add(c, "today.update", "id=" + id + " begin");
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         try {
-            m.updateAppWidget(id, safeBuild(c, id));
+            push(m, c, id, safeBuild(c, id));
             WidgetTrace.add(c, "today.update", "id=" + id + " updateAppWidget returned");
         } catch (Throwable t) {
             WidgetTrace.add(c, "today.update", "id=" + id + " FAIL " + t);
@@ -51,7 +51,7 @@ public class TodayWidget extends AppWidgetProvider {
         WidgetTrace.add(c, "today.onUpdate", "ids=" + (ids == null ? -1 : ids.length));
         if (ids != null) for (int id : ids) {
             try {
-                m.updateAppWidget(id, safeBuild(c, id));
+                push(m, c, id, safeBuild(c, id));
                 WidgetTrace.add(c, "today.onUpdate", "id=" + id + " updateAppWidget returned");
             } catch (Throwable t) {
                 WidgetTrace.add(c, "today.onUpdate", "id=" + id + " FAIL " + t);
@@ -62,7 +62,7 @@ public class TodayWidget extends AppWidgetProvider {
 
     @Override public void onAppWidgetOptionsChanged(Context c, AppWidgetManager m, int id, Bundle o) {
         WidgetTrace.add(c, "today.optionsChanged", "id=" + id + " options=" + (o == null ? "null" : o.keySet()));
-        try { m.updateAppWidget(id, safeBuild(c, id)); }
+        try { push(m, c, id, safeBuild(c, id)); }
         catch (Throwable t) { WidgetTrace.add(c, "today.optionsChanged", "FAIL " + t); }
     }
 
@@ -121,6 +121,11 @@ public class TodayWidget extends AppWidgetProvider {
         WidgetTrace.add(c, "today.clear", "ids=" + ids.length);
     }
 
+    private static void push(AppWidgetManager m, Context c, int id, RemoteViews v) {
+        m.updateAppWidget(id, v);
+        try { m.notifyAppWidgetViewDataChanged(id, R.id.widget_list); } catch (Throwable ignored) {}
+    }
+
     static RemoteViews safeBuild(Context c, int id) {
         WidgetTrace.add(c, "today.safeBuild", "id=" + id + " begin");
         try {
@@ -150,18 +155,16 @@ public class TodayWidget extends AppWidgetProvider {
         if (w <= 0) w = 250;
         if (h <= 0) h = 140;
         boolean small = w < 200 || h < 125;
-        boolean medium = !small && h < 205;
-        boolean detailed = !small && !medium;
 
         WidgetData d = WidgetData.load(c);
         WidgetTrace.add(c, "today.build", "id=" + id + " w=" + w + " h=" + h
-            + " small=" + small + " medium=" + medium + " valid=" + d.valid()
-            + " todayIndex=" + d.todayIndex());
-        int layout = small ? R.layout.widget_today_small
-            : (medium ? R.layout.widget_today_medium : R.layout.widget_today);
-        RemoteViews v = new RemoteViews(c.getPackageName(), layout);
-        WidgetTrace.add(c, "today.build", "layout=" + layout + " created");
+            + " small=" + small + " valid=" + d.valid() + " todayIndex=" + d.todayIndex());
+        return small ? buildSmall(c, d) : buildList(c, d);
+    }
 
+    /** 小尺寸：单卡展示当前/下一节课。 */
+    private static RemoteViews buildSmall(Context c, WidgetData d) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today_small);
         boolean hasToday = d.valid() && d.todayIndex() >= 0;
         JSONArray todayItems = hasToday ? d.items(d.todayIndex()) : new JSONArray();
         JSONObject cur = WidgetData.current(todayItems);
@@ -172,9 +175,7 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_date, d.dateText());
         v.setTextViewText(R.id.widget_week, d.weekLabel());
 
-        String status = hasToday
-            ? WidgetData.statusLabel(todayItems, cur, nxt)
-            : "课表待同步";
+        String status = hasToday ? WidgetData.statusLabel(todayItems, cur, nxt) : "课表待同步";
         v.setTextViewText(R.id.widget_status, status);
         v.setInt(R.id.widget_status, "setBackgroundResource",
             hasToday ? WidgetData.statusBg(cur, nxt) : R.drawable.widget_status_none);
@@ -187,50 +188,56 @@ public class TodayWidget extends AppWidgetProvider {
             v.setTextViewText(R.id.widget_name, d.valid() ? "本周课表待同步" : "还没有课表");
             v.setTextViewText(R.id.widget_meta, d.valid() ? "打开 App 刷新本周" : "登录教务后会自动同步");
             v.setTextViewText(R.id.widget_next, "点开 App 完成一次同步");
-            if (detailed) {
-                v.setViewVisibility(R.id.widget_list_title, View.GONE);
-                v.setViewVisibility(R.id.widget_list, View.GONE);
-            }
         } else if (focus == null) {
             v.setInt(R.id.widget_hero, "setBackgroundResource", R.drawable.widget_course_none);
             v.setInt(R.id.widget_accent, "setBackgroundColor", 0xFF8A97A8);
             v.setTextViewText(R.id.widget_name, "今天没有课");
             v.setTextViewText(R.id.widget_meta, "今天没有更多安排");
             v.setTextViewText(R.id.widget_next, WidgetData.nextText(null, tomorrow));
-            if (detailed) {
-                v.setViewVisibility(R.id.widget_list_title, View.GONE);
-                v.setViewVisibility(R.id.widget_list, View.GONE);
-            }
         } else {
             v.setInt(R.id.widget_hero, "setBackgroundResource", WidgetData.courseBg(focus));
             v.setInt(R.id.widget_accent, "setBackgroundColor", WidgetData.accent(focus));
             v.setTextViewText(R.id.widget_name, WidgetData.name(focus));
-            boolean compact = small || medium;
-            v.setTextViewText(R.id.widget_meta,
-                compact ? WidgetData.joinShortMeta(focus) : WidgetData.joinMeta(focus));
-            v.setTextViewText(R.id.widget_next,
-                compact ? WidgetData.shortNextText(nxt, tomorrow) : WidgetData.nextText(nxt, tomorrow));
-            if (detailed) {
-                v.setTextViewText(R.id.widget_list_title, "今日安排");
-            }
+            v.setTextViewText(R.id.widget_meta, WidgetData.joinShortMeta(focus));
+            v.setTextViewText(R.id.widget_next, WidgetData.shortNextText(nxt, tomorrow));
         }
+        v.setOnClickPendingIntent(R.id.widget_root, openApp(c));
+        return v;
+    }
 
-        if (detailed) {
-            int rows = fillRows(c, v, d, todayItems, focus, h);
-            boolean tall = h >= 205 && rows > 0;
-            v.setViewVisibility(R.id.widget_list_title, tall ? View.VISIBLE : View.GONE);
-            v.setViewVisibility(R.id.widget_list, tall ? View.VISIBLE : View.GONE);
+    /** 常规尺寸：一行标题 + 可上下滑动的课程列表。 */
+    private static RemoteViews buildList(Context c, WidgetData d) {
+        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today_list);
+        String sem = d.sem(), week = d.weekLabel();
+        String left = sem.length() > 0 ? sem : "东秦课表";
+        if (week.length() > 0 && !week.equals("东秦课表")) left = left + " · " + week;
+        v.setTextViewText(R.id.widget_term, left);
+        v.setTextViewText(R.id.widget_date, WidgetData.shortNow());
+        v.setEmptyView(R.id.widget_list, R.id.widget_empty);
+        v.setTextViewText(R.id.widget_empty, emptyText(d));
+        v.setRemoteAdapter(R.id.widget_list, new Intent(c, TodayWidgetService.class));
+        v.setPendingIntentTemplate(R.id.widget_list, openApp(c));
+        v.setOnClickPendingIntent(R.id.widget_root, openApp(c));
+        return v;
+    }
+
+    /** 空态文案：优先提示明天第一节课，避免组件只剩一句「没有课」。 */
+    private static String emptyText(WidgetData d) {
+        if (!d.valid()) return "还没有课表\n打开 App 完成一次同步";
+        if (d.todayIndex() < 0) return "本周课表待同步\n打开 App 刷新";
+        JSONObject t = d.tomorrowFirst();
+        if (t != null) {
+            return "今天没有课\n明天 " + WidgetData.timeRange(t) + " " + WidgetData.name(t);
         }
+        return "今天没有课";
+    }
 
+    private static PendingIntent openApp(Context c) {
         Intent open = new Intent(c, MainActivity.class);
         open.setAction(Intent.ACTION_MAIN);
         open.addCategory(Intent.CATEGORY_LAUNCHER);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        v.setOnClickPendingIntent(R.id.widget_root,
-            PendingIntent.getActivity(c, 10, open, piFlags()));
-        WidgetTrace.add(c, "today.build", "id=" + id + " content+click set, hasToday=" + hasToday
-            + " focus=" + (focus == null ? "null" : WidgetData.name(focus)));
-        return v;
+        return PendingIntent.getActivity(c, 10, open, piFlags());
     }
 
     /** 诊断用：用最小 RemoteViews 覆盖今日组件，判断 Provider 更新与 launcher 渲染是否正常。 */
@@ -281,37 +288,6 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_status, "读取失败");
         v.setTextViewText(R.id.widget_name, "点按打开 App 刷新");
         return v;
-    }
-
-    private static int fillRows(Context c, RemoteViews v, WidgetData d, JSONArray items,
-                                JSONObject focus, int h) {
-        int[] row = {R.id.widget_row1, R.id.widget_row2, R.id.widget_row3};
-        int[] time = {R.id.widget_lt1, R.id.widget_lt2, R.id.widget_lt3};
-        int[] name = {R.id.widget_ln1, R.id.widget_ln2, R.id.widget_ln3};
-        int[] room = {R.id.widget_lr1, R.id.widget_lr2, R.id.widget_lr3};
-        List<JSONObject> future = new ArrayList<JSONObject>();
-        if (d.valid()) {
-            int now = WidgetData.nowMinutes();
-            for (int i = 0; i < items.length(); i++) {
-                JSONObject it = items.optJSONObject(i);
-                if (it != null && WidgetData.minutes(it.opt("s")) > now) future.add(it);
-            }
-        }
-        int start = 0;
-        int maxRows = h >= 260 ? 3 : 2;
-        if (focus != null && !future.isEmpty() && future.get(0) == focus) start = 1;
-        for (int i = 0; i < row.length; i++) {
-            if (i >= maxRows || i + start >= future.size()) {
-                v.setViewVisibility(row[i], View.GONE);
-                continue;
-            }
-            JSONObject it = future.get(i + start);
-            v.setViewVisibility(row[i], View.VISIBLE);
-            v.setTextViewText(time[i], WidgetData.clock(it.opt("s")));
-            v.setTextViewText(name[i], WidgetData.name(it));
-            v.setTextViewText(room[i], WidgetData.place(it));
-        }
-        return Math.max(0, Math.min(maxRows, future.size() - start));
     }
 
     static void save(Context c, String json) {

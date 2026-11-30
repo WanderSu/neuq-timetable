@@ -41,6 +41,11 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_today_info" />
         </receiver>
 
+        <!-- 今日课表组件的列表数据源：组件的上下滚动依赖集合型 RemoteViews -->
+        <service android:name=".TodayWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
         <receiver android:name=".WeekWidget" android:exported="true" android:label="@string/widget_week_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
