@@ -1314,7 +1314,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
       </div>
       <div class="section-head page-section"><span>桌面与导出</span><small>离开 App 也能用</small></div>
       <div class="card settings-card">
-        <div class="setrow"><div class="sl"><b>桌面小组件</b><small>4×2 今日课程 + 4×4 本周课程，两个组件</small></div></div>
+        <div class="setrow"><div class="sl"><b>桌面小组件</b><small>4×2 今日课程 · 4×2 今明两天 · 4×4 本周课程 · 2×2 考试倒计时</small></div></div>
         <div class="hint">长按桌面空白 → 小组件 → 找到「东秦课表」，可添加「今日课程」或「本周课程」。内容随课表和上课进度自动更新。</div>
         <button class="btn ghost sm" id="widgetNow" style="margin-top:8px">立即刷新小组件</button>
         <button class="btn ghost sm" id="widgetProbe" style="margin-top:8px">组件渲染自检</button>
@@ -3510,9 +3510,11 @@ function renderMe(){
   const weekText='第 '+Math.min(Math.max(w,1),DB.base.totalWeeks)+' 周';
   $('#meWeek').textContent=weekText+'（共 '+DB.base.totalWeeks+' 周）';
   const wc=$('#meWeekChip'); if(wc) wc.textContent=weekText;
-  const syncText=new Date(DB.ts).toLocaleString('zh-CN',{hour12:false});
+  /* 老数据或缺字段时不要显示 Invalid Date */
+  const tsOk=DB.ts&&!isNaN(new Date(DB.ts).getTime());
+  const syncText=tsOk?new Date(DB.ts).toLocaleString('zh-CN',{hour12:false}):'尚未同步';
   $('#meSync').textContent=syncText;
-  const ss=$('#meSyncShort'); if(ss) ss.textContent='上次同步 '+new Date(DB.ts).toLocaleDateString('zh-CN');
+  const ss=$('#meSyncShort'); if(ss) ss.textContent=tsOk?('上次同步 '+new Date(DB.ts).toLocaleDateString('zh-CN')):'尚未同步';
   $('#meData').textContent=DB.std.length+' 条课表 · '+courseList().length+' 门课'+
     (DB.manual.length?' · '+DB.manual.length+' 条手动':'')+
     (DB.exams&&DB.exams.length?(' · 考试 '+DB.exams.length+' 场'):'')+
