@@ -1206,7 +1206,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
         <div class="chips gterms" id="gTerms"></div>
       </div>
       <div class="card grade-list-card" id="gList" style="padding:4px 14px 8px"></div>
-      <div class="gnote">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
+      <div class="gnote" id="gRule">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
     </div>
 
     <!-- 考试 -->
@@ -1832,31 +1832,50 @@ async function fetchGrades() {
 }
 
 function gpaScheme(){ return 'new'; }   // 学校统一按 5.0 制官方算法折算
+/* 绩点办法按入学年份区分：
+   2025 级起 → 东秦教〔2025〕17 号（两级分制不纳入，绩点保留 4 位小数）
+   2019 级起 → 东秦教〔2019〕16 号（两级分制合格=3、不合格=0，绩点保留 2 位小数） */
+function gradeRule(){
+  const sid=String((DB&&DB.base&&DB.base.sid)||'');
+  const y=parseInt(sid.slice(0,4),10);
+  return (y>=2025)?'new':'old';
+}
 function gradeNum(r){
   const s=String(r.final||r.score||'').trim();
   if(!s) return null;
   const n=parseFloat(s); if(!isNaN(n)) return n;
-  /* 只折算五级分制（东秦教〔2025〕17 号第三条）：优秀/良好/中等/及格/不及格 → 95/85/75/65/0 */
-  const level={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0};
-  return Object.prototype.hasOwnProperty.call(level,s)?level[s]:null;
+  /* 五级分制：优秀/良好/中等/及格/不及格 → 95/85/75/65/0（两份办法一致） */
+  const five={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0};
+  return Object.prototype.hasOwnProperty.call(five,s)?five[s]:null;
+}
+function twoLevel(r){
+  const s=String(r.final||r.score||'').trim();
+  if(/^(合格|通过)$/.test(s)) return 'pass';
+  if(/^(不合格|不通过)$/.test(s)) return 'fail';
+  return null;
 }
 function gradeExcluded(r){
-  const cat=String(r.cat||''), st=String(r.status||''), s=String(r.final||r.score||'').trim();
+  const cat=String(r.cat||''), st=String(r.status||'');
   if(/缓考/.test(st)) return true;
-  if(/通识选修|辅修|微专业|双学位/.test(cat)) return true;
-  /* 两级分制课程（第四条）不纳入平均学分绩点 */
-  if(/^(合格|不合格|通过|不通过)$/.test(s)) return true;
-  return gradeNum(r)===null;
+  if(gradeRule()==='new'){
+    if(/通识选修|辅修|微专业|双学位/.test(cat)) return true;
+    if(twoLevel(r)) return true;              // 2025-17 号：两级分制不纳入
+    return gradeNum(r)===null;
+  }
+  /* 2019-16 号：剔除公共基础课中的文化素质类选修课（现行培养方案里即通识选修）、
+     个性培养课程中的课外实践环节，以及辅修、微专业、双学位课程 */
+  if(/文化素质|通识|课外实践|辅修|微专业|双学位/.test(cat)) return true;
+  return gradeNum(r)===null && twoLevel(r)===null;
 }
 function courseGp(r){
-  if(gpaScheme()==='new'){
-    const x=gradeNum(r); if(x===null) return null;
-    return x>=60 ? x/10-5 : 0;
+  const two=twoLevel(r), x=gradeNum(r);
+  if(gradeRule()==='new'){
+    if(x===null) return null;
+    return Math.round((x>=60?x/10-5:0)*1e4)/1e4;      // 保留 4 位
   }
-  const gp=parseFloat(r.gp);
-  if(!isNaN(gp)) return gp;
-  const x=gradeNum(r); if(x===null) return null;
-  return x>=90?4.0:x>=80?3.0:x>=70?2.0:x>=60?1.0:0;
+  if(two) return two==='pass'?3:0;                    // 2019-16 号：合格=3、不合格=0
+  if(x===null) return null;
+  return Math.round((x>=60?x/10-5:0)*100)/100;        // 保留 2 位
 }
 let gFilter = '';
 function renderGrade() {
@@ -1864,6 +1883,10 @@ function renderGrade() {
   const hero = $('#gGpa'), sum = $('#gSum'), list = $('#gList'), terms = $('#gTerms');
   const creditsEl = $('#gCredits'), avgEl = $('#gAvg'), countEl = $('#gCount'), distEl = $('#gDist');
   const chip = $('#gCountChip'), gauge = $('#gGauge');
+  const ruleEl = $('#gRule');
+  if (ruleEl) ruleEl.textContent = gradeRule() === 'new'
+    ? '按《东秦教〔2025〕17号》计算（2025 级起）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制不纳入；缓考、通识选修、辅修/微专业/双学位不计入。数据只读教务。'
+    : '按《东秦教〔2019〕16号》计算（2019–2024 级）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制合格=3、不合格=0；缓考、文化素质类选修课、课外实践环节、辅修/双学位不计入。数据只读教务。';
   if (!g || !g.rows || !g.rows.length) {
     if (hero) hero.textContent = '—';
     if (sum) sum.textContent = '还没有成绩数据，登录后会自动读取';
