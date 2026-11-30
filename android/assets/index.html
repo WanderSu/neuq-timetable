@@ -3391,7 +3391,9 @@ function snapshot(){
     }).sort((x,y)=>x.s<y.s?-1:1);
     days.push({date:ymd(d),w:wn,items:items});
   }
-  return {week:w,total:DB.base.totalWeeks||18,sem:DB.base.semName||DB.base.term||'',sid:DB.base.sid||'',days:days};
+  const ex=(DB.exams||[]).filter(e=>e&&e.date&&e.date>=ymd(todayDate)).map(e=>({name:e.name||'',date:e.date,start:e.start||'',end:e.end||'',room:e.room||''}))
+    .sort((a,b)=>((a.date+' '+(a.start||'08:00'))<(b.date+' '+(b.start||'08:00'))?-1:1));
+  return {week:w,total:DB.base.totalWeeks||18,sem:DB.base.semName||DB.base.term||'',sid:DB.base.sid||'',days:days,exams:ex};
 }
 function pushWidget(){
   if(!window.Neuq||!Neuq.updateWidget) return;

@@ -6,4 +6,6 @@
     <string name="widget_week_desc">本周课程分布，今天高亮</string>
     <string name="widget_days_name">今明两天课表</string>
     <string name="widget_days_desc">今天与明天的课程，分组显示，可上下滑动</string>
+    <string name="widget_exam_name">考试倒计时</string>
+    <string name="widget_exam_desc">显示离最近一场考试还有多久</string>
 </resources>

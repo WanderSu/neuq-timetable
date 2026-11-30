@@ -64,6 +64,13 @@
             android:permission="android.permission.BIND_REMOTEVIEWS"
             android:exported="false" />
 
+        <receiver android:name=".ExamWidget" android:exported="true" android:label="@string/widget_exam_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_exam_info" />
+        </receiver>
+
         <provider android:name=".ExportProvider" android:authorities="com.neuq.tt.export"
             android:exported="false" android:grantUriPermissions="true" />
     </application>

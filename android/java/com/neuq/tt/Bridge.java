@@ -271,6 +271,8 @@ public class Bridge {
         try { Reminders.clearAll(ctx); } catch (Exception ignored) {}
         try { TodayWidget.clear(ctx); } catch (Exception ignored) {}
         try { WeekWidget.clear(ctx); } catch (Exception ignored) {}
+        try { DaysWidget.refresh(ctx); } catch (Exception ignored) {}
+        try { ExamWidget.clear(ctx); } catch (Exception ignored) {}
         WidgetTrace.clear(ctx);
         try {
             CookieManager cm = CookieManager.getInstance();

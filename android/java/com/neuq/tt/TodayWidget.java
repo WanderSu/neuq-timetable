@@ -90,6 +90,7 @@ public class TodayWidget extends AppWidgetProvider {
             refresh(c);
             WeekWidget.refresh(c);
             DaysWidget.refresh(c);
+            ExamWidget.refresh(c);
             return;
         }
         super.onReceive(c, in);
@@ -119,6 +120,7 @@ public class TodayWidget extends AppWidgetProvider {
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
         for (int id : ids) update(c, id);
         DaysWidget.refresh(c);
+        ExamWidget.refresh(c);
         cancelAlarms(c);
         WidgetTrace.add(c, "today.clear", "ids=" + ids.length);
     }
@@ -299,6 +301,7 @@ public class TodayWidget extends AppWidgetProvider {
         refresh(c);
         WeekWidget.refresh(c);
         DaysWidget.refresh(c);
+        ExamWidget.refresh(c);
         schedule(c);
     }
 
