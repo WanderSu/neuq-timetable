@@ -1097,7 +1097,14 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
   --sab:env(safe-area-inset-bottom,0px);
   --sal:env(safe-area-inset-left,0px);
   --sar:env(safe-area-inset-right,0px);
+  /* 原生下发的 inset 已经算进 --sab（底栏整体上移），页面内旧的 env() 回退必须归零，
+     否则 WebView 自己也会返回手势条高度，等于算两遍，指示胶囊会被顶上去 */
+  --v5-safe:0px;
 }
+/* 指示胶囊、底栏内边距都按「栏内坐标」定位，不参与安全区计算 */
+#tabs{padding-bottom:7px}
+.tab-pill{top:7px;bottom:7px}
+.gridbox{padding-bottom:2px}
 #main{padding-top:var(--sat)}
 .wrap{padding-left:var(--sal);padding-right:var(--sar);padding-bottom:calc(74px + var(--sab))}
 /* 底部导航是悬浮胶囊（bottom:10px），要整体抬起来，不能只加内边距——
