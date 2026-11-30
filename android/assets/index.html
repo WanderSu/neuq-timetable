@@ -1206,7 +1206,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
         <div class="chips gterms" id="gTerms"></div>
       </div>
       <div class="card grade-list-card" id="gList" style="padding:4px 14px 8px"></div>
-      <div class="gnote">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100）；五级制按 95/85/75/65/0 折算，两级制合格·通过按 65、不合格·不通过按 0 计入；缓考、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
+      <div class="gnote">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
     </div>
 
     <!-- 考试 -->
@@ -1836,15 +1836,16 @@ function gradeNum(r){
   const s=String(r.final||r.score||'').trim();
   if(!s) return null;
   const n=parseFloat(s); if(!isNaN(n)) return n;
-  /* 等级制同样折算成绩点：五级制 95/85/75/65/0，两级制合格·通过按及格档 65、不合格·不通过按 0 */
-  const level={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0,
-               '合格':65,'通过':65,'不合格':0,'不通过':0};
+  /* 只折算五级分制（东秦教〔2025〕17 号第三条）：优秀/良好/中等/及格/不及格 → 95/85/75/65/0 */
+  const level={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0};
   return Object.prototype.hasOwnProperty.call(level,s)?level[s]:null;
 }
 function gradeExcluded(r){
-  const cat=String(r.cat||''), st=String(r.status||'');
+  const cat=String(r.cat||''), st=String(r.status||''), s=String(r.final||r.score||'').trim();
   if(/缓考/.test(st)) return true;
   if(/通识选修|辅修|微专业|双学位/.test(cat)) return true;
+  /* 两级分制课程（第四条）不纳入平均学分绩点 */
+  if(/^(合格|不合格|通过|不通过)$/.test(s)) return true;
   return gradeNum(r)===null;
 }
 function courseGp(r){
