@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 31+：云备份和换机迁移都排除凭据/Cookie/提醒/组件日志；普通课表仍在 WebView 本地数据中。 -->
+<data-extraction-rules>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
+        <exclude domain="sharedpref" path="neuq_cookies.xml" />
+        <exclude domain="sharedpref" path="neuq_secure.xml" />
+        <exclude domain="sharedpref" path="neuq_reminders.xml" />
+        <exclude domain="sharedpref" path="neuq_widget_log.xml" />
+    <exclude domain="file" path="app_webview/Default/Cookies" />
+    <exclude domain="file" path="app_webview/Default/Cookies-journal" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="sharedpref" path="neuq_cookies.xml" />
+        <exclude domain="sharedpref" path="neuq_secure.xml" />
+        <exclude domain="sharedpref" path="neuq_reminders.xml" />
+        <exclude domain="sharedpref" path="neuq_widget_log.xml" />
+    <exclude domain="file" path="app_webview/Default/Cookies" />
+    <exclude domain="file" path="app_webview/Default/Cookies-journal" />
+    </device-transfer>
+</data-extraction-rules>

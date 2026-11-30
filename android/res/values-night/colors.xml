@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="widget_glass_a">#F2161E2B</color>
+    <color name="widget_glass_b">#EA0C1220</color>
+    <color name="widget_inset">#D91C2634</color>
+    <color name="widget_inset_line">#22FFFFFF</color>
+    <color name="widget_bg">#F2161E2B</color>
+    <color name="widget_title">#F2F6FC</color>
+    <color name="widget_text">#C3CEDD</color>
+    <color name="widget_muted">#8E9AAA</color>
+    <color name="widget_line">#22FFFFFF</color>
+    <color name="widget_today_bg">#DCE9FA</color>
+    <color name="widget_today_text">#102033</color>
+    <color name="widget_course_text">#E4EDFA</color>
+    <color name="widget_course_blue">#1E2E44</color>
+    <color name="widget_course_green">#1D3328</color>
+    <color name="widget_course_amber">#352D20</color>
+    <color name="widget_course_rose">#38232A</color>
+    <color name="widget_course_teal">#1C3336</color>
+    <color name="widget_course_violet">#2B2440</color>
+    <color name="widget_course_none">#202836</color>
+    <color name="widget_empty">#0FFFFFFF</color>
+    <color name="widget_status_class_bg">#1B3552</color>
+    <color name="widget_status_class_text">#BBD5F5</color>
+    <color name="widget_status_next_bg">#3A2C1B</color>
+    <color name="widget_status_next_text">#F0CE9B</color>
+    <color name="widget_status_none_bg">#242B36</color>
+    <color name="widget_status_none_text">#B9C4D4</color>
+</resources>

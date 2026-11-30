@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today_name">今日课表</string>
+    <string name="widget_today_desc">当前课程、下一节课、时间与教室</string>
+    <string name="widget_week_name">周课表</string>
+    <string name="widget_week_desc">本周课程分布，今天高亮</string>
+</resources>

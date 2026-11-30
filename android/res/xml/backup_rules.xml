@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- API 23-30：普通课表数据可备份；Cookie、Keystore 密文、提醒和组件诊断日志排除。 -->
+<full-backup-content>
+    <exclude domain="sharedpref" path="neuq_cookies.xml" />
+    <exclude domain="sharedpref" path="neuq_secure.xml" />
+    <exclude domain="sharedpref" path="neuq_reminders.xml" />
+    <exclude domain="sharedpref" path="neuq_widget_log.xml" />
+    <exclude domain="file" path="app_webview/Default/Cookies" />
+    <exclude domain="file" path="app_webview/Default/Cookies-journal" />
+</full-backup-content>

@@ -1,0 +1,333 @@
+package com.neuq.tt;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.text.SimpleDateFormat;
+import java.util.Calendar;
+import java.util.Date;
+import java.util.Locale;
+
+/** 小组件只读这份快照：不新增数据源，不改 H5 的课表模型。 */
+class WidgetData {
+    static final String P = "neuq_widget";
+    final JSONObject root;
+    final JSONArray days;
+    final String today;
+
+    private WidgetData(JSONObject root) {
+        this.root = root;
+        this.days = root == null ? null : root.optJSONArray("days");
+        this.today = ymd(new Date());
+    }
+
+    static WidgetData load(Context c) {
+        SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
+        String raw = sp.getString("data", "");
+        if (raw == null || raw.length() == 0) return new WidgetData(null);
+        try { return new WidgetData(new JSONObject(raw)); }
+        catch (Exception e) { return new WidgetData(null); }
+    }
+
+    boolean valid() { return root != null && days != null && days.length() > 0; }
+
+    int todayIndex() {
+        if (days == null) return -1;
+        for (int i = 0; i < days.length(); i++) {
+            JSONObject d = days.optJSONObject(i);
+            if (d != null && today.equals(d.optString("date"))) return i;
+        }
+        return -1;
+    }
+
+    JSONObject day(int i) {
+        if (days == null || i < 0 || i >= days.length()) return null;
+        return days.optJSONObject(i);
+    }
+
+    JSONObject todayDay() { return day(todayIndex()); }
+
+    /** 快照固定从本周周一开始，base 永远是 0；todayIndex 只用于定位“今天”。 */
+    int baseIndex() { return 0; }
+
+    int weekNo() {
+        JSONObject d = day(baseIndex());
+        if (d == null) d = todayDay();
+        if (d != null) return d.optInt("w", 0);
+        return root == null ? 0 : root.optInt("week", 0);
+    }
+
+    String sem() { return root == null ? "" : root.optString("sem", ""); }
+
+    JSONArray items(int i) {
+        JSONObject d = day(i);
+        JSONArray a = d == null ? null : d.optJSONArray("items");
+        return a == null ? new JSONArray() : a;
+    }
+
+    JSONObject tomorrowFirst() {
+        int i = todayIndex();
+        JSONObject d = day(i + 1);
+        JSONArray a = d == null ? null : d.optJSONArray("items");
+        return a == null || a.length() == 0 ? null : a.optJSONObject(0);
+    }
+
+    String dateText() {
+        Date now = new Date();
+        return (now.getMonth() + 1) + "月" + now.getDate() + "日 · " + weekdayNow();
+    }
+
+    String weekLabel() {
+        int w = weekNo();
+        return w > 0 ? ("第 " + w + " 周") : "东秦课表";
+    }
+
+    String weekRange() {
+        int base = baseIndex();
+        JSONObject a = day(base), b = day(base + 6);
+        if (a == null || b == null) return sem();
+        return md(a.optString("date", "")) + " – " + md(b.optString("date", "")) + (sem().length() > 0 ? (" · " + sem()) : "");
+    }
+
+    static String md(String ymd) {
+        if (ymd == null || ymd.length() < 10) return "";
+        String m = ymd.substring(5, 7), d = ymd.substring(8, 10);
+        try { return Integer.parseInt(m) + "/" + Integer.parseInt(d); } catch (Exception e) { return m + "/" + d; }
+    }
+
+    static String weekdayNow() {
+        Calendar c = Calendar.getInstance();
+        int d = c.get(Calendar.DAY_OF_WEEK);
+        String[] w = {"周日", "周一", "周二", "周三", "周四", "周五", "周六"};
+        return w[Math.max(0, Math.min(6, d - 1))];
+    }
+
+    static String weekday(int idx) {
+        String[] w = {"周一", "周二", "周三", "周四", "周五", "周六", "周日"};
+        return w[Math.max(0, Math.min(6, idx % 7))];
+    }
+
+    /** 同时兼容旧快照的分钟整数（480）和新快照的 HH:mm（08:00）。 */
+    static int minutes(Object value) {
+        if (value == null) return 0;
+        if (value instanceof Number) return ((Number) value).intValue();
+        String s = String.valueOf(value).trim();
+        if (s.length() == 0) return 0;
+        try {
+            int p = s.indexOf(':');
+            if (p < 0) return Integer.parseInt(s);
+            int h = Integer.parseInt(s.substring(0, p));
+            int m = Integer.parseInt(s.substring(p + 1));
+            return h * 60 + m;
+        } catch (Exception e) { return 0; }
+    }
+
+    static final int[] PERIOD_START = {
+        8 * 60, 8 * 60 + 50, 9 * 60 + 50, 10 * 60 + 40, 11 * 60 + 30, 12 * 60 + 20,
+        13 * 60 + 10, 14 * 60, 14 * 60 + 50, 15 * 60 + 50, 16 * 60 + 40, 17 * 60 + 30
+    };
+
+    /** 由时间反推第几节；快照不提供 start 字段，只能按学校 12 节时间表定位。 */
+    static int periodOf(Object value) {
+        int m = minutes(value);
+        int p = 1;
+        for (int i = 0; i < PERIOD_START.length; i++) {
+            if (m >= PERIOD_START[i]) p = i + 1;
+        }
+        return p;
+    }
+
+    static int slotOf(JSONObject it) {
+        if (it == null) return -1;
+        int p = periodOf(it.opt("s"));
+        return Math.max(0, Math.min(5, (p - 1) / 2));
+    }
+
+    static String periodText(JSONObject it) {
+        if (it == null) return "";
+        int a = periodOf(it.opt("s"));
+        int b = periodOf(minutes(it.opt("e")) - 1);
+        if (b < a) b = a;
+        return a == b ? String.valueOf(a) : (a + "–" + b);
+    }
+
+    static String slotLabel(int slot) {
+        int p = Math.max(0, Math.min(5, slot)) * 2 + 1;
+        int m = PERIOD_START[p - 1];
+        return p + "–" + (p + 1) + "\n" + hm(m);
+    }
+
+    static String clock(Object value) {
+        if (value == null) return "";
+        if (value instanceof Number) return hm(((Number) value).intValue());
+        String s = String.valueOf(value).trim();
+        if (s.indexOf(':') >= 0) return s;
+        try { return hm(Integer.parseInt(s)); } catch (Exception e) { return s; }
+    }
+
+    static String hm(int minutes) {
+        int m = Math.max(0, minutes);
+        return String.format(Locale.CHINA, "%02d:%02d", m / 60, m % 60);
+    }
+
+    static int nowMinutes() {
+        Calendar c = Calendar.getInstance();
+        return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+    }
+
+    static String hhmm() {
+        return new SimpleDateFormat("HH:mm", Locale.CHINA).format(new Date());
+    }
+
+    static String ymd(Date d) {
+        return new SimpleDateFormat("yyyy-MM-dd", Locale.CHINA).format(d);
+    }
+
+    static JSONObject current(JSONArray items) {
+        if (items == null) return null;
+        int now = nowMinutes();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (it == null) continue;
+            int s = minutes(it.opt("s")), e = minutes(it.opt("e"));
+            if (now >= s && now < e) return it;
+        }
+        return null;
+    }
+
+    static JSONObject next(JSONArray items) {
+        if (items == null) return null;
+        int now = nowMinutes();
+        for (int i = 0; i < items.length(); i++) {
+            JSONObject it = items.optJSONObject(i);
+            if (it == null) continue;
+            if (minutes(it.opt("s")) > now) return it;
+        }
+        return null;
+    }
+
+    static int gapTo(JSONObject it) {
+        return it == null ? 9999 : minutes(it.opt("s")) - nowMinutes();
+    }
+
+    static int remaining(JSONObject it) {
+        if (it == null) return 0;
+        return Math.max(0, minutes(it.opt("e")) - nowMinutes());
+    }
+
+    static String timeRange(JSONObject it) {
+        if (it == null) return "";
+        return clock(it.opt("s")) + "–" + clock(it.opt("e"));
+    }
+
+    static String place(JSONObject it) {
+        return it == null ? "" : it.optString("room", "");
+    }
+
+    static String teacher(JSONObject it) {
+        return it == null ? "" : it.optString("teacher", "");
+    }
+
+    static String name(JSONObject it) {
+        return it == null ? "" : it.optString("name", "");
+    }
+
+    static String shortPlace(JSONObject it) {
+        String p = place(it);
+        return p.replace("管理楼", "管").replace("工学馆", "工")
+            .replace("综合楼", "综").replace("教学楼", "教")
+            .replace("实验楼", "实").replace("图书馆", "图");
+    }
+
+    static String joinMeta(JSONObject it) {
+        if (it == null) return "";
+        String t = timeRange(it), p = place(it);
+        return p.length() > 0 ? (t + " · " + p) : t;
+    }
+
+    static String joinShortMeta(JSONObject it) {
+        if (it == null) return "";
+        String t = timeRange(it), p = shortPlace(it);
+        return p.length() > 0 ? (t + " · " + p) : t;
+    }
+
+    static String statusLabel(JSONArray items, JSONObject cur, JSONObject nxt) {
+        if (items == null || items.length() == 0) return "今天没有课";
+        if (cur != null) return "正在上课";
+        if (nxt != null && gapTo(nxt) <= 45) return "即将上课";
+        if (nxt == null) return "今日课程结束";
+        return "暂无课程";
+    }
+
+    static String statusDetail(JSONObject cur, JSONObject nxt) {
+        if (cur != null) return "剩余 " + remaining(cur) + " 分钟";
+        if (nxt != null) {
+            int g = gapTo(nxt);
+            return g <= 45 ? (g + " 分钟后开始") : (clock(nxt.opt("s")) + " 开始");
+        }
+        return "今天没有更多安排";
+    }
+
+    static String nextText(JSONObject nxt, JSONObject tomorrow) {
+        if (nxt != null) {
+            String p = place(nxt);
+            return clock(nxt.opt("s")) + " · " + name(nxt) + (p.length() > 0 ? (" · " + p) : "");
+        }
+        if (tomorrow != null) {
+            return "明天 " + clock(tomorrow.opt("s")) + " · " + name(tomorrow);
+        }
+        return "今天课程结束";
+    }
+
+    static String shortNextText(JSONObject nxt, JSONObject tomorrow) {
+        if (nxt != null) {
+            String p = shortPlace(nxt);
+            return clock(nxt.opt("s")) + " · " + name(nxt) + (p.length() > 0 ? (" · " + p) : "");
+        }
+        if (tomorrow != null) {
+            return "明天 " + clock(tomorrow.opt("s")) + " · " + name(tomorrow);
+        }
+        return "今天课程结束";
+    }
+
+    static int statusBg(JSONObject cur, JSONObject nxt) {
+        if (cur != null) return R.drawable.widget_status_class;
+        if (nxt != null && gapTo(nxt) <= 45) return R.drawable.widget_status_next;
+        return R.drawable.widget_status_none;
+    }
+
+    static int statusColor(JSONObject cur, JSONObject nxt) {
+        if (cur != null) return R.color.widget_status_class_text;
+        if (nxt != null && gapTo(nxt) <= 45) return R.color.widget_status_next_text;
+        return R.color.widget_status_none_text;
+    }
+
+    static int colorIndex(String s) {
+        if (s == null) return 6;
+        int h = 0;
+        for (int i = 0; i < s.length(); i++) h += s.charAt(i);
+        return h % 6;
+    }
+
+    static int courseBg(JSONObject it) {
+        if (it == null) return R.drawable.widget_course_none;
+        switch (colorIndex(name(it))) {
+            case 0: return R.drawable.widget_course_blue;
+            case 1: return R.drawable.widget_course_green;
+            case 2: return R.drawable.widget_course_amber;
+            case 3: return R.drawable.widget_course_rose;
+            case 4: return R.drawable.widget_course_teal;
+            case 5: return R.drawable.widget_course_violet;
+            default: return R.drawable.widget_course_none;
+        }
+    }
+
+    static int accent(JSONObject it) {
+        if (it == null) return 0xFF8A97A8;
+        int[] c = {0xFF5B7FAF, 0xFF5E9276, 0xFFB58A46, 0xFFB87986, 0xFF5C969D, 0xFF8375B5};
+        return c[colorIndex(name(it))];
+    }
+}

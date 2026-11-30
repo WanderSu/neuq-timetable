@@ -1,0 +1,21 @@
+# 构建中间产物
+/android/out/
+/android/base.apk
+/android/aligned.apk
+/android/out.apk
+/android/out.apk.idsig
+/android/res.zip
+
+# APK / 发布产物：只在 GitHub Release 上传
+/apk/
+/dist/
+*.apk
+*.aab
+*.idsig
+
+# 签名密钥（不进入版本库）
+/keystore/
+
+# 本地杂项
+.DS_Store
+*.log
