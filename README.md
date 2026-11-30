@@ -31,7 +31,7 @@
 
 ## 安装
 
-1. 下载 [东秦课表-v6.0.apk](https://github.com/WanderSu/neuq-timetable/releases/latest)。
+1. 下载 [最新版 APK](https://github.com/WanderSu/neuq-timetable/releases/latest)。
 2. 在手机上允许“安装未知来源应用”。
 3. 安装后打开，输入学号和密码登录。
 
