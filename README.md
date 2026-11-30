@@ -105,6 +105,13 @@ v6.0 已把手动补课、隐藏课程和手动考试按学期隔离；切换学
 
 构建需要 Android SDK（build-tools、platform 35）、JDK 和 `tools/ecj.jar`。签名材料只在本地配置，不放进仓库。仓库已清理旧版预览图、历史 APK 和不再维护的调试脚本；架构、数据流和已知问题见 [技术说明.md](技术说明.md)。
 
+`build.sh` 在 Linux / macOS / WSL 与 Windows 的 Git Bash 下都能直接跑：Windows 上会自动选用 build-tools 里的 `.exe` / `.bat` 版本（`d8.bat`、`apksigner.bat` 等），并把路径转成原生程序认得的 `C:/…` 形式。
+
+```bash
+export ANDROID_SDK_ROOT=/path/to/sdk   # Windows 例：C:/Android/Sdk
+KEYSTORE=/path/to/debug.jks KS_PASS=你的口令 VERSION_CODE=34 VERSION_NAME=6.0.1 bash build.sh
+```
+
 ## 免责声明
 
 - 本项目是**非官方**工具，与东北大学秦皇岛分校及其教务系统没有隶属或合作关系。
