@@ -592,6 +592,13 @@ html[data-theme="dark"] .termbtn{
 }
 html[data-theme="dark"] .btn.ghost{color:#e8edf5}
 html[data-theme="dark"] .chip.on{background:linear-gradient(180deg,#eef2f8,#c9d2df);color:#0b1018;border-color:rgba(255,255,255,.4)}
+/* 深色下 --primary 是接近白的颜色，.wkchip.on 原来的 color:#fff 会白字白底看不见 */
+html[data-theme="dark"] .wkchip.on{
+  background:linear-gradient(180deg,#eef2f8,#c9d2df);
+  border-color:rgba(255,255,255,.48);
+  color:#0b1018;font-weight:700;
+  box-shadow:0 2px 10px rgba(0,0,0,.38),inset 0 1px 0 #fff;
+}
 html[data-theme="dark"] .sheet,html[data-theme="dark"] #pick,html[data-theme="dark"] #unlock .box{
   background:linear-gradient(160deg,rgba(35,43,57,.998),rgba(21,28,40,.985));
   border-color:rgba(255,255,255,.16);
