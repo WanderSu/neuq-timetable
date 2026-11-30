@@ -16,7 +16,7 @@
 
 | 考试 | 我的 |
 |---|---|
-| ![考试](docs/screenshots/exams.png) | ![我的](docs/screenshots/mine.png) |
+| ![考试](docs/screenshots/exams.png) | ![我的](docs/screenshots/mine-masked.png) |
 
 **桌面组件**
 
