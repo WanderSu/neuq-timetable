@@ -1100,7 +1100,9 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
 }
 #main{padding-top:var(--sat)}
 .wrap{padding-left:var(--sal);padding-right:var(--sar);padding-bottom:calc(74px + var(--sab))}
-#tabs{padding-bottom:calc(6px + var(--sab))}
+/* 底部导航是悬浮胶囊（bottom:10px），要整体抬起来，不能只加内边距——
+   否则内部滑动的 .tab-pill 指示器不会跟着动，文字和胶囊会错位 */
+#tabs{bottom:calc(10px + var(--sab))}
 #unlock .box{padding-bottom:calc(18px + var(--sab))}
 .backnow{bottom:calc(86px + var(--sab))}
 /* 空教室节次按钮稍微收小 */
