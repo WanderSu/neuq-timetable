@@ -46,6 +46,14 @@ class WidgetData {
         return new SimpleDateFormat("M.d", Locale.CHINA).format(new Date()) + " " + weekdayNow();
     }
 
+    /** 今天 + offset 天的课程（offset=0 今天，1 明天）；无数据返回空数组。 */
+    static JSONArray itemsOn(Context c, int offset) {
+        WidgetData d = load(c);
+        int i = d.todayIndex();
+        if (!d.valid() || i < 0) return new JSONArray();
+        return d.items(i + offset);
+    }
+
     int todayIndex() {
         if (days == null) return -1;
         for (int i = 0; i < days.length(); i++) {

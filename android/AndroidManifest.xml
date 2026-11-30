@@ -53,6 +53,17 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_week_info" />
         </receiver>
 
+        <receiver android:name=".DaysWidget" android:exported="true" android:label="@string/widget_days_name">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_days_info" />
+        </receiver>
+
+        <service android:name=".DaysWidgetService"
+            android:permission="android.permission.BIND_REMOTEVIEWS"
+            android:exported="false" />
+
         <provider android:name=".ExportProvider" android:authorities="com.neuq.tt.export"
             android:exported="false" android:grantUriPermissions="true" />
     </application>
