@@ -4,8 +4,6 @@
     <string name="widget_today_desc">当前课程、下一节课、时间与教室</string>
     <string name="widget_week_name">周课表</string>
     <string name="widget_week_desc">本周课程分布，今天高亮</string>
-    <string name="widget_days_name">今明两天</string>
-    <string name="widget_days_desc">左列今天、右列明天，各自可上下滑动</string>
-    <string name="widget_days_today">今天</string>
-    <string name="widget_days_tomorrow">明天</string>
+    <string name="widget_days_name">今明两天课表</string>
+    <string name="widget_days_desc">今天与明天的课程，分组显示，可上下滑动</string>
 </resources>

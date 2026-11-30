@@ -8,50 +8,96 @@ import android.widget.RemoteViewsService;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.ArrayList;
+import java.util.List;
+
 /**
- * 今明两天组件的列表数据源。同一份快照、两份列表：day=0 为今天，day=1 为明天，
- * 通过 Intent extra 区分，各自独立滚动。
+ * 今明两天课表的列表数据源。
+ *
+ * <p>整块组件只用一个集合（ListView）：分组标题「今天」「明天」各占一行，课程行跟在
+ * 后面。原因是同一个组件里放多个集合视图时，多数 launcher 只渲染第一个，第二列会空白；
+ * 单集合既保证兼容性，也保留了上下滑动。
  */
 public class DaysWidgetService extends RemoteViewsService {
-    static final String EXTRA_DAY = "day";
+    private static final int TYPE_SECTION = 0;
+    private static final int TYPE_COURSE = 1;
+    private static final int TYPE_HINT = 2;
 
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        int day = intent == null ? 0 : intent.getIntExtra(EXTRA_DAY, 0);
-        return new Factory(getApplicationContext(), day);
+        return new Factory(getApplicationContext());
+    }
+
+    static class Row {
+        final int type;
+        final String text;
+        final JSONObject item;
+
+        Row(int type, String text, JSONObject item) {
+            this.type = type;
+            this.text = text;
+            this.item = item;
+        }
     }
 
     static class Factory implements RemoteViewsFactory {
         private final Context c;
-        private final int day;
-        private JSONArray items = new JSONArray();
+        private final List<Row> rows = new ArrayList<Row>();
 
-        Factory(Context c, int day) { this.c = c; this.day = day; }
+        Factory(Context c) { this.c = c; }
 
         @Override public void onCreate() {}
 
         @Override public void onDataSetChanged() {
-            items = WidgetData.itemsOn(c, day);
-            WidgetTrace.add(c, "days.factory", "day=" + day + " rows=" + items.length());
+            rows.clear();
+            WidgetData d = WidgetData.load(c);
+            if (!d.valid() || d.todayIndex() < 0) return;
+            addDay("今天", WidgetData.itemsOn(c, 0));
+            addDay("明天", WidgetData.itemsOn(c, 1));
+            WidgetTrace.add(c, "days.factory", "rows=" + rows.size());
         }
 
-        @Override public void onDestroy() { items = new JSONArray(); }
+        private void addDay(String label, JSONArray items) {
+            rows.add(new Row(TYPE_SECTION, label, null));
+            if (items.length() == 0) {
+                rows.add(new Row(TYPE_HINT, "没有课", null));
+                return;
+            }
+            for (int i = 0; i < items.length(); i++) {
+                JSONObject it = items.optJSONObject(i);
+                if (it != null) rows.add(new Row(TYPE_COURSE, null, it));
+            }
+        }
 
-        @Override public int getCount() { return items.length(); }
+        @Override public void onDestroy() { rows.clear(); }
+
+        @Override public int getCount() { return rows.size(); }
+
+        @Override public int getViewTypeCount() { return 3; }
 
         @Override public RemoteViews getViewAt(int i) {
-            JSONObject it = items.optJSONObject(i);
-            if (it == null) return null;
+            if (i < 0 || i >= rows.size()) return null;
+            Row r = rows.get(i);
+            if (r.type == TYPE_SECTION) {
+                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_section);
+                v.setTextViewText(R.id.dsec_label, r.text);
+                return v;
+            }
+            if (r.type == TYPE_HINT) {
+                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_hint);
+                v.setTextViewText(R.id.dhint_text, r.text);
+                return v;
+            }
             RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_row);
+            JSONObject it = r.item;
             v.setTextViewText(R.id.drow_name, WidgetData.name(it));
             String place = WidgetData.shortPlace(it), time = WidgetData.timeRange(it);
-            v.setTextViewText(R.id.drow_meta, place.length() > 0 ? time + " · " + place : time);
+            v.setTextViewText(R.id.drow_meta, place.length() > 0 ? time + " \u00b7 " + place : time);
             v.setInt(R.id.drow_accent, "setBackgroundColor", WidgetData.accent(it));
             v.setOnClickPendingIntent(R.id.drow_wrap, TodayWidgetService.openApp(c));
             return v;
         }
 
         @Override public RemoteViews getLoadingView() { return null; }
-        @Override public int getViewTypeCount() { return 1; }
         @Override public long getItemId(int i) { return i; }
         @Override public boolean hasStableIds() { return false; }
     }

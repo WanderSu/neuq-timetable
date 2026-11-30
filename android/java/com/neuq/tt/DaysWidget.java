@@ -31,8 +31,7 @@ public class DaysWidget extends AppWidgetProvider {
 
     static void notifyLists(Context c, int id) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
-        try { m.notifyAppWidgetViewDataChanged(id, R.id.days_list_today); } catch (Throwable ignored) {}
-        try { m.notifyAppWidgetViewDataChanged(id, R.id.days_list_tomorrow); } catch (Throwable ignored) {}
+        try { m.notifyAppWidgetViewDataChanged(id, R.id.days_list); } catch (Throwable ignored) {}
     }
 
     static void refresh(Context c) {
@@ -76,26 +75,14 @@ public class DaysWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.days_date, WidgetData.shortNow());
 
         boolean synced = d.valid() && d.todayIndex() >= 0;
-        boolean todayEmpty = WidgetData.itemsOn(c, 0).length() == 0;
-        boolean tomorrowEmpty = WidgetData.itemsOn(c, 1).length() == 0;
-
-        v.setTextViewText(R.id.days_empty_today,
-            !synced ? "课表待同步\n打开 App 刷新" : (todayEmpty ? "没有课" : ""));
-        v.setTextViewText(R.id.days_empty_tomorrow,
-            !synced ? "课表待同步\n打开 App 刷新" : (tomorrowEmpty ? "没有课" : ""));
-
-        Intent today = new Intent(c, DaysWidgetService.class).putExtra(DaysWidgetService.EXTRA_DAY, 0);
-        Intent tomorrow = new Intent(c, DaysWidgetService.class).putExtra(DaysWidgetService.EXTRA_DAY, 1);
-        v.setRemoteAdapter(R.id.days_list_today, today);
-        v.setRemoteAdapter(R.id.days_list_tomorrow, tomorrow);
-        v.setEmptyView(R.id.days_list_today, R.id.days_empty_today);
-        v.setEmptyView(R.id.days_list_tomorrow, R.id.days_empty_tomorrow);
+        v.setTextViewText(R.id.days_empty, synced ? "" : "课表待同步\n打开 App 刷新");
+        v.setRemoteAdapter(R.id.days_list, new Intent(c, DaysWidgetService.class));
+        v.setEmptyView(R.id.days_list, R.id.days_empty);
 
         PendingIntent open = TodayWidgetService.openApp(c);
-        v.setPendingIntentTemplate(R.id.days_list_today, open);
-        v.setPendingIntentTemplate(R.id.days_list_tomorrow, open);
+        v.setPendingIntentTemplate(R.id.days_list, open);
         v.setOnClickPendingIntent(R.id.days_root, open);
-        WidgetTrace.add(c, "days.build", "synced=" + synced + " today=" + todayEmpty + " tomorrow=" + tomorrowEmpty);
+        WidgetTrace.add(c, "days.build", "synced=" + synced);
         return v;
     }
 }
