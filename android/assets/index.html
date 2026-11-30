@@ -1206,7 +1206,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
         <div class="chips gterms" id="gTerms"></div>
       </div>
       <div class="card grade-list-card" id="gList" style="padding:4px 14px 8px"></div>
-      <div class="gnote">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
+      <div class="gnote">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100）；五级制按 95/85/75/65/0 折算，两级制合格·通过按 65、不合格·不通过按 0 计入；缓考、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
     </div>
 
     <!-- 考试 -->
@@ -1355,8 +1355,9 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
 /* ============ 基础 ============ */
 const $=s=>document.querySelector(s);
 const DAY=864e5;
-const PERIODS=[['08:00','08:45'],['08:50','09:35'],['09:50','10:35'],['10:40','11:25'],['11:30','12:15'],['12:20','13:05'],
-               ['13:10','13:55'],['14:00','14:45'],['14:50','15:35'],['15:50','16:35'],['16:40','17:25'],['17:30','18:15']];
+/* 学校节次表：每节 45 分钟；2–3 节、6–7 节间休 30 分钟，10–11 节间休 10 分钟，其余间休 5 分钟 */
+const PERIODS=[['08:00','08:45'],['08:50','09:35'],['10:05','10:50'],['10:55','11:40'],['14:00','14:45'],['14:50','15:35'],
+               ['16:05','16:50'],['16:55','17:40'],['18:40','19:25'],['19:30','20:15'],['20:25','21:10'],['21:15','22:00']];
 const WD=['周一','周二','周三','周四','周五','周六','周日'];
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -1835,14 +1836,15 @@ function gradeNum(r){
   const s=String(r.final||r.score||'').trim();
   if(!s) return null;
   const n=parseFloat(s); if(!isNaN(n)) return n;
-  const five={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0};
-  return Object.prototype.hasOwnProperty.call(five,s)?five[s]:null;
+  /* 等级制同样折算成绩点：五级制 95/85/75/65/0，两级制合格·通过按及格档 65、不合格·不通过按 0 */
+  const level={'优秀':95,'良好':85,'中等':75,'及格':65,'不及格':0,
+               '合格':65,'通过':65,'不合格':0,'不通过':0};
+  return Object.prototype.hasOwnProperty.call(level,s)?level[s]:null;
 }
 function gradeExcluded(r){
-  const cat=String(r.cat||''), st=String(r.status||''), s=String(r.final||r.score||'').trim();
+  const cat=String(r.cat||''), st=String(r.status||'');
   if(/缓考/.test(st)) return true;
   if(/通识选修|辅修|微专业|双学位/.test(cat)) return true;
-  if(/^(合格|不合格|通过|不通过)$/.test(s)) return true;
   return gradeNum(r)===null;
 }
 function courseGp(r){
