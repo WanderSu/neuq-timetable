@@ -6,7 +6,11 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.view.DisplayCutout;
 import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
@@ -15,21 +19,36 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    /* 系统栏占位（CSS px），由 WindowInsets 换算，推给页面自己避让 */
+    private int inTop, inBottom, inLeft, inRight;
 
-    @SuppressLint("SetJavaScriptEnabled")
+    @SuppressLint({"SetJavaScriptEnabled", "NewApi"})
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         String tm = getSharedPreferences("neuq_cookies", MODE_PRIVATE).getString("theme_mode", "auto");
         boolean sys = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         boolean dark = tm.equals("dark") || (tm.equals("auto") && sys);
-        int bg = dark ? Color.rgb(8, 13, 21) : Color.rgb(233, 239, 248);
-        getWindow().setStatusBarColor(bg);
-        if (Build.VERSION.SDK_INT >= 21) getWindow().setNavigationBarColor(bg);
-        if (Build.VERSION.SDK_INT >= 23) {
-            int f = dark ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            getWindow().getDecorView().setSystemUiVisibility(f);
+
+        Window win = getWindow();
+        if (Build.VERSION.SDK_INT >= 21) {
+            win.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            win.setStatusBarColor(Color.TRANSPARENT);
+            win.setNavigationBarColor(Color.TRANSPARENT);
         }
+        if (Build.VERSION.SDK_INT >= 29) {
+            /* 关掉系统给透明栏自动加的遮罩，否则刘海/手势条那一条会发灰 */
+            win.setStatusBarContrastEnforced(false);
+            win.setNavigationBarContrastEnforced(false);
+        }
+        if (Build.VERSION.SDK_INT >= 28) {
+            /* 允许内容延伸到刘海/挖孔区域，页面按 inset 自己留白 */
+            WindowManager.LayoutParams lp = win.getAttributes();
+            lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+            win.setAttributes(lp);
+        }
+        applyBars(dark);
+
         web = new WebView(this);
         setContentView(web);
         WebSettings st = web.getSettings();
@@ -49,16 +68,78 @@ public class MainActivity extends Activity {
         st.setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
         if (Build.VERSION.SDK_INT >= 21) st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
         if (Build.VERSION.SDK_INT >= 26) web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
-        web.setBackgroundColor(bg);
+        /* 透明底：body 的渐变要能透到状态栏/导航栏后面 */
+        web.setBackgroundColor(Color.TRANSPARENT);
         web.setOverScrollMode(View.OVER_SCROLL_NEVER);
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(this, web), "Neuq");
-        web.setWebViewClient(new WebViewClient());
+        web.setWebViewClient(new WebViewClient() {
+            @Override public void onPageFinished(WebView v, String url) {
+                pushInsets();
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
+
+        final View dv = win.getDecorView();
+        dv.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
+                float d = getResources().getDisplayMetrics().density;
+                int t = ins.getSystemWindowInsetTop();
+                int bo = ins.getSystemWindowInsetBottom();
+                int l = ins.getSystemWindowInsetLeft();
+                int r = ins.getSystemWindowInsetRight();
+                if (Build.VERSION.SDK_INT >= 28) {
+                    try {
+                        DisplayCutout c = ins.getDisplayCutout();
+                        if (c != null) {
+                            t = Math.max(t, c.getSafeInsetTop());
+                            bo = Math.max(bo, c.getSafeInsetBottom());
+                            l = Math.max(l, c.getSafeInsetLeft());
+                            r = Math.max(r, c.getSafeInsetRight());
+                        }
+                    } catch (Throwable ignored) {}
+                }
+                inTop = Math.round(Math.max(t, 0) / d);
+                inBottom = Math.round(Math.max(bo, 0) / d);
+                inLeft = Math.round(Math.max(l, 0) / d);
+                inRight = Math.round(Math.max(r, 0) / d);
+                pushInsets();
+                return ins;
+            }
+        });
+        dv.requestApplyInsets();
+
         int port = LocalServer.start(this);
         web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+    }
+
+    /** 沉浸式系统栏：透明 + 按主题切换图标明暗。Bridge.setTheme 也会调这里。 */
+    @SuppressLint("NewApi")
+    void applyBars(boolean dark) {
+        Window win = getWindow();
+        if (Build.VERSION.SDK_INT >= 21) {
+            win.setStatusBarColor(Color.TRANSPARENT);
+            win.setNavigationBarColor(Color.TRANSPARENT);
+        }
+        int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
+        if (Build.VERSION.SDK_INT >= 21) f |= View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        if (!dark && Build.VERSION.SDK_INT >= 23) f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
+        if (!dark && Build.VERSION.SDK_INT >= 26) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        win.getDecorView().setSystemUiVisibility(f);
+        if (web != null) web.setBackgroundColor(Color.TRANSPARENT);
+    }
+
+    private void pushInsets() {
+        if (web == null) return;
+        final String code = "window.__setInsets&&window.__setInsets("
+            + inTop + "," + inBottom + "," + inLeft + "," + inRight + ")";
+        web.post(new Runnable() {
+            @Override public void run() {
+                try { web.evaluateJavascript(code, null); } catch (Throwable ignored) {}
+            }
+        });
     }
 
     @Override
@@ -67,6 +148,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             boolean sys = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             web.evaluateJavascript("window.__sysThemeChanged&&window.__sysThemeChanged(" + sys + ")", null);
+            pushInsets();
         }
     }
 
@@ -76,6 +158,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             boolean sys = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             web.evaluateJavascript("window.__sysThemeChanged&&window.__sysThemeChanged(" + sys + ")", null);
+            getWindow().getDecorView().requestApplyInsets();
         }
     }
 

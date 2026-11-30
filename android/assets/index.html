@@ -1090,6 +1090,27 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
 .diag-card pre{flex:1;overflow:auto;margin:0;padding:10px;border-radius:12px;background:var(--track);color:var(--text);font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;white-space:pre-wrap;word-break:break-word}
 .diag-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .diag-actions button{flex:1 1 auto}
+/* ============ 沉浸式：状态栏 / 挖孔 / 底部手势条 ============ */
+/* 原生会把真实 inset 通过 --sat/--sab 覆盖进来；没有原生时退化成 env() */
+:root{
+  --sat:env(safe-area-inset-top,0px);
+  --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
+}
+#main{padding-top:var(--sat)}
+.wrap{padding-left:var(--sal);padding-right:var(--sar);padding-bottom:calc(74px + var(--sab))}
+#tabs{padding-bottom:calc(6px + var(--sab))}
+#unlock .box{padding-bottom:calc(18px + var(--sab))}
+.backnow{bottom:calc(86px + var(--sab))}
+/* 空教室节次按钮稍微收小 */
+.period-grid{gap:6px}
+.pchip{min-height:40px;border-radius:12px;padding:2px 2px}
+.pchip b{font-size:11.5px}
+.pchip span{font-size:8.2px}
+.pchip.all{min-height:34px}
+.pchip.all b{font-size:11.5px}
+.pchip.all span{font-size:9px}
 </style>
 </head>
 <body>
@@ -1401,6 +1422,21 @@ function applyTheme(){
   }catch(e){}
   try{ if(typeof DB!=='undefined'&&DB&&DB.base&&DB.std&&typeof renderTT==='function') renderTT(); }catch(e){}
 }
+/* 沉浸式系统栏：原生推进来的真实 inset（CSS px）覆盖 CSS 里 env() 的回退值 */
+(function(){
+  let last='';
+  window.__setInsets=function(t,b,l,r){
+    t=Math.max(0,+t||0); b=Math.max(0,+b||0); l=Math.max(0,+l||0); r=Math.max(0,+r||0);
+    const key=[t,b,l,r].join(',');
+    if(key===last) return; last=key;
+    const s=document.documentElement.style;
+    s.setProperty('--sat',t+'px');
+    s.setProperty('--sab',b+'px');
+    s.setProperty('--sal',l+'px');
+    s.setProperty('--sar',r+'px');
+    try{ if(typeof renderTT==='function') renderTT(); }catch(e){}
+  };
+})();
 window.__sysThemeChanged=function(dark){
   window.__systemDark=!!dark;
   if(CFG.theme==='auto'){ applyTheme(); try{renderMe&&renderMe();}catch(e){} }

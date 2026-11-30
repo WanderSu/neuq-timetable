@@ -315,14 +315,9 @@ public class Bridge {
         final Activity a = (Activity) ctx;
         a.runOnUiThread(new Runnable() {
             public void run() {
-                a.getWindow().setStatusBarColor(dark ? Color.rgb(8, 13, 21) : Color.rgb(233, 239, 248));
-                if (Build.VERSION.SDK_INT >= 23) {
-                    int f = a.getWindow().getDecorView().getSystemUiVisibility();
-                    if (dark) f &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    else f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-                    a.getWindow().getDecorView().setSystemUiVisibility(f);
-                }
-                web.setBackgroundColor(dark ? Color.rgb(8, 13, 21) : Color.rgb(233, 239, 248));
+                /* 沉浸式：系统栏保持透明，只切图标明暗 */
+                if (a instanceof MainActivity) ((MainActivity) a).applyBars(dark);
+                web.setBackgroundColor(Color.TRANSPARENT);
             }
         });
     }
