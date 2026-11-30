@@ -1203,7 +1203,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
           <label class="date-tap">选择日期<input id="fDate" type="date"></label>
         </div>
         <div class="chips date-chips" id="dateChips"></div>
-        <div class="section-head"><span>节次</span><small>可跨时段多选</small></div>
+        <div class="section-head"><span>节次</span><button class="linkbtn" id="periodAll">全选</button></div>
         <div class="period-grid" id="periodChips"></div>
         <div class="section-head"><span>筛选</span><button class="linkbtn" id="filterReset">重置</button></div>
         <div class="fgrid">
@@ -3102,17 +3102,23 @@ let freeCache={}, freeRows=[], freeLoading=false;
 function initFree(){
   if(!$('#periodChips').innerHTML){
     $('#periodChips').innerHTML=PERIODS.map((p,i)=>
-      '<button class="pchip" data-p="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+p[0]+'</span></button>').join('')+
-      '<button class="pchip all" data-p="0"><b>全天</b><span>1–12 节</span></button>';
+      '<button class="pchip" data-p="'+(i+1)+'"><b>'+(i+1)+'</b><span>'+p[0]+'</span></button>').join('');
     $('#periodChips').onclick=e=>{const b=e.target.closest('[data-p]');if(!b)return;
       const p=+b.dataset.p;
-      if(p===0){ F.periods=(F.periods.length===12)?[]:[1,2,3,4,5,6,7,8,9,10,11,12]; }
-      else {
-        const ix=F.periods.indexOf(p);
-        if(ix>=0) F.periods.splice(ix,1); else F.periods.push(p);
-        F.periods.sort((a,b)=>a-b);
-      }
+      const ix=F.periods.indexOf(p);
+      if(ix>=0) F.periods.splice(ix,1); else F.periods.push(p);
+      F.periods.sort((a,b)=>a-b);
       paintPeriod(); resetFree();};
+    /* 节次全选 / 取消全选（替代原来的「全天」按钮） */
+    $('#periodAll').onclick=()=>{
+      F.periods=(F.periods.length===12)?[]:PERIODS.map((_,i)=>i+1);
+      paintPeriod(); resetFree();
+    };
+    /* 重置筛选条件：校区/楼栋/类型/容量回到默认 */
+    $('#filterReset').onclick=()=>{
+      F.campus=''; F.building=''; F.type=''; F.seat=0;
+      paintFilters(); resetFree(); toast('已重置筛选条件');
+    };
     $('#dateChips').innerHTML='';
     paintDates();
   }
@@ -3170,9 +3176,10 @@ function paintDates(){
 }
 function paintPeriod(){
   $('#periodChips').querySelectorAll('.pchip').forEach(c=>{
-    const p=+c.dataset.p;
-    c.classList.toggle('on', p===0? F.periods.length===12 : F.periods.includes(p));
+    c.classList.toggle('on', F.periods.includes(+c.dataset.p));
   });
+  const all=$('#periodAll');
+  if(all) all.textContent=(F.periods.length===PERIODS.length)?'取消全选':'全选';
 }
 function buildings(){ // 从已查到数据里推断楼栋，外加教务楼栋表
   const s=new Set(['工学馆','基础楼','综合实验楼','地质楼','管理楼','大学会馆','旧实验楼','人文楼','科技楼']);
@@ -3184,7 +3191,9 @@ function paintFilters(){
   $('#fvBuilding').textContent=F.building||'全部楼栋';
   $('#fvType').textContent=F.type||'全部类型';
   $('#fvSeat').textContent=(SEATS.find(s=>s.v===String(F.seat))||SEATS[0]).l;
-  $('#fvCampus').style.color=F.campus?'var(--v5-accent)':'';
+  const mark=(id,on)=>{const el=$(id); if(el) el.style.color=on?'var(--v5-accent)':'';};
+  mark('#fvCampus',!!F.campus); mark('#fvBuilding',!!F.building);
+  mark('#fvType',!!F.type); mark('#fvSeat',!!F.seat);
 }
 $('#vFree').addEventListener('click',e=>{
   const b=e.target.closest('[data-f]'); if(!b) return;
