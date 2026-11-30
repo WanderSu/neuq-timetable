@@ -156,9 +156,16 @@ public class ExamWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** 剩余 24h 以上为满环；最后 24 小时线性衰减。 */
+    /**
+     * 圆环进度：分两段量程。
+     * <ul>
+     *   <li>1–7 天：以 7 天为满进度（7 天及以上满环，24 小时时约 14%）</li>
+     *   <li>0–24 小时：以 24 小时为满进度（剩 24 小时即满环，向考试时刻衰减到 0）</li>
+     * </ul>
+     */
     static float progress(long remain) {
-        if (remain >= DAY) return 1f;
+        if (remain >= 7 * DAY) return 1f;
+        if (remain >= DAY) return remain / (float) (7 * DAY);
         return Math.max(0f, remain / (float) DAY);
     }
 
