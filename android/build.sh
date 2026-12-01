@@ -3,7 +3,9 @@
 # 用法：
 #   ./build.sh                 # 自动探测 Android SDK
 #   ANDROID_SDK_ROOT=/path/to/sdk ./build.sh
-#   VERSION_CODE=9 VERSION_NAME=1.8 ./build.sh
+#   VERSION_CODE=60201 VERSION_NAME=6.2.1 ./build.sh
+# 版本号规则：versionCode = MAJOR*10000 + MINOR*100 + PATCH，始终与 versionName 对齐
+#   （6.2.1 → 60201，6.3.0 → 60300）；不要手填与 versionName 无关的裸计数器。
 # 依赖：JDK 8+（java/keytool 在 PATH 或 JAVA_HOME 下）、Android SDK 的 build-tools 与 platforms、zip、unzip
 set -euo pipefail
 cd "$(dirname "$0")"
@@ -47,7 +49,7 @@ pick_plat() { # 取 API 最高的 platform 目录
 }
 BT="${BUILD_TOOLS_DIR:-$(pick_bt)}"
 AJ="${ANDROID_JAR:-$(pick_plat)/android.jar}"
-KS="${KEYSTORE:-$PWD/../keystore/debug.jks}"
+KS="${KEYSTORE:-$PWD/../buildenv/keystore/debug.jks}"
 ECJ="${ECJ_JAR:-$PWD/../tools/ecj.jar}"
 KC="${VERSION_CODE:-}"
 VN="${VERSION_NAME:-}"

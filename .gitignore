@@ -1,3 +1,6 @@
+# 本地构建环境：Android SDK 与签名密钥，绝不入库
+/buildenv/
+
 # 构建中间产物
 /android/out/
 /android/base.apk
@@ -6,15 +9,12 @@
 /android/out.apk.idsig
 /android/res.zip
 
-# APK / 发布产物：只在 GitHub Release 上传
-/apk/
-/dist/
+# 发布产物与校验文件：只在 GitHub Release 上传
+/artifacts/
 *.apk
 *.aab
 *.idsig
-
-# 签名密钥（不进入版本库）
-/keystore/
+*.bin
 
 # 本地杂项
 .DS_Store
