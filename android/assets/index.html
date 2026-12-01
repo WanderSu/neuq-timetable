@@ -1378,7 +1378,12 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         </div>
         <div class="leadchips" id="leadChips"></div>
         <div class="hint" id="remindHint">开启后需允许通知权限；系统限制后台时提醒会延迟。</div>
-        <button class="btn ghost sm" id="testNotify" style="margin-top:8px">发一条测试通知</button>
+        <div class="hint" id="remindDiag" style="margin-top:6px"></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button class="btn ghost sm" id="testNotify" style="flex:1">发一条测试通知</button>
+          <button class="btn ghost sm" id="openNotifSet" style="flex:1">打开通知设置</button>
+        </div>
+        <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
       </div>
       <div class="section-head page-section"><span>后台运行</span><small>提醒和组件更可靠</small></div>
       <div class="card settings-card">
@@ -1728,6 +1733,8 @@ window.__sysThemeChanged=function(dark){
 };
 window.__refreshBatteryOptUI=function(){
   try{ if(typeof updateBatteryOptUI==='function') updateBatteryOptUI(); }catch(e){}
+  try{ if(typeof updateNotifDiag==='function') updateNotifDiag(); }catch(e){}
+  try{ if(typeof sideEffects==='function') sideEffects(); }catch(e){}
 };
 
 /* ============ AES-CBC(128) + PKCS7，用于 CAS 密码加密 ============ */
@@ -4024,6 +4031,7 @@ function syncSettingsUI(){
   if(chips) chips.innerHTML=[5,10,15,20,30].map(m=>'<button class="chip sm'+(+CFG.lead===m?' on':'')+'" data-m="'+m+'">'+m+' 分钟</button>').join('');
   syncAppearanceUI();
   updateBatteryOptUI();
+  updateNotifDiag();
 }
 function syncAppearanceUI(){
   const set=(id,v)=>{ const el=$(id); if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v==null?'':v; };
@@ -4073,18 +4081,61 @@ function updateBatteryOptUI(){
     btn.textContent='申请取消电池优化';
   }
 }
+function updateNotifDiag(){
+  const el=$('#remindDiag'); if(!el) return;
+  const exactBtn=$('#exactAlarmBtn');
+  try{
+    if(!window.Neuq||typeof Neuq.notifStatus!=='function'){
+      el.textContent='通知诊断不可用（仅原生 App 内有效）。';
+      if(exactBtn) exactBtn.style.display='none';
+      return null;
+    }
+    const st=JSON.parse(Neuq.notifStatus()||'{}');
+    const parts=[];
+    if(st.enabled===false) parts.push('通知总开关已关闭');
+    if(st.postGranted===false) parts.push('未授权通知权限（Android 13+）');
+    if(st.classChannel===false) parts.push('“上课提醒”渠道被关闭');
+    if(st.examChannel===false) parts.push('“考试提醒”渠道被关闭');
+    if(st.exactAlarm===false) parts.push('未授予“精确闹钟”权限（提醒可能延迟或不触发）');
+    el.textContent=parts.length?('⚠ '+parts.join('；')):'✓ 通知权限、渠道、精确闹钟看起来正常。若仍收不到，多半是系统省电/自启动限制。';
+    if(exactBtn) exactBtn.style.display=(st.exactAlarm===false)?'':'none';
+    return st;
+  }catch(e){
+    el.textContent='无法读取通知状态。';
+    if(exactBtn) exactBtn.style.display='none';
+    return null;
+  }
+}
 $('#themeSeg').onclick=e=>{ const b=e.target.closest('button[data-t]'); if(!b) return;
   CFG.theme=b.dataset.t; saveCfg(); applyTheme(); syncSettingsUI(); };
 $('#remindOn').onchange=e=>{
   CFG.remind=e.target.checked; saveCfg();
   if(CFG.remind&&window.Neuq&&Neuq.requestNotifPermission){ try{Neuq.requestNotifPermission();}catch(_){} }
   syncReminders(); toast(CFG.remind?'上课提醒已开启':'上课提醒已关闭');
+  setTimeout(updateNotifDiag, 500);
 };
 $('#leadChips').onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b) return;
   CFG.lead=+b.dataset.m; saveCfg(); syncSettingsUI(); syncReminders(); toast('提前 '+CFG.lead+' 分钟提醒'); };
 $('#testNotify').onclick=()=>{
   if(!window.Neuq||!Neuq.testNotification) return toast('当前环境不支持通知');
-  Neuq.testNotification(); toast('已发测试通知');
+  const st=updateNotifDiag();
+  if(st){
+    if(st.enabled===false||st.postGranted===false||st.classChannel===false){
+      toast('通知未就绪，请先按上方诊断修复');
+      return;
+    }
+  }
+  Neuq.testNotification(); toast('已发测试通知，请检查通知栏');
+};
+$('#openNotifSet').onclick=()=>{
+  if(!window.Neuq||!Neuq.openNotifSettings) return toast('当前环境不支持通知设置');
+  Neuq.openNotifSettings();
+  setTimeout(updateNotifDiag, 800);
+};
+$('#exactAlarmBtn').onclick=()=>{
+  if(!window.Neuq||!Neuq.openExactAlarmSettings) return toast('当前环境不支持精确闹钟设置');
+  Neuq.openExactAlarmSettings();
+  setTimeout(updateNotifDiag, 1200);
 };
 /* 课表外观设置 */
 function bindAppearance(){
@@ -4493,8 +4544,8 @@ requestAnimationFrame(()=>syncTabPill(false));
 window.addEventListener('resize',()=>syncTabPill(false));
 if(window.matchMedia) try{ matchMedia('(prefers-color-scheme:dark)').addEventListener('change',()=>{ if(CFG.theme==='auto'){applyTheme(); renderMe&&renderMe();} }); }catch(e){}
 if(window.matchMedia) try{ matchMedia('(prefers-reduced-motion:reduce)').addEventListener('change',applyMotionPref); }catch(e){}
-window.addEventListener('focus',()=>{ if(CFG.theme==='auto') applyTheme(); });
-document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&CFG.theme==='auto') applyTheme(); });
+window.addEventListener('focus',()=>{ if(CFG.theme==='auto') applyTheme(); try{updateNotifDiag();}catch(_){} });
+document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(CFG.theme==='auto') applyTheme(); try{updateNotifDiag(); sideEffects();}catch(_){} } });
 setInterval(()=>{ try{renderNow()}catch(e){} },30000);
 loadDB();
 /* 只对登录页两个输入框挂“首字符丢失”兜底；自动填充/输入法仍走原生事件。 */

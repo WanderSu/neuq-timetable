@@ -429,6 +429,97 @@ public class Bridge {
     }
 
     @JavascriptInterface
+    public String notifStatus() {
+        JSONObject o = new JSONObject();
+        try {
+            boolean enabled = true;
+            if (Build.VERSION.SDK_INT >= 24) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                enabled = nm != null && nm.areNotificationsEnabled();
+            }
+            o.put("enabled", enabled);
+            boolean postGranted = true;
+            if (Build.VERSION.SDK_INT >= 33) {
+                postGranted = ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
+            }
+            o.put("postGranted", postGranted);
+            boolean exactAlarm = true;
+            if (Build.VERSION.SDK_INT >= 31) {
+                android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                exactAlarm = am != null && am.canScheduleExactAlarms();
+            }
+            o.put("exactAlarm", exactAlarm);
+            if (Build.VERSION.SDK_INT >= 26) {
+                android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                android.app.NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(Notif.CH);
+                android.app.NotificationChannel chExam = nm == null ? null : nm.getNotificationChannel(Notif.CH_EXAM);
+                o.put("classChannel", ch != null ? ch.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
+                o.put("examChannel", chExam != null ? chExam.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
+            } else {
+                o.put("classChannel", true);
+                o.put("examChannel", true);
+            }
+            o.put("sdk", Build.VERSION.SDK_INT);
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
+
+    @JavascriptInterface
+    public void openNotifSettings() {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    Intent i = new Intent();
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        i.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+                    } else {
+                        i.setAction("android.settings.APP_NOTIFICATION_SETTINGS");
+                        i.putExtra("app_package", ctx.getPackageName());
+                        i.putExtra("app_uid", ctx.getApplicationInfo().uid);
+                    }
+                    a.startActivity(i);
+                } catch (Exception e) {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                        a.startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
+    public void openExactAlarmSettings() {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 31) {
+                        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                        a.startActivity(i);
+                    } else {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                        a.startActivity(i);
+                    }
+                } catch (Exception e) {
+                    try {
+                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                        a.startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    @JavascriptInterface
     public void testNotification() {
         Notif.show(ctx, "上课提醒（测试）", "传热学 · 工A302 · 10 分钟后上课", 9001);
     }
