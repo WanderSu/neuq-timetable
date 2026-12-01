@@ -2,6 +2,7 @@ package com.neuq.tt;
 
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
@@ -706,6 +707,8 @@ public class Bridge {
             Intent send = new Intent(Intent.ACTION_SEND);
             send.setType(mime == null || mime.length() == 0 ? "text/calendar" : mime);
             send.putExtra(Intent.EXTRA_STREAM, uri);
+            /* 部分 ROM 的 chooser 只认 ClipData 的读授权，EXTRA_STREAM 单独给不够 */
+            send.setClipData(ClipData.newUri(ctx.getContentResolver(), safe, uri));
             send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
             Intent chooser = Intent.createChooser(send, "导出课表");
             chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);

@@ -6,11 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 精确闹钟：SCHEDULE_EXACT_ALARM 在 Android 12+ 可被用户撤销，需要引导授权；
-         USE_EXACT_ALARM 是「闹钟类应用」专用声明，一旦同时声明，canScheduleExactAlarms()
-         会恒为 true（本补丁不改这两行，避免改变现有用户状态；上架 Play 时建议只保留前者）。 -->
+    <!-- 精确闹钟：SCHEDULE_EXACT_ALARM 在 Android 12+ 由用户授予/撤销，代码里已做
+         能力检测与降级；USE_EXACT_ALARM 会让 canScheduleExactAlarms() 恒真，
+         使设置页的诊断与授权入口失效，且它是闹钟/日历类应用的专用声明
+         （学校课表不属于该类别，Play 上架会被要求移除），因此这里不再声明。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
-    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- API 24+ 由 network_security_config 的 base-config 默认拒绝明文；

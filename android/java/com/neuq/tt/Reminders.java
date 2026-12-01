@@ -46,6 +46,9 @@ public class Reminders {
         boolean notif = Notif.ready(ctx);
         cancelAll(ctx);
 
+        /* 系统闹钟式提醒：由前端开关控制，能绕过 Doze 节流 */
+        boolean clock = o != null && o.optBoolean("alarmClock", false);
+        sp.edit().putBoolean("clock", clock).apply();
         boolean on = o != null && o.optBoolean("on", false);
         JSONArray items = o == null ? null : o.optJSONArray("items");
         JSONArray keep = new JSONArray();
@@ -55,7 +58,7 @@ public class Reminders {
         if (!on || items == null) {
             sp.edit().putBoolean("on", false).putString("list", "[]").apply();
             saveStatus(sp, 0, 0, exact, notif);
-            return status(0, 0, exact, notif);
+            return status(0, 0, exact, notif, clock);
         }
 
         Notif.ensure(ctx);
@@ -69,7 +72,7 @@ public class Reminders {
             String title = it.optString("title", "上课提醒");
             String text = it.optString("text", "");
             int code = BASE + n;
-            if (!set(am, ctx, code, at, title, text, exact)) continue;
+            if (!set(am, ctx, code, at, title, text, exact, clock)) continue;
             n++;
             if (nextAt == 0 || at < nextAt) nextAt = at;
             try {
@@ -82,10 +85,10 @@ public class Reminders {
         saveStatus(sp, n, nextAt, exact, notif);
         WidgetTrace.add(ctx, "reminders.schedule",
             "count=" + n + " of " + items.length() + " exact=" + exact + " notif=" + notif);
-        return status(n, nextAt, exact, notif);
+        return status(n, nextAt, exact, notif, clock);
     }
 
-    private static JSONObject status(int count, long nextAt, boolean exact, boolean notif) {
+    private static JSONObject status(int count, long nextAt, boolean exact, boolean notif, boolean clock) {
         JSONObject o = new JSONObject();
         try {
             o.put("ok", true);
@@ -93,6 +96,7 @@ public class Reminders {
             o.put("nextAt", nextAt);
             o.put("exact", exact);
             o.put("notif", notif);
+            o.put("clock", clock);
         } catch (Exception ignored) {}
         return o;
     }
@@ -113,6 +117,7 @@ public class Reminders {
             o.put("nextAt", sp.getLong("nextAt", 0));
             o.put("exact", sp.getBoolean("exact", canExact(ctx)));
             o.put("notif", sp.getBoolean("notif", Notif.ready(ctx)));
+            o.put("clock", sp.getBoolean("clock", false));
         } catch (Exception ignored) {}
         return o.toString();
     }
@@ -130,7 +135,7 @@ public class Reminders {
 
     /** 成功挂上返回 true。 */
     private static boolean set(AlarmManager am, Context ctx, int code, long at,
-                               String title, String text, boolean exact) {
+                               String title, String text, boolean exact, boolean clock) {
         Intent in = new Intent(ctx, ReminderReceiver.class);
         in.putExtra("kind", "class")
           .putExtra("title", title)
@@ -146,6 +151,19 @@ public class Reminders {
             return false;
         }
         try {
+            if (clock && exact) {
+                /* setAlarmClock 是系统认可的「闹钟」，不受 Doze 节流，代价是状态栏出现闹钟图标 */
+                Intent show = new Intent(ctx, MainActivity.class);
+                show.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                PendingIntent showPi;
+                try {
+                    showPi = PendingIntent.getActivity(ctx, code + 500, show, pf);
+                } catch (Exception e) {
+                    showPi = pi;
+                }
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), pi);
+                return true;
+            }
             if (exact) {
                 if (Build.VERSION.SDK_INT >= 23) {
                     am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -217,6 +235,7 @@ public class Reminders {
         if (!sp.getBoolean("on", false)) return;
         boolean exact = canExact(ctx);
         boolean notif = Notif.ready(ctx);
+        boolean clock = sp.getBoolean("clock", false);
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         long now = System.currentTimeMillis();
         JSONArray keep = new JSONArray();
@@ -234,7 +253,7 @@ public class Reminders {
                 String title = it.optString("title", "上课提醒");
                 String text = it.optString("text", "");
                 int code = BASE + n;
-                if (!set(am, ctx, code, at, title, text, exact)) continue;
+                if (!set(am, ctx, code, at, title, text, exact, clock)) continue;
                 n++;
                 if (nextAt == 0 || at < nextAt) nextAt = at;
                 try {

@@ -1359,6 +1359,11 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="kv"><div class="k">当前周</div><div class="v" id="meWeek">—</div></div>
         <div class="kv"><div class="k">上次同步</div><div class="v" id="meSync">—</div></div>
         <div class="kv"><div class="k">数据</div><div class="v" id="meData">—</div></div>
+        <div class="kv"><div class="k">版本</div><div class="v"><span id="meVer">—</span></div></div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button class="btn ghost sm" id="meUpdBtn" style="flex:1">检查更新</button>
+        </div>
+        <div class="hint" id="meUpd" style="margin-top:6px">只在点按时访问 GitHub，不会自动联网。</div>
       </div>
       <div class="card info-card" id="changeCard" style="display:none">
         <div class="setrow"><div class="sl"><b>最近课表变更</b><small id="changeSum">—</small></div>
@@ -1377,6 +1382,10 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
           <label class="sw"><input type="checkbox" id="remindOn"><i></i></label>
         </div>
         <div class="leadchips" id="leadChips"></div>
+        <div class="setrow" style="margin-top:8px;border-top:1px solid var(--line);padding-top:12px">
+          <div class="sl"><b>系统闹钟方式</b><small>不受省电限制，更准时；状态栏会出现闹钟图标</small></div>
+          <label class="sw"><input type="checkbox" id="alarmClockOn"><i></i></label>
+        </div>
         <div class="hint" id="remindHint">开启后需允许通知权限；提醒只覆盖未来 30 天，打开 App、回前台、开机、改时间时会自动重排。</div>
         <div class="hint" id="remindDiag" style="margin-top:6px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
@@ -1556,7 +1565,7 @@ function isBusy(){return busyCount>0;}
 /* ============ 本机设置：主题 / 提醒 ============ */
 const CFG_KEY='neuq_cfg_v1';
 const CFG_DEF={
-  theme:'auto',remind:false,lead:10,
+  theme:'auto',remind:false,lead:10,alarmClock:false,
   /* 课表外观 */
   showSat:true,showSun:true,showNonWeek:false,gridLines:true,
   cellH:46,cellRadius:5,cellOpacity:100,nonWeekOpacity:45,
@@ -1915,7 +1924,7 @@ function migrateLegacySecrets(){
   try{ legacy=localStorage.getItem('neuq_pwd')||''; }catch(e){}
   if(!legacy&&DB&&DB.pwd) legacy=DB.pwd;
   if(legacy){
-    try{ if(window.Neuq&&Neuq.savePassword) Neuq.savePassword(legacy); }catch(e){}
+    try{ if(window.Neuq&&Neuq.savePassword) markPwdSaved(Neuq.savePassword(legacy)); }catch(e){}
   }
   try{ localStorage.removeItem('neuq_pwd'); }catch(e){}
   if(DB&&'pwd' in DB){ delete DB.pwd; persistDB(); }
@@ -1929,7 +1938,7 @@ function loadDB(){
     migrateLegacySecrets();
   }
 }
-function saveDB(){ persistDB(); try{sideEffects()}catch(e){} }
+function saveDB(){ persistDB(); try{sideEffects(true)}catch(e){} }
 function wipe(){localStorage.removeItem(KEY);DB=null}
 
 /* ============ 登录态保活 ============ */
@@ -1950,6 +1959,17 @@ function savedPwd(){
 function hasSavedPwd(){
   try{ if(window.Neuq&&Neuq.hasSavedPassword) return !!Neuq.hasSavedPassword(); }catch(e){}
   return !!savedPwd();
+}
+/* 记录「本机曾存过密码」：Keystore 密钥不随备份迁移，换机恢复后密文解不开，
+   SecureStore 会删掉它，表现为密码框突然空了——给一次明确提示，而不是让用户猜。 */
+function markPwdSaved(ok){ try{ if(ok) localStorage.setItem('neuq_had_pwd','1'); }catch(e){} }
+function warnIfCredLost(){
+  try{
+    if(localStorage.getItem('neuq_had_pwd')!=='1') return;
+    if(hasSavedPwd()) return;
+    localStorage.removeItem('neuq_had_pwd');
+    if(typeof showErr==='function') showErr('本机保存的登录信息已失效（换机恢复或系统清理密钥时常见），课表仍在，重新登录一次即可');
+  }catch(e){}
 }
 async function probeSession(){
   try{
@@ -1999,7 +2019,7 @@ async function relogin(pwd,remember){
   if(isAuthPage(chk)) throw new Error('登录未成功，请重试');
   AUTH.ok=true; AUTH.at=Date.now();
   if(remember){
-    try{ if(window.Neuq&&Neuq.savePassword) Neuq.savePassword(pwd); }catch(e){}
+    try{ if(window.Neuq&&Neuq.savePassword) markPwdSaved(Neuq.savePassword(pwd)); }catch(e){}
   }else{
     try{ if(window.Neuq&&Neuq.clearSavedPassword) Neuq.clearSavedPassword(); }catch(e){}
   }
@@ -2774,7 +2794,7 @@ function renderTT(keepDom){
   $('#grid').querySelectorAll('.blk').forEach(el=>{
     el.onclick=()=>openBlock(curList[+el.dataset.i]);
   });
-  syncBackNow(); renderNow(); sideEffects();
+  syncBackNow(); renderNow(); sideEffects(true);
 }
 let curList=[];
 function nowWeek(){ return (DB&&DB.base&&DB.base.week1)?Math.min(Math.max(weekOf(new Date()),1),DB.base.totalWeeks||18):0; }
@@ -2859,6 +2879,8 @@ function openBlock(b){
     b.cancelled?[{t:'关闭',c:'ghost',fn:()=>closeSheet()}]:
     [{t:'编辑 / 调课',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>editBlock(b),120)}},
      {t:'移动这一天',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>moveBlockDay(b),120)}},
+     {t:'整天停课',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>cancelBlockDay(b),120)}},
+     {t:'调休：按某天的课表上',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>aliasBlockDay(b),120)}},
      {t:'删除这段',c:'danger',fn:()=>{delBlock(b);closeSheet();}}]);
 }
 
@@ -2989,11 +3011,82 @@ function moveBlockDay(b){
   });
 }
 
+/* 把「某周某天」的课次摘掉：mark=true 保留灰色停课标记，mark=false 直接移除（调休用） */
+function stripDayFromWeek(week, day, mark){
+  let n=0;
+  activities().filter(a=>a.day===day && a.weeks.includes(week)).forEach(a=>{
+    if(a.manual){
+      const idx=a.weeks.indexOf(week);
+      if(idx<0) return;
+      if(a.weeks.length===1){
+        if(mark){ a.cancelled=true; }
+        else{ const mi=Array.isArray(DB.manual)?DB.manual.indexOf(a):-1; if(mi>=0) DB.manual.splice(mi,1); }
+      }else{
+        a.weeks.splice(idx,1);
+      }
+    }else{
+      const k=akey(a);
+      if(!DB.hidden.includes(k)) DB.hidden.push(k);
+      const base=JSON.parse(JSON.stringify(a));
+      const rest=base.weeks.filter(x=>x!==week);
+      if(rest.length){
+        const stay=JSON.parse(JSON.stringify(base));
+        stay.weeks=rest; stay.manual=true; stay.semId=DB.base.semId||DB.base.term||'';
+        delete stay.cancelled;
+        DB.manual.push(stay);
+      }
+    }
+    n++;
+  });
+  DB.hidden=[...new Set(DB.hidden)];
+  return n;
+}
+
+/* 整天停课：本机停掉「当前周这一天」的全部课程，不改教务数据 */
+function cancelBlockDay(b){
+  const day=b.day, week=curW;
+  const n=activities().filter(a=>a.day===day && a.weeks.includes(week)).length;
+  if(!n) return toast('这一天没有课程');
+  sheet('整天停课','<div style="font-size:13px;color:#5F5E59;line-height:1.7">把第'+week+'周 '+WD[day-1]+' 的 '+n+' 段课程全部停掉？只影响本机显示与提醒，不改教务数据。</div>',
+    [{t:'确认停课',c:'danger',fn:()=>{closeSheet();stripDayFromWeek(week,day,true);saveDB();renderTT();toast('已停课：第'+week+'周 '+WD[day-1]);}},
+     {t:'取消',c:'ghost',fn:closeSheet}]);
+}
+
+/* 调休：把另一天的课表搬过来上（原当天的课移除） */
+function aliasBlockDay(b){
+  const day=b.day, week=curW;
+  const opts=WD.map((d,i)=>({v:String(i+1),l:d,s:i+1===day?'当前':''}));
+  pick('按哪一天的课表上？',opts,'1',(v)=>{
+    const src=+v;
+    if(src===day) return toast('选中的是同一天');
+    const srcActs=activities().filter(a=>a.day===src && a.weeks.includes(week) && !a.cancelled);
+    if(!srcActs.length) return toast(WD[src-1]+' 第'+week+'周没有课程可搬');
+    sheet('调休确认','<div style="font-size:13px;color:#5F5E59;line-height:1.7">把第'+week+'周 '+WD[src-1]+' 的 '+srcActs.length+' 段课搬到 '+WD[day-1]+' 上，当天原有的课会被移除。</div>',
+      [{t:'确认调休',c:'',fn:()=>{
+        closeSheet();
+        stripDayFromWeek(week,day,false);
+        DB.manual=DB.manual||[];
+        srcActs.forEach(a=>{
+          const c=JSON.parse(JSON.stringify(a));
+          c.weeks=[week]; c.day=day; c.manual=true;
+          delete c.cancelled;
+          c.semId=DB.base.semId||DB.base.term||'';
+          DB.manual.push(c);
+        });
+        saveDB(); renderTT(); toast('已按 '+WD[src-1]+' 的课表上 '+WD[day-1]);
+      }},
+       {t:'取消',c:'ghost',fn:closeSheet}]);
+  });
+}
+
 /* 课程编辑表单 */
 const WEEK_MODE=[{v:'range',l:'连续'},{v:'pick',l:'单周'}];
 function editCourse(a){
   const isNew=!a;
-  const empty={name:'',code:'',teacher:'',place:'',day:1,start:1,span:2,weeks:[],manual:true};
+  /* 新增课程默认落在「今天 + 当前周」，省掉每次都要手点星期和周次 */
+  const todayDow=((new Date().getDay()+6)%7+1);
+  const curW0=Math.min(Math.max(weekOf(new Date()),1),DB.base.totalWeeks||1);
+  const empty={name:'',code:'',teacher:'',place:'',day:todayDow,start:1,span:2,weeks:[curW0],manual:true};
   const cur=a?JSON.parse(JSON.stringify(a)):empty;
   cur.weeks=(cur.weeks||[]).slice();
   const body=()=>{
@@ -3143,7 +3236,22 @@ const CHANGELOG={
       '删除旧的静默渠道，升级后不会留下两条同名渠道',
       'Android 8 以下补上通知自身的声音与震动（此前同样静默）',
       '设置页诊断会直接指出：渠道是否高优先级、声音 / 震动是否被关、是否处于勿扰模式',
-      '新增「声音 / 震动 / 悬浮通知」按钮，直达该渠道的系统设置'
+      '新增「声音 / 震动 / 悬浮通知」按钮，直达该渠道的系统设置',
+      '连续几节课的提醒自动折叠成一条汇总，不再一次刷出一屏'
+    ]},
+    {t:'提醒方式',items:[
+      '新增「系统闹钟方式」开关：按系统闹钟排程，不受省电策略限制，状态栏会出现闹钟图标'
+    ]},
+    {t:'课表',items:[
+      '新增「整天停课」：把本周某天全部课程停掉，只影响本机，不改教务数据',
+      '新增「调休」：按另一天的课表上这一天，当天原有课程自动移除',
+      '新增课程默认落在今天、并预选当前周，少点两步'
+    ]},
+    {t:'其它',items:[
+      '「我的」页新增版本号与「检查更新」（点按时才访问 GitHub，不自动联网）',
+      '换机或系统清理密钥后登录信息失效时给出明确提示，而不是让密码框突然变空',
+      '分享图片补上 ClipData 授权，部分机型分享面板收不到图片的问题',
+      'WebView 加固：仅本机页面留在应用内，外部链接交给系统浏览器，关闭不需要的协议与混合内容'
     ]}
   ]},
   '6.3.1':{from:'6.3.0',groups:[
@@ -3200,6 +3308,35 @@ function appVersion(){
   try{ if(window.Neuq&&Neuq.versionName){ const v=Neuq.versionName(); if(v) return String(v).trim(); } }catch(e){}
   return APP_VER_FALLBACK;
 }
+/* 版本比较：a>b 返回 1，相等 0，a<b 返回 -1 */
+function cmpVer(a,b){
+  const pa=String(a||'').split('.').map(x=>parseInt(x,10)||0);
+  const pb=String(b||'').split('.').map(x=>parseInt(x,10)||0);
+  for(let i=0;i<3;i++){ const d=(pa[i]||0)-(pb[i]||0); if(d) return d>0?1:-1; }
+  return 0;
+}
+/* 手动检查更新：只读 GitHub 最新 release 的 tag，不下载、不自动跳转 */
+function checkUpdate(){
+  const btn=$('#meUpdBtn'), out=$('#meUpd');
+  const say=t=>{ if(out) out.textContent=t; };
+  if(btn){ btn.disabled=true; btn.textContent='检查中…'; }
+  const done=t=>{ if(btn){ btn.disabled=false; btn.textContent='检查更新'; } say(t); };
+  if(!window.Neuq||!Neuq.request) return done('当前环境不支持联网检查（仅 App 内有效）');
+  say('正在读取 GitHub…');
+  get('https://api.github.com/repos/WanderSu/neuq-timetable/releases/latest')
+    .then(r=>{
+      let j={};
+      try{ j=JSON.parse((r&&r.body)||'{}'); }catch(e){ j={}; }
+      const tag=String(j.tag_name||'').replace(/^v/,'');
+      if(!tag) return done('没有取到版本信息（可能被限流，稍后再试）');
+      const now=appVersion();
+      done(cmpVer(now,tag)>=0
+        ? ('已是最新：'+now)
+        : ('有新版本 '+tag+'（当前 '+now+'），可在 GitHub Releases 下载'));
+    })
+    .catch(e=>done('检查失败：'+((e&&e.message)||'网络不可用')));
+}
+$('#meUpdBtn').onclick=checkUpdate;
 function newsHtml(v){
   const d=CHANGELOG[v]; if(!d) return '';
   const head=d.from?('<div class="news-sub">从 '+d.from+' 更新到 '+v+'</div>'):'';
@@ -3890,9 +4027,9 @@ $('#nowBar').onclick=()=>{
 
 /* ============ 提醒 / 小组件 / 导出：共用副作用 ============ */
 let sideT=null;
-function sideEffects(){
+function sideEffects(force){
   clearTimeout(sideT);
-  sideT=setTimeout(()=>{ syncReminders(); pushWidget(); pushExamReminders(); },400);
+  sideT=setTimeout(()=>{ syncReminders(!!force); pushWidget(); pushExamReminders(); },400);
 }
 function buildAlarms(){
   if(!CFG.remind||!DB||!DB.base||!DB.base.week1) return [];
@@ -3918,10 +4055,16 @@ function buildAlarms(){
   /* 与后端 Reminders.MAX 保持一致，60 条相当于每周 30 节课的两周量。 */
   return uniq.slice(0,240);
 }
-function syncReminders(){
+var __lastRemindSync=0;
+function syncReminders(force){
   if(!window.Neuq||!Neuq.scheduleReminders) return;
+  const now=Date.now();
+  /* 回前台会频繁触发：两分钟内不重复全量重排，省电，也减少「先撤再挂」的窗口。
+     设置或课表变更走 force=true 立即重排。 */
+  if(!force && now-__lastRemindSync<120000) return;
+  __lastRemindSync=now;
   try{
-    const r=Neuq.scheduleReminders(JSON.stringify({on:!!CFG.remind,lead:+CFG.lead||10,items:buildAlarms()}));
+    const r=Neuq.scheduleReminders(JSON.stringify({on:!!CFG.remind,lead:+CFG.lead||10,alarmClock:!!CFG.alarmClock,items:buildAlarms()}));
     window.__remindStat = r?JSON.parse(r):null;
   }catch(e){ window.__remindStat=null; }
 }
@@ -4047,6 +4190,7 @@ function renderMe(){
   const syncText=tsOk?new Date(DB.ts).toLocaleString('zh-CN',{hour12:false}):'尚未同步';
   $('#meSync').textContent=syncText;
   const ss=$('#meSyncShort'); if(ss) ss.textContent=tsOk?('上次同步 '+new Date(DB.ts).toLocaleDateString('zh-CN')):'尚未同步';
+  const mv=$('#meVer'); if(mv) mv.textContent=appVersion();
   $('#meData').textContent=DB.std.length+' 条课表 · '+courseList().length+' 门课'+
     (DB.manual.length?' · '+DB.manual.length+' 条手动':'')+
     (DB.exams&&DB.exams.length?(' · 考试 '+DB.exams.length+' 场'):'')+
@@ -4059,6 +4203,7 @@ function renderMe(){
 function syncSettingsUI(){
   const seg=$('#themeSeg'); if(seg) seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.t===CFG.theme));
   const on=$('#remindOn'); if(on) on.checked=!!CFG.remind;
+  const ac=$('#alarmClockOn'); if(ac) ac.checked=!!CFG.alarmClock;
   const chips=$('#leadChips');
   if(chips) chips.innerHTML=[5,10,15,20,30].map(m=>'<button class="chip sm'+(+CFG.lead===m?' on':'')+'" data-m="'+m+'">'+m+' 分钟</button>').join('');
   syncAppearanceUI();
@@ -4143,6 +4288,7 @@ function updateNotifDiag(){
       if(!CFG.remind){
         sch=' · 上课提醒总开关未开，不会挂任何闹钟';
       }else if(rs&&typeof rs.count==='number'){
+        if(CFG.alarmClock && rs.clock===false) parts.push('已开启系统闹钟方式，但精确闹钟未授权，仍按普通提醒');
         if(rs.count>0&&+rs.nextAt){
           const d=new Date(+rs.nextAt);
           sch=' · 已排 '+rs.count+' 条，下一条 '+(d.getMonth()+1)+'/'+d.getDate()+' '
@@ -4167,7 +4313,12 @@ $('#themeSeg').onclick=e=>{ const b=e.target.closest('button[data-t]'); if(!b) r
 $('#remindOn').onchange=e=>{
   CFG.remind=e.target.checked; saveCfg();
   if(CFG.remind&&window.Neuq&&Neuq.requestNotifPermission){ try{Neuq.requestNotifPermission();}catch(_){} }
-  syncReminders(); toast(CFG.remind?'上课提醒已开启':'上课提醒已关闭');
+  syncReminders(true); toast(CFG.remind?'上课提醒已开启':'上课提醒已关闭');
+  setTimeout(updateNotifDiag, 500);
+};
+$('#alarmClockOn').onchange=e=>{
+  CFG.alarmClock=e.target.checked; saveCfg(); syncReminders(true);
+  toast(CFG.alarmClock?'已改用系统闹钟方式提醒':'已改回普通通知');
   setTimeout(updateNotifDiag, 500);
 };
 $('#leadChips').onclick=e=>{ const b=e.target.closest('[data-m]'); if(!b) return;
@@ -4505,7 +4656,7 @@ $('#doLogin').onclick=async()=>{
   const ok=await doSync(sid,pwd);
   /* 只有成功登录后才把“记住密码”写入 Keystore；失败不保存凭据。 */
   if(ok){
-    try{ if(remember&&window.Neuq&&Neuq.savePassword) Neuq.savePassword(pwd); else if(window.Neuq&&Neuq.clearSavedPassword) Neuq.clearSavedPassword(); }catch(e){}
+    try{ if(remember&&window.Neuq&&Neuq.savePassword) markPwdSaved(Neuq.savePassword(pwd)); else if(window.Neuq&&Neuq.clearSavedPassword) Neuq.clearSavedPassword(); }catch(e){}
   }
 };
 function showErr(m){ const e=$('#loginErr'); e.textContent=m; e.style.display='block'; }
@@ -4674,6 +4825,7 @@ window.addEventListener('focus',()=>{ if(CFG.theme==='auto') applyTheme(); try{u
 document.addEventListener('visibilitychange',()=>{ if(!document.hidden){ if(CFG.theme==='auto') applyTheme(); try{updateNotifDiag(); sideEffects();}catch(_){} } });
 setInterval(()=>{ try{renderNow()}catch(e){} },30000);
 loadDB();
+warnIfCredLost();
 /* 只对登录页两个输入框挂“首字符丢失”兜底；自动填充/输入法仍走原生事件。 */
 guardInput($('#sid')); guardInput($('#pwd'));
 if(DB&&DB.base&&DB.std&&!DB.authOut){

@@ -30,6 +30,12 @@ public class Notif {
     /** 旧渠道 id：升级时删除，避免设置页里出现两条同名渠道。 */
     private static final String[] LEGACY = {"class_reminder", "exam_reminder"};
 
+    /** 同组折叠：连续几节课提醒时不刷出一屏，用一条汇总通知收拢。 */
+    private static final String GROUP = "com.neuq.tt.reminders";
+    private static final int SUMMARY_ID = 9001;
+    /** 汇总单独用一条静默渠道，避免折叠条把声音再响一遍。 */
+    private static final String CH_SUMMARY = "class_summary_v1";
+
     static void ensure(Context c) {
         ensureChannel(c, CH, "上课提醒", "按课表在课前提醒，点开回到课表");
     }
@@ -71,6 +77,20 @@ public class Notif {
         ch.setLightColor(0xFF3D7EFF);
         ch.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         ch.setShowBadge(true);
+        try { nm.createNotificationChannel(ch); } catch (Exception ignored) {}
+    }
+
+    /** 汇总用的低优先级静默渠道。 */
+    private static void ensureSummaryChannel(Context c) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null || nm.getNotificationChannel(CH_SUMMARY) != null) return;
+        NotificationChannel ch = new NotificationChannel(CH_SUMMARY, "提醒汇总",
+            NotificationManager.IMPORTANCE_LOW);
+        ch.setDescription("把同一时段的几条上课提醒折叠成一条，不发声");
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.setShowBadge(false);
         try { nm.createNotificationChannel(ch); } catch (Exception ignored) {}
     }
 
@@ -137,6 +157,7 @@ public class Notif {
             .setCategory(Notification.CATEGORY_REMINDER)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(pi);
+        if (CH.equals(channel)) b.setGroup(GROUP);
         if (Build.VERSION.SDK_INT < 26) {
             /* Android 8 以下没有渠道，声音/震动要挂在通知自身，否则同样静默。 */
             b.setPriority(Notification.PRIORITY_HIGH);
@@ -146,8 +167,53 @@ public class Notif {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         try {
             nm.notify(id, b.build());
+            if (CH.equals(channel)) maybeSummary(c, channel);
         } catch (Exception e) {
             WidgetTrace.add(c, "notif.drop", String.valueOf(e));
         }
+    }
+
+    /**
+     * 同组里已经有多条时才补一条汇总，避免「只有一节课」也多出一个折叠条。
+     * 汇总不带声音，否则会重复响铃。
+     */
+    private static void maybeSummary(Context c, String channel) {
+        if (Build.VERSION.SDK_INT < 23) return;
+        ensureSummaryChannel(c);
+        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+        if (nm == null) return;
+        int n = 0;
+        try {
+            for (android.service.notification.StatusBarNotification sbn : nm.getActiveNotifications()) {
+                Notification nfn = sbn.getNotification();
+                if (sbn.getId() != SUMMARY_ID && GROUP.equals(nfn.getGroup())) n++;
+            }
+        } catch (Exception e) {
+            return;
+        }
+        if (n < 2) return;
+
+        Intent open = new Intent(c, MainActivity.class);
+        open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        int pf = PendingIntent.FLAG_UPDATE_CURRENT
+            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        PendingIntent pi = PendingIntent.getActivity(c, 2000, open, pf);
+        Notification.Builder b = new Notification.Builder(c, channel);
+        b.setSmallIcon(R.drawable.ic_stat_class)
+            .setContentTitle(n + " 节课即将开始")
+            .setContentText("点开查看今天的课表")
+            .setAutoCancel(true)
+            .setGroup(GROUP)
+            .setGroupSummary(true)
+            .setCategory(Notification.CATEGORY_REMINDER)
+            .setContentIntent(pi);
+        if (Build.VERSION.SDK_INT >= 26) {
+            b.setChannelId(CH_SUMMARY);
+        } else {
+            b.setDefaults(0);
+        }
+        try {
+            nm.notify(SUMMARY_ID, b.build());
+        } catch (Exception ignored) {}
     }
 }

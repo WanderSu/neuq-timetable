@@ -16,6 +16,7 @@ import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -69,14 +70,20 @@ public class MainActivity extends Activity {
         st.setLoadWithOverviewMode(true);
         st.setSupportZoom(false);
         st.setBuiltInZoomControls(false);
-        st.setCacheMode(WebSettings.LOAD_NO_CACHE);
+        /* 本地壳是静态资源，用默认缓存策略：重复启动不必重新解析 270 KB 单文件。 */
+        st.setCacheMode(WebSettings.LOAD_DEFAULT);
+        /* 壳只走 http://127.0.0.1，不需要 file:// 与 content:// 协议，关掉减少攻击面 */
+        st.setAllowFileAccess(false);
+        st.setAllowContentAccess(false);
+        st.setJavaScriptCanOpenWindowsAutomatically(false);
         /* WebView 的表单缓存关闭；但这不等于关闭系统自动填充。
            之前这里把整个 WebView 标成 IMPORTANT_FOR_AUTOFILL_NO，
            会让 Bitwarden 只能走无障碍兜底，首次点击容易和输入法抢焦点。 */
         st.setSaveFormData(false);
         st.setSavePassword(false);
         st.setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
-        if (Build.VERSION.SDK_INT >= 21) st.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        /* 本地页面自己不发跨协议请求（教务走原生 Bridge.request），没必要放行混合内容 */
+        if (Build.VERSION.SDK_INT >= 21) st.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
         if (Build.VERSION.SDK_INT >= 26) web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         /* 透明底：body 的渐变要能透到状态栏/导航栏后面 */
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -86,6 +93,15 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);
         web.addJavascriptInterface(new Bridge(this, web), "Neuq");
         web.setWebViewClient(new WebViewClient() {
+            /* 只允许本地壳在 WebView 内加载，外部链接一律交给系统浏览器。
+               否则远程页面会继承 addJavascriptInterface 注入的 Neuq 桥，
+               能读已保存的密码、发任意请求、写文件。 */
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return openOutside(url);
+            }
+            @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest req) {
+                return openOutside(req == null || req.getUrl() == null ? null : req.getUrl().toString());
+            }
             @Override public void onPageFinished(WebView v, String url) {
                 pushInsets();
             }
@@ -201,6 +217,37 @@ public class MainActivity extends Activity {
             boolean sys = (cfg.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             web.evaluateJavascript("window.__sysThemeChanged&&window.__sysThemeChanged(" + sys + ")", null);
             getWindow().getDecorView().requestApplyInsets();
+        }
+    }
+
+    /**
+     * 判定 URL 是否留在 WebView 内。只放行本机回环地址；其余用系统浏览器打开。
+     *
+     * @return true 表示已拦截（不在 WebView 内加载）
+     */
+    private boolean openOutside(String url) {
+        if (url == null) return false;
+        try {
+            Uri u = Uri.parse(url);
+            String scheme = u.getScheme();
+            if (scheme == null) return false;
+            if (!"http".equals(scheme) && !"https".equals(scheme)) {
+                /* intent://、market:// 之类交给系统；不认识的协议直接拦掉，避免落到 WebView 里报错 */
+                try {
+                    Intent i = new Intent(Intent.ACTION_VIEW, u);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(i);
+                } catch (Exception ignored) {}
+                return true;
+            }
+            String host = u.getHost();
+            if ("127.0.0.1".equals(host) || "localhost".equals(host)) return false;
+            Intent i = new Intent(Intent.ACTION_VIEW, u);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return true;
         }
     }
 
