@@ -55,6 +55,10 @@ public class MainActivity extends Activity {
         }
         applyBars(dark);
 
+        /* 提前建好通知渠道：设置页的诊断和「声音/震动/悬浮」入口都指向它，
+           否则要等第一条提醒触发才存在。 */
+        try { Notif.ensure(this); Notif.ensureExam(this); } catch (Exception ignored) {}
+
         web = new WebView(this);
         setContentView(web);
         WebSettings st = web.getSettings();

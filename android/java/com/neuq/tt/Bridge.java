@@ -471,6 +471,15 @@ public class Bridge {
                 android.app.NotificationChannel chExam = nm == null ? null : nm.getNotificationChannel(Notif.CH_EXAM);
                 o.put("classChannel", ch != null ? ch.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
                 o.put("examChannel", chExam != null ? chExam.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
+                /* 声音 / 震动 / 横幅全部由渠道决定，把真实值回传给设置页，免得用户以为「授权了就会响」。 */
+                o.put("classImportance", ch == null ? -1 : ch.getImportance());
+                o.put("classChannelId", Notif.CH);
+                o.put("examImportance", chExam == null ? -1 : chExam.getImportance());
+                o.put("classSound", ch == null || ch.getSound() != null);
+                o.put("classVibrate", ch != null && ch.shouldVibrate());
+                if (nm != null) {
+                    o.put("dnd", nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
+                }
             } else {
                 o.put("classChannel", true);
                 o.put("examChannel", true);
@@ -503,6 +512,29 @@ public class Bridge {
                         i.setData(Uri.parse("package:" + ctx.getPackageName()));
                         a.startActivity(i);
                     } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    /** 打开指定通知渠道的系统设置页（声音、震动、横幅/悬浮都在这里）。 */
+    @JavascriptInterface
+    public void openChannelSettings(final String channel) {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (Build.VERSION.SDK_INT >= 26) {
+                        Intent i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+                        i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+                        i.putExtra(Settings.EXTRA_CHANNEL_ID, channel);
+                        a.startActivity(i);
+                    } else {
+                        openNotifSettings();
+                    }
+                } catch (Exception e) {
+                    openNotifSettings();
                 }
             }
         });

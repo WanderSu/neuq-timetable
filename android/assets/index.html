@@ -1383,6 +1383,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
           <button class="btn ghost sm" id="testNotify" style="flex:1">发一条测试通知</button>
           <button class="btn ghost sm" id="openNotifSet" style="flex:1">打开通知设置</button>
         </div>
+        <button class="btn ghost sm" id="channelSet" style="margin-top:8px">声音 / 震动 / 悬浮通知</button>
         <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
       </div>
       <div class="section-head page-section"><span>后台运行</span><small>提醒和组件更可靠</small></div>
@@ -3134,8 +3135,17 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.3.1';
+const APP_VER_FALLBACK='6.3.2';
 const CHANGELOG={
+  '6.3.2':{from:'6.3.1',groups:[
+    {t:'通知声音 / 震动 / 悬浮',items:[
+      '重建通知渠道为高优先级，默认带系统提示音与震动，符合条件时以横幅（悬浮）弹出',
+      '删除旧的静默渠道，升级后不会留下两条同名渠道',
+      'Android 8 以下补上通知自身的声音与震动（此前同样静默）',
+      '设置页诊断会直接指出：渠道是否高优先级、声音 / 震动是否被关、是否处于勿扰模式',
+      '新增「声音 / 震动 / 悬浮通知」按钮，直达该渠道的系统设置'
+    ]}
+  ]},
   '6.3.1':{from:'6.3.0',groups:[
     {t:'提醒修复',items:[
       '修复「课前 30 秒内打开 App 就丢这条提醒」：重排不再把即将触发的条目撤掉',
@@ -4119,6 +4129,12 @@ function updateNotifDiag(){
     if(st.classChannel===false) parts.push('“上课提醒”渠道被关闭');
     if(st.examChannel===false) parts.push('“考试提醒”渠道被关闭');
     if(st.exactAlarm===false) parts.push('未授予“精确闹钟”权限（提醒可能延迟或不触发）');
+    /* 渠道配置：授权了通知权限也不会自动有声音/震动/横幅，这些全看渠道。 */
+    if(typeof st.classImportance==='number'&&st.classImportance>=0&&st.classImportance<4)
+      parts.push('“上课提醒”渠道当前不是高优先级，不会有声音、震动和悬浮横幅');
+    if(st.classSound===false) parts.push('“上课提醒”渠道的声音被关掉了');
+    if(st.classVibrate===false) parts.push('“上课提醒”渠道的震动被关掉了');
+    if(st.dnd===true) parts.push('系统在勿扰模式，通知会被静音');
     /* 排程状态：决定「到点会不会响」的是这一条，通知权限只决定「响了之后看不看得见」。 */
     let sch='';
     try{
@@ -4138,6 +4154,7 @@ function updateNotifDiag(){
     }catch(e){}
     el.textContent=(parts.length?('⚠ '+parts.join('；')):'✓ 通知权限、渠道、精确闹钟看起来正常。若仍收不到，多半是系统省电 / 自启动限制。')+sch;
     if(exactBtn) exactBtn.style.display=(st.exactAlarm===false)?'':'none';
+    window.__notifStat=st;
     return st;
   }catch(e){
     el.textContent='无法读取通知状态。';
@@ -4165,12 +4182,20 @@ $('#testNotify').onclick=()=>{
     }
   }
   Neuq.testNotification();
+  const silent = st && typeof st.classImportance==='number' && st.classImportance>=0 && st.classImportance<4;
+  if(silent){ toast('测试通知已发，但渠道不是高优先级，不会有声音/震动/悬浮——点「声音 / 震动 / 悬浮通知」调整'); return; }
   toast(CFG.remind?'已发测试通知，请检查通知栏':'测试通知已发出——但上课提醒总开关未开，这条只验证通知通道，真实提醒不会响');
 };
 $('#openNotifSet').onclick=()=>{
   if(!window.Neuq||!Neuq.openNotifSettings) return toast('当前环境不支持通知设置');
   Neuq.openNotifSettings();
   setTimeout(updateNotifDiag, 800);
+};
+$('#channelSet').onclick=()=>{
+  if(!window.Neuq||!Neuq.openChannelSettings) return toast('当前环境不支持渠道设置');
+  const st=window.__notifStat||null;
+  Neuq.openChannelSettings((st&&st.classChannelId)||'class_reminder_v2');
+  setTimeout(updateNotifDiag, 1200);
 };
 $('#exactAlarmBtn').onclick=()=>{
   if(!window.Neuq||!Neuq.openExactAlarmSettings) return toast('当前环境不支持精确闹钟设置');
