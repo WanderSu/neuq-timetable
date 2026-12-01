@@ -19,28 +19,36 @@ import org.json.JSONObject;
  */
 public class TodayWidgetService extends RemoteViewsService {
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        return new Factory(getApplicationContext());
+        /* 2x2 用紧凑行布局；同一个组件细节里只会出现一种尺寸，getViewTypeCount 仍为 1。 */
+        return new Factory(getApplicationContext(),
+            intent != null && intent.getBooleanExtra("compact", false));
     }
 
     static class Factory implements RemoteViewsFactory {
         private final Context c;
+        private final boolean compact;
         private JSONArray items = new JSONArray();
         private JSONObject current;
+        private JSONObject next;
 
-        Factory(Context c) { this.c = c; }
+        Factory(Context c, boolean compact) { this.c = c; this.compact = compact; }
 
         @Override public void onCreate() {}
 
         @Override public void onDataSetChanged() {
             items = WidgetData.todayItems(c);
             current = WidgetData.current(items);
+            next = WidgetData.next(items);
             WidgetTrace.add(c, "today.factory", "rows=" + items.length()
-                + " current=" + (current == null ? "null" : WidgetData.name(current)));
+                + " compact=" + compact
+                + " current=" + (current == null ? "null" : WidgetData.name(current))
+                + " next=" + (next == null ? "null" : WidgetData.name(next)));
         }
 
         @Override public void onDestroy() {
             items = new JSONArray();
             current = null;
+            next = null;
         }
 
         @Override public int getCount() { return items.length(); }
@@ -48,21 +56,28 @@ public class TodayWidgetService extends RemoteViewsService {
         @Override public RemoteViews getViewAt(int i) {
             JSONObject it = items.optJSONObject(i);
             if (it == null) return null;
-            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today_row);
+            RemoteViews v = new RemoteViews(c.getPackageName(),
+                compact ? R.layout.widget_today_row_compact : R.layout.widget_today_row);
+            /* 正在上课与下一节课用同一套强调样式：色条满色、标题加深、行底加浅底，
+               区别只在行内前缀，避免 2x2 里两种状态看起来像两个组件。 */
             boolean now = current != null && it == current;
+            boolean soon = !now && next != null && it == next;
 
             v.setTextViewText(R.id.row_name, WidgetData.name(it));
             String place = WidgetData.shortPlace(it), time = WidgetData.timeRange(it);
             String meta = place.length() > 0 ? (time + " · " + place) : time;
             if (now) meta = "正在上课 · " + meta;
+            else if (soon) meta = "下节课 · " + meta;
             v.setTextViewText(R.id.row_meta, meta);
             v.setInt(R.id.row_accent, "setBackgroundColor", WidgetData.accent(it));
             v.setTextColor(R.id.row_name, c.getResources().getColor(
-                now ? R.color.widget_title : R.color.widget_text));
-            if (now) {
+                (now || soon) ? R.color.widget_title : R.color.widget_text));
+            if (now || soon) {
                 v.setInt(R.id.row_wrap, "setBackgroundResource", R.drawable.widget_inset);
             }
-            v.setOnClickPendingIntent(R.id.row_wrap, openApp(c));
+            /* 集合型组件里行点击必须用 fill-in Intent，配合 RemoteViews 的
+               setPendingIntentTemplate 才能生效；直接 setOnClickPendingIntent 在 12+ 上点不开。 */
+            v.setOnClickFillInIntent(R.id.row_wrap, new Intent());
             return v;
         }
 

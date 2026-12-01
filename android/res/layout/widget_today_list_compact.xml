@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 今日课表 · 2x2 紧凑列表：压缩标题与内边距，把高度留给可上下滑动的课程行 -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:orientation="vertical" android:background="@drawable/widget_bg"
+    android:paddingStart="9dp" android:paddingEnd="9dp"
+    android:paddingTop="7dp" android:paddingBottom="5dp"
+    android:clickable="true" android:focusable="true">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
+        android:orientation="horizontal" android:gravity="center_vertical">
+        <TextView android:id="@+id/widget_term"
+            android:layout_width="0dp" android:layout_height="wrap_content"
+            android:layout_weight="1" android:textSize="10sp"
+            android:textColor="@color/widget_muted" android:singleLine="true"
+            android:ellipsize="end" />
+        <TextView android:id="@+id/widget_date"
+            android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:layout_marginStart="4dp" android:textSize="10sp" android:textStyle="bold"
+            android:textColor="@color/widget_title" android:singleLine="true" />
+    </LinearLayout>
+
+    <FrameLayout android:layout_width="match_parent" android:layout_height="0dp"
+        android:layout_weight="1" android:layout_marginTop="3dp">
+        <ListView android:id="@+id/widget_list"
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:divider="@null" android:dividerHeight="0dp"
+            android:scrollbars="none" android:overScrollMode="never"
+            android:cacheColorHint="@android:color/transparent" />
+        <TextView android:id="@+id/widget_empty"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:layout_gravity="center" android:gravity="center"
+            android:textSize="10.5sp" android:textColor="@color/widget_muted"
+            android:lineSpacingExtra="1dp" />
+    </FrameLayout>
+</LinearLayout>

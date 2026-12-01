@@ -158,12 +158,15 @@ public class TodayWidget extends AppWidgetProvider {
             o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 140));
         if (w <= 0) w = 250;
         if (h <= 0) h = 140;
+        /* 2x2 也走列表：高度不够时用户仍能上下滑动看后面的课，只是换成紧凑布局。
+           只有 1x1 这种连一行都放不下的情况才退回单卡。 */
         boolean small = w < 200 || h < 125;
+        boolean tiny = h < 78;
 
         WidgetData d = WidgetData.load(c);
         WidgetTrace.add(c, "today.build", "id=" + id + " w=" + w + " h=" + h
             + " small=" + small + " valid=" + d.valid() + " todayIndex=" + d.todayIndex());
-        return small ? buildSmall(c, d) : buildList(c, d);
+        return tiny ? buildSmall(c, d) : buildList(c, d, small);
     }
 
     /** 小尺寸：单卡展示当前/下一节课。 */
@@ -209,9 +212,10 @@ public class TodayWidget extends AppWidgetProvider {
         return v;
     }
 
-    /** 常规尺寸：一行标题 + 可上下滑动的课程列表。 */
-    private static RemoteViews buildList(Context c, WidgetData d) {
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today_list);
+    /** 一行标题 + 可上下滑动的课程列表；compact 用于 2x2，标题与内边距压缩。 */
+    private static RemoteViews buildList(Context c, WidgetData d, boolean compact) {
+        RemoteViews v = new RemoteViews(c.getPackageName(),
+            compact ? R.layout.widget_today_list_compact : R.layout.widget_today_list);
         String sem = d.sem(), week = d.weekLabel();
         String left = sem.length() > 0 ? sem : "东秦课表";
         if (week.length() > 0 && !week.equals("东秦课表")) left = left + " · " + week;
@@ -219,7 +223,8 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_date, WidgetData.shortNow());
         v.setEmptyView(R.id.widget_list, R.id.widget_empty);
         v.setTextViewText(R.id.widget_empty, emptyText(d));
-        v.setRemoteAdapter(R.id.widget_list, new Intent(c, TodayWidgetService.class));
+        v.setRemoteAdapter(R.id.widget_list,
+            new Intent(c, TodayWidgetService.class).putExtra("compact", compact));
         v.setPendingIntentTemplate(R.id.widget_list, openApp(c));
         v.setOnClickPendingIntent(R.id.widget_root, openApp(c));
         return v;
