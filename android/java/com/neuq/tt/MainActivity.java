@@ -2,8 +2,10 @@ package com.neuq.tt;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.graphics.Color;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.DisplayCutout;
@@ -12,6 +14,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
+import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
@@ -21,6 +24,9 @@ public class MainActivity extends Activity {
     private WebView web;
     /* 系统栏占位（CSS px），由 WindowInsets 换算，推给页面自己避让 */
     private int inTop, inBottom, inLeft, inRight;
+    /* WebView 的 <input type=file> 回调；不实现的话点"选择图片"毫无反应 */
+    private ValueCallback<Uri[]> filePathCallback;
+    private static final int REQ_FILE_CHOOSER = 1001;
 
     @SuppressLint({"SetJavaScriptEnabled", "NewApi"})
     @Override
@@ -80,7 +86,22 @@ public class MainActivity extends Activity {
                 pushInsets();
             }
         });
-        web.setWebChromeClient(new WebChromeClient());
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView view, ValueCallback<Uri[]> cb, FileChooserParams params) {
+                if (filePathCallback != null) filePathCallback.onReceiveValue(null);
+                filePathCallback = cb;
+                try {
+                    Intent i = params.createIntent();
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    startActivityForResult(i, REQ_FILE_CHOOSER);
+                    return true;
+                } catch (Throwable t) {
+                    filePathCallback = null;
+                    return false;
+                }
+            }
+        });
 
         final View dv = win.getDecorView();
         dv.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
@@ -140,6 +161,22 @@ public class MainActivity extends Activity {
                 try { web.evaluateJavascript(code, null); } catch (Throwable ignored) {}
             }
         });
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        if (req == REQ_FILE_CHOOSER) {
+            if (filePathCallback != null) {
+                Uri[] out = null;
+                if (res == RESULT_OK && data != null) {
+                    try { out = WebChromeClient.FileChooserParams.parseResult(res, data); } catch (Throwable ignored) {}
+                }
+                filePathCallback.onReceiveValue(out);
+                filePathCallback = null;
+            }
+            return;
+        }
+        super.onActivityResult(req, res, data);
     }
 
     @Override
