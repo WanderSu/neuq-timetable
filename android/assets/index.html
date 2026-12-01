@@ -101,48 +101,47 @@ button{color:var(--title)}
 .ttmeta .acts{display:flex;gap:4px;flex:none}
 .ttmeta .acts button{border:0;background:transparent;color:var(--title);font-size:11px;font-weight:500;padding:2px 4px}
 /* 星期头 */
-.dh{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));gap:0;padding:0 2px;flex:none;
+.dh{display:grid;grid-template-columns:26px repeat(var(--tt-days,7),minmax(0,1fr));gap:0;padding:0 2px;flex:none;
   border-bottom:1px solid var(--line);background:var(--card)}
 .dh .sp{}
 .dh .d{text-align:center;padding:5px 0 6px;display:flex;flex-direction:column;align-items:center;line-height:1.15}
-.dh .d b{font-size:12.5px;font-weight:600;color:var(--text);letter-spacing:-.2px}
-.dh .d small{font-size:9.5px;color:var(--muted);margin-top:1px;font-variant-numeric:tabular-nums}
+.dh .d b{font-size:var(--tt-head-font,12.5px);font-weight:600;color:var(--tt-ui-text,var(--text));letter-spacing:-.2px}
+.dh .d small{font-size:9.5px;color:var(--tt-time-text,var(--muted));margin-top:1px;font-variant-numeric:tabular-nums}
 .dh .d.today{position:relative;margin:3px 3px 4px;padding:3px 0 4px;background:#151515;border-radius:7px}
 .dh .d.today b{color:#fff;font-weight:600}
 .dh .d.today small{color:rgba(255,255,255,.68)}
 /* 网格 */
 .gridbox{position:relative;flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 2px env(safe-area-inset-bottom,2px);touch-action:pan-y}
-.grid{display:grid;grid-template-columns:26px repeat(7,minmax(0,1fr));grid-template-rows:repeat(12,minmax(38px,1fr));
-  height:calc(100% - 18px);position:relative}
-.grid .tt{font-size:8.5px;color:var(--muted);padding:4px 0 0 1px;line-height:1.25;border-bottom:1px solid var(--block);text-align:left}
-.grid .tt b{font-size:12px;color:var(--text);font-weight:700;display:block;line-height:1.15}
-.cell{border-bottom:1px solid var(--block);border-left:1px solid rgba(0,0,0,.04)}
+.grid{display:grid;grid-template-columns:26px repeat(var(--tt-days,7),minmax(0,1fr));grid-template-rows:repeat(12,var(--tt-cell-h,46px));
+  position:relative}
+.grid .tt{font-size:8.5px;color:var(--tt-time-text,var(--muted));padding:4px 0 0 1px;line-height:1.25;border-bottom:1px solid var(--tt-grid-line,var(--block));text-align:left}
+.grid .tt b{font-size:12px;color:var(--tt-ui-text,var(--text));font-weight:700;display:block;line-height:1.15}
+.cell{border-bottom:1px solid var(--tt-grid-line,var(--block));border-left:1px solid var(--tt-grid-line-v,rgba(0,0,0,.04))}
 .blk{
-  position:relative;border-radius:5px;padding:4px 2px 2px;margin:1px;overflow:hidden;cursor:pointer;
-  display:flex;flex-direction:column;gap:0;
+  position:relative;border-radius:var(--tt-cell-r,5px);padding:4px 2px 2px;margin:1px;overflow:hidden;cursor:pointer;
+  display:flex;flex-direction:column;gap:0;opacity:var(--tt-cell-opacity,1);
+  text-align:var(--tt-text-align,left);justify-content:var(--tt-justify,flex-start);
 }
-.blk .nm{font-size:10px;font-weight:650;letter-spacing:-.4px;line-height:1.16;overflow:hidden;
+.blk .nm{font-size:var(--tt-course-font,10px);font-weight:650;letter-spacing:-.4px;line-height:1.16;overflow:hidden;
   display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-wrap:balance}
-.blk .nm.long{font-size:9.5px;letter-spacing:-.45px;font-weight:600}
-.blk .tc{font-size:9px;line-height:1.22;color:rgba(0,0,0,.55);letter-spacing:-.3px;
+.blk .nm.long{font-size:calc(var(--tt-course-font,10px) - .5px);letter-spacing:-.45px;font-weight:600}
+.blk .tc,.blk .pl,.blk .tm,.blk .tw{font-size:calc(var(--tt-course-font,10px) - 1px);line-height:1.22;letter-spacing:-.3px;
   white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;
-  -webkit-box-orient:vertical;overflow:hidden;margin-top:1px}
-.blk .rm{font-size:8.5px;line-height:1.2;letter-spacing:-.2px;color:rgba(0,0,0,.5);white-space:nowrap;overflow:hidden;
-  margin-top:auto;padding-top:1px}
+  -webkit-box-orient:vertical;overflow:hidden;margin-top:1px;opacity:.88}
+.blk .tm{font-variant-numeric:tabular-nums;-webkit-line-clamp:1}
+.blk .rm{display:none}
 .blk.s1{padding:3px 2px 2px}
-.blk.s1 .nm{font-size:9.5px;-webkit-line-clamp:2;line-height:1.14}
-.blk.s1 .tc{font-size:8.5px;margin-top:0}
-.blk.s1 .rm{font-size:8px}
-@media (max-height:700px){.blk.s1 .tc{display:none}}
-.grid{grid-template-rows:repeat(12,minmax(32px,1fr))}
+.blk.s1 .nm{font-size:calc(var(--tt-course-font,10px) - .5px);-webkit-line-clamp:2;line-height:1.14}
+.blk.s1 .tc,.blk.s1 .pl,.blk.s1 .tm,.blk.s1 .tw{-webkit-line-clamp:1}
 .blk.s3 .nm{-webkit-line-clamp:5}
-.blk.s3 .tc{-webkit-line-clamp:3}
+.blk.s3 .tc,.blk.s3 .pl{-webkit-line-clamp:3}
 .blk.s2 .nm{-webkit-line-clamp:3}
-.blk.s1 .tc{-webkit-line-clamp:1}
 .blk.manual:after{content:"";position:absolute;top:3px;right:3px;width:4px;height:4px;border-radius:50%;background:#fff;opacity:.9}
 .blk.cancelled{background:#F2F1EE!important;color:#8A8880!important;border-left-color:#B9B6AE!important;opacity:.92}
 .blk.cancelled .nm{text-decoration:line-through}
-.blk.cancelled .tc{color:#8A8880!important}
+.blk.cancelled .tc,.blk.cancelled .pl,.blk.cancelled .tm,.blk.cancelled .tw{color:#8A8880!important}
+.blk.nonweek{opacity:var(--tt-nonweek-opacity,.45)!important;filter:saturate(.55)}
+.blk.nonweek .nm::after{content:" [非本周]";font-size:.85em;font-weight:600;opacity:.9}
 .blk:active{opacity:.82;transform:scale(.985)}
 .gridempty{position:absolute;left:0;right:0;top:36%;display:none;text-align:center;color:var(--muted);
   font-size:12.5px;line-height:1.9;pointer-events:none}
@@ -249,8 +248,9 @@ button{color:var(--title)}
 #unlock .ub-a .btn{flex:1}
 #unlock .ub-e{font-size:11.5px;color:#B42318;margin-top:8px;display:none}
 /* 跟手切周：相邻周作为浮层一起被拖动 */
-.dragghost{position:fixed;border-radius:0;overflow:hidden}
-.ttflat{will-change:transform}
+.dragghost{position:fixed;overflow:hidden;background:#F5F7FB;box-shadow:0 12px 30px rgba(30,45,70,.12)}
+html[data-theme="dark"] .dragghost{background:#141A24;box-shadow:0 12px 30px rgba(0,0,0,.48)}
+.ttflat{will-change:auto}
 /* 今天整列底纹 */
 .todaycol{background:rgba(0,0,0,.05);box-shadow:inset 1px 0 0 rgba(0,0,0,.07),inset -1px 0 0 rgba(0,0,0,.07);pointer-events:none}
 /* 回到本周：只在非本周显示，贴屏底右侧，避开课程主体 */
@@ -1139,6 +1139,67 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
 .pchip.all{min-height:34px}
 .pchip.all b{font-size:11.5px}
 .pchip.all span{font-size:9px}
+
+/* ===== 课表外观覆盖层：统一由 CFG 变量驱动，必须放在所有皮肤规则之后 ===== */
+html .dh .d b{font-size:var(--tt-head-font,12.5px)!important}
+html[data-uitxt="1"] .dh .d b{color:var(--tt-ui-text)!important}
+html[data-timetxt="1"] .dh .d small,html[data-timetxt="1"] .grid .tt{color:var(--tt-time-text)!important}
+html .dh .d.today b{color:var(--tt-ui-text,#fff)}
+html .dh .d small{color:var(--tt-time-text,var(--muted))}
+html .grid .tt{border-bottom:1px dashed var(--tt-grid-h,transparent)!important;text-align:var(--tt-period-align,left)}
+html .grid .tt b{color:var(--tt-ui-text,inherit);text-align:inherit;display:block;width:100%}
+html .grid .tt{color:var(--tt-time-text,inherit)}
+html .cell{
+  border-bottom:1px dashed var(--tt-grid-h,transparent)!important;
+  border-left:0!important;
+  background-image:none!important;
+}
+html .wnav .lab b{color:var(--tt-ui-text,var(--title))}
+/* 表头固定高度：今天列原来用 margin 撑开，进出本周时整块高度会跳 3px */
+html .dh{height:42px!important;align-items:stretch}
+html .dh .d{padding:0!important;height:42px;display:flex;flex-direction:column;justify-content:center}
+html .dh .d.today{margin:2px!important;padding:0!important;height:38px!important;border-radius:8px}
+/* 整个屏幕：背景画在根元素画布上（不随任何滚动重绘），body 透明 */
+html[data-ttbg="screen"]{background:var(--tt-surface,#080D15)!important;background-size:cover;background-position:center;background-repeat:no-repeat}
+html[data-ttbg="screen"] body{background:transparent!important}
+html[data-ttbg="screen"] .ttflat,html[data-ttbg="screen"] .dh{background:transparent!important;border-color:transparent!important;box-shadow:none!important}
+/* 格内信息：允许折行，不再用省略号截断 */
+html .blk .tc,html .blk .pl,html .blk .tm,html .blk .tw{
+  display:block;-webkit-line-clamp:unset;-webkit-box-orient:unset;
+  white-space:normal;overflow:visible;overflow-wrap:anywhere;word-break:break-word;
+}
+/* 外观设置行：label 左、控件右，控件不撑满 */
+.cfgrow{display:flex;align-items:center;gap:6px;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.06)}
+html[data-theme="dark"] .cfgrow{border-bottom-color:rgba(255,255,255,.08)}
+html[data-theme="dark"] .cfgrow>input.txt,html[data-theme="dark"] .cfgrow>select.txt{border-color:rgba(255,255,255,.28);background:rgba(255,255,255,.08);color:#eef2f8}
+.cfgrow>label{width:80px;flex:none;font-size:12px;color:var(--text)}
+.cfgrow>input.txt,.cfgrow>select.txt{flex:none;width:92px;height:36px;border:1px solid rgba(0,0,0,.20);
+  border-radius:var(--r-ctl);padding:0 8px;font-size:12.5px;background:rgba(0,0,0,.04);color:var(--title);outline:0}
+.cfgrow>input.txt:focus,.cfgrow>select.txt:focus{border-color:var(--primary);background:var(--card)}
+.cfgrow>select.txt{padding:0 4px}
+.cfgrow>input.num{flex:none;width:54px;text-align:center;padding:0 3px}
+.cfgrow>.cpick{flex:none}
+.cfgrow>.btn{flex:none;width:auto!important;margin-top:0!important}
+.cfgrow>.unit{flex:none;font-size:11px;color:var(--muted)}
+/* 竖向网格线层：绝对定位，不参与布局，压在课程块下方 */
+html .grid .vgrid{position:absolute;inset:0;pointer-events:none;z-index:0}
+html .grid .vgrid i{position:absolute;top:0;bottom:0;width:0;border-left:1px dashed var(--tt-grid-v,transparent)}
+html .grid .blk{position:relative;z-index:1}
+html .grid .todaycol{z-index:0}
+/* 颜色选择器统一外观 */
+.cpick{width:34px;height:34px;flex:none;border:1px solid rgba(0,0,0,.20);border-radius:8px;
+  background:none;padding:2px;margin-left:6px}
+.cpick::-webkit-color-swatch-wrapper{padding:0}
+.cpick::-webkit-color-swatch{border:0;border-radius:6px}
+html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
+/* 更新说明 */
+.news{margin-top:2px}
+.news-sub{font-size:11.5px;color:var(--muted);margin:0 0 12px}
+.news section{margin:0 0 14px}
+.news section b{display:block;font-size:12.5px;color:var(--title);font-weight:650;margin-bottom:4px}
+.news ul{margin:0;padding-left:16px}
+.news li{font-size:12px;line-height:1.72;color:var(--text);margin:1px 0}
+.news li::marker{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -1316,17 +1377,74 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
           <label class="sw"><input type="checkbox" id="remindOn"><i></i></label>
         </div>
         <div class="leadchips" id="leadChips"></div>
-        <div class="hint" id="remindHint">开启后需允许通知权限；关闭系统电池优化可让提醒更准。</div>
+        <div class="hint" id="remindHint">开启后需允许通知权限；系统限制后台时提醒会延迟。</div>
         <button class="btn ghost sm" id="testNotify" style="margin-top:8px">发一条测试通知</button>
+      </div>
+      <div class="section-head page-section"><span>后台运行</span><small>提醒和组件更可靠</small></div>
+      <div class="card settings-card">
+        <div class="setrow"><div class="sl"><b>电池优化</b><small id="batteryOptState">正在检查…</small></div></div>
+        <div class="hint" id="batteryOptHint">系统限制后台运行会让提醒延迟、桌面小组件更新不及时。</div>
+        <button class="btn ghost sm" id="batteryOptBtn" style="margin-top:8px">申请取消电池优化</button>
+        <button class="btn ghost sm" id="autostartBtn" style="margin-top:8px">打开自启动 / 后台运行管理</button>
+        <div class="hint" style="margin-top:6px">「自启动」由各品牌自己的管家管理，入口不统一：小米在「自启动」，华为 / 荣耀在「应用启动管理」，OPPO / vivo 在「自启动管理」。默认会打开对应页面，找不到时退回本应用详情页。</div>
+      </div>
+      <div class="section-head page-section"><span>课表外观</span><small>显示与样式</small></div>
+      <div class="card settings-card">
+        <div class="setrow"><div class="sl"><b>显示周六</b></div><label class="sw"><input type="checkbox" id="cfgSat"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>显示周日</b></div><label class="sw"><input type="checkbox" id="cfgSun"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>显示非本周课程</b><small>非本周课程会变淡并标注</small></div><label class="sw"><input type="checkbox" id="cfgNonWeek"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>网格辅助线</b></div><label class="sw"><input type="checkbox" id="cfgGrid"><i></i></label></div>
+        <div class="cfgrow"><label>格子高度</label><input class="txt num" id="cfgCellH" type="number" min="30" max="72" step="1" placeholder=""><span class="unit">30–72 dp</span></div>
+
+      </div>
+      <div class="card settings-card">
+        <div class="setrow"><div class="sl"><b>格子样式</b><small>圆角、不透明度、边框</small></div></div>
+        <div class="cfgrow"><label>圆角半径</label><input class="txt num" id="cfgRadius" type="number" min="0" max="20" step="1" placeholder=""><span class="unit">0–20</span></div>
+        <div class="cfgrow"><label>格子不透明度</label><input class="txt num" id="cfgOpacity" type="number" min="20" max="100" step="1" placeholder=""><span class="unit">%</span></div>
+        <div class="cfgrow"><label>非本周不透明</label><input class="txt num" id="cfgNonWeekOp" type="number" min="10" max="100" step="1" placeholder=""><span class="unit">%</span></div>
+        <div class="setrow"><div class="sl"><b>格子边框</b></div><label class="sw"><input type="checkbox" id="cfgBorder"><i></i></label></div>
+        <div class="cfgrow"><label>边框颜色</label><input class="txt" id="cfgBorderColor" type="text" placeholder="#000000"><input class="cpick" id="cfgBorderColorPick" type="color" value="#000000"><input class="txt num" id="cfgBorderAlpha" type="number" min="0" max="100" step="1" placeholder="100"><span class="unit">%</span></div>
+        <div class="setrow"><div class="sl"><b>边框使用格子颜色</b><small>颜色覆盖，透明度跟随格子</small></div><label class="sw"><input type="checkbox" id="cfgBorderUseColor"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>虚线边框</b></div><label class="sw"><input type="checkbox" id="cfgBorderDash"><i></i></label></div>
+
+      </div>
+      <div class="card settings-card">
+        <div class="setrow"><div class="sl"><b>课程文字</b><small>字号与显示内容</small></div></div>
+        <div class="cfgrow"><label>表头文字大小</label><input class="txt num" id="cfgHeadFont" type="number" min="10" max="16" step="1" placeholder=""><span class="unit">10–16</span></div>
+        <div class="setrow"><div class="sl"><b>节数栏时间显示</b><small>关闭后节数数字居中</small></div><label class="sw"><input type="checkbox" id="cfgPeriodTime"><i></i></label></div>
+        <div class="cfgrow"><label>课程文字大小</label><input class="txt num" id="cfgCourseFont" type="number" min="8" max="16" step="1" placeholder=""><span class="unit">8–16</span></div>
+        <div class="setrow"><div class="sl"><b>水平居中</b></div><label class="sw"><input type="checkbox" id="cfgTextCH"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>竖直居中</b></div><label class="sw"><input type="checkbox" id="cfgTextCV"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>显示上课时间</b><small>显示在格子最后一行</small></div><label class="sw"><input type="checkbox" id="cfgShowTime"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>显示上课地点</b></div><label class="sw"><input type="checkbox" id="cfgShowPlace"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>显示授课老师</b></div><label class="sw"><input type="checkbox" id="cfgShowTeacher"><i></i></label></div>
+        <div class="cfgrow"><label>文字颜色</label><select class="txt" id="cfgCourseTextMode" style="max-width:96px"><option value="auto">自动</option><option value="custom">自定义</option></select><input class="txt" id="cfgCourseTextColor" type="text" placeholder="#1A1A1A"><input class="cpick" id="cfgCourseTextPick" type="color" value="#1A1A1A"></div>
+        <div class="cfgrow"><label>文字透明度</label><input class="txt num" id="cfgTextAlpha" type="number" min="0" max="100" step="1" placeholder="100"><span class="unit">%</span></div>
+        <div class="setrow"><div class="sl"><b>文字颜色叠加格子颜色</b><small>使用自定义文字颜色时生效</small></div><label class="sw"><input type="checkbox" id="cfgTextMix"><i></i></label></div>
+
+      </div>
+      <div class="card settings-card">
+        <div class="setrow"><div class="sl"><b>背景与界面文字</b></div></div>
+        <div class="cfgrow"><label>背景</label><select class="txt" id="cfgBgMode"><option value="default">默认</option><option value="color">纯色</option><option value="image">图片</option></select></div>
+        <div class="cfgrow"><label>背景颜色</label><input class="txt" id="cfgBgColor" type="text" placeholder="#E9EFF8"><input class="cpick" id="cfgBgColorPick" type="color" value="#E9EFF8"></div>
+        <div class="cfgrow"><label>背景图片</label><button class="btn ghost sm" id="cfgBgImgPick">选择图片</button><button class="btn ghost sm" id="cfgBgImgClear" style="margin-left:8px">清除</button></div>
+        <input type="file" id="cfgBgImgFile" accept="image/*" style="display:none">
+        <div class="cfgrow"><label>图片遮罩</label><input class="txt num" id="cfgBgMask" type="number" min="0" max="100" step="1" placeholder=""><span class="unit">%</span></div>
+        <div class="cfgrow"><label>界面文字色</label><input class="txt" id="cfgUiText" type="text" placeholder="默认留空"><input class="cpick" id="cfgUiTextPick" type="color" value="#1A1A1A"></div>
+        <div class="cfgrow"><label>表头/时间色</label><input class="txt" id="cfgTimeText" type="text" placeholder="默认留空"><input class="cpick" id="cfgTimeTextPick" type="color" value="#666666"></div>
+        <button class="btn ghost sm" id="cfgReset" style="margin-top:10px">恢复默认外观</button>
       </div>
       <div class="section-head page-section"><span>桌面与导出</span><small>离开 App 也能用</small></div>
       <div class="card settings-card">
-        <div class="setrow"><div class="sl"><b>桌面小组件</b><small>4×2 今日课程 · 4×2 今明两天 · 4×4 本周课程 · 2×2 考试倒计时</small></div></div>
+        <div class="setrow" id="widgetDevTrigger"><div class="sl"><b>桌面小组件</b><small>4×2 今日课程 · 4×2 今明两天 · 4×4 本周课程 · 2×2 考试倒计时</small></div></div>
         <div class="hint">长按桌面空白 → 小组件 → 找到「东秦课表」，可添加「今日课程」或「本周课程」。内容随课表和上课进度自动更新。</div>
         <button class="btn ghost sm" id="widgetNow" style="margin-top:8px">立即刷新小组件</button>
-        <button class="btn ghost sm" id="widgetProbe" style="margin-top:8px">组件渲染自检</button>
-        <button class="btn ghost sm" id="widgetLog" style="margin-top:8px">查看组件日志</button>
         <button class="btn ghost sm" id="widgetRestore" style="margin-top:8px">恢复课表组件</button>
+        <!-- 开发者排障入口：默认隐藏，长按「桌面小组件」标题 1.2 秒显示/隐藏 -->
+        <div id="widgetDev" style="display:none">
+          <button class="btn ghost sm" id="widgetProbe" style="margin-top:8px">组件渲染自检</button>
+          <button class="btn ghost sm" id="widgetLog" style="margin-top:8px">查看组件日志</button>
+        </div>
       </div>
       <div class="card settings-card">
         <div class="setrow"><div class="sl"><b>导出日历</b><small>生成 .ics，可导入系统日历 / 其他日历 App</small></div></div>
@@ -1349,6 +1467,7 @@ html[data-rm="1"] .sheet,html[data-rm="1"] #pick,html[data-rm="1"] #unlock .box{
           「补课 / 调课 / 删除」只存本机，不会写回教务；点「重新导入课表」会用教务课表覆盖本机，并清掉这些手动修改（会先弹确认）。<br>
           教务登录过期会自动重登；未记住密码时就地输入一次即可，课表不会清空。
         </div>
+        <div style="margin-top:10px"><button class="btn ghost sm" id="whatsNewBtn">查看更新说明</button></div>
       </div>
     </div>
 
@@ -1430,9 +1549,26 @@ function isBusy(){return busyCount>0;}
 
 /* ============ 本机设置：主题 / 提醒 ============ */
 const CFG_KEY='neuq_cfg_v1';
-let CFG={theme:'auto',remind:false,lead:10};
+const CFG_DEF={
+  theme:'auto',remind:false,lead:10,
+  /* 课表外观 */
+  showSat:true,showSun:true,showNonWeek:false,gridLines:true,
+  cellH:46,cellRadius:5,cellOpacity:100,nonWeekOpacity:45,
+  courseFont:10,headFont:12,showPeriodTime:true,timeInCell:false,placeInCell:true,teacherInCell:true,
+  textCenterH:false,textCenterV:false,
+  cellBorder:false,cellBorderColor:'#000000',cellBorderAlpha:100,cellBorderUseColor:false,cellBorderDashed:false,
+  bgMode:'default',bgColor:'#E9EFF8',bgImage:'',bgMask:35,
+  uiTextColor:'',timeTextColor:'',
+  courseTextMode:'auto',courseTextColor:'#1A1A1A',courseTextAlpha:100,courseTextMix:false
+};
+let CFG=JSON.parse(JSON.stringify(CFG_DEF));
 try{ CFG=Object.assign(CFG,JSON.parse(localStorage.getItem(CFG_KEY)||'{}')); }catch(e){}
-function saveCfg(){ try{localStorage.setItem(CFG_KEY,JSON.stringify(CFG));}catch(e){} }
+function saveCfg(){
+  try{ localStorage.setItem(CFG_KEY,JSON.stringify(CFG)); return true; }
+  catch(e){ try{ if(typeof toast==='function') toast('设置没能保存：内容可能超出本机存储'); }catch(_){} return false; }
+}
+/* 先应用外观，避免首屏闪烁 */
+try{ setTimeout(()=>{ try{applyAppearance();}catch(e){} },0); }catch(e){}
 function loadCfgBoot(){ /* 配置已在脚本开头读入，这里只做兜底 */ }
 function systemDark(){
   try{ if(window.Neuq&&Neuq.isSystemDark) return !!Neuq.isSystemDark(); }catch(e){}
@@ -1450,6 +1586,116 @@ function applyMotionPref(){
   document.documentElement.setAttribute('data-rm',isReduceMotion()?'1':'0');
 }
 
+function clamp(n,min,max){ n=+n; if(isNaN(n)) n=min; return Math.max(min,Math.min(max,n)); }
+function hexToRgba(hex,a){
+  const m=String(hex||'').trim().match(/^#([0-9a-f]{3,8})$/i);
+  if(!m) return null;
+  let h=m[1];
+  if(h.length===3) h=h.split('').map(x=>x+x).join('')+'ff';
+  else if(h.length===4) h=h.split('').map(x=>x+x).join('');
+  else if(h.length===6) h=h+'ff';
+  else if(h.length!==8) return null;
+  const r=parseInt(h.slice(0,2),16), g=parseInt(h.slice(2,4),16), b=parseInt(h.slice(4,6),16);
+  let alpha=h.length===8?parseInt(h.slice(6,8),16)/255:1;
+  if(a!=null) alpha=a;
+  return 'rgba('+r+','+g+','+b+','+Math.max(0,Math.min(1,alpha)).toFixed(3).replace(/0+$/,'').replace(/\.$/,'')+')';
+}
+function colorOr(hex,fallback){ return hexToRgba(hex)||fallback; }
+/* 给任意 #hex / rgb() / rgba() 颜色套一个不透明度（0-1） */
+/* 把两个 #hex 颜色按比例混合（ratio 是前者占比），用于"文字色叠加格子色" */
+function parseHex6(x){
+  const m=String(x==null?'':x).trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if(!m) return null;
+  let h=m[1];
+  if(h.length===3) h=h.split('').map(c=>c+c).join('');
+  return [parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];
+}
+function mixHex(a,b,ratio){
+  const A=parseHex6(a), B=parseHex6(b);
+  if(!A||!B) return null;
+  const r=Math.max(0,Math.min(1,ratio==null?0.5:ratio));
+  const c=A.map((v,i)=>Math.round(v*r+B[i]*(1-r)));
+  return '#'+c.map(v=>('0'+v.toString(16)).slice(-2)).join('');
+}
+function withAlpha(color,a){
+  const s=String(color==null?'':color).trim();
+  if(!s) return null;
+  let m=s.match(/^#([0-9a-f]{3,8})$/i);
+  if(m) return hexToRgba(s,a);
+  m=s.match(/^rgba?\(([^)]+)\)$/i);
+  if(m){
+    const p=m[1].split(',').map(x=>x.trim());
+    if(p.length>=3) return 'rgba('+p[0]+','+p[1]+','+p[2]+','+(a==null?1:a)+')';
+  }
+  return null;
+}
+function initCellHFromViewport(){
+  try{
+    const raw=JSON.parse(localStorage.getItem(CFG_KEY)||'{}');
+    if(raw.cellH!=null) return;                 // 用户已经设过，不覆盖
+    const gb=document.querySelector('.gridbox'); if(!gb) return;
+    const h=gb.clientHeight; if(h<=0) return;
+    CFG.cellH=Math.max(30,Math.min(72,Math.floor(h/12)));
+    saveCfg(); applyAppearance();
+    /* 首帧布局稳定后再校正一次，避免比可视区高出一两行 */
+    requestAnimationFrame(()=>{
+      try{
+        const g2=document.querySelector('.gridbox'); if(!g2) return;
+        const over=g2.scrollHeight-g2.clientHeight;
+        if(over>0){
+          CFG.cellH=Math.max(30,Math.min(72,CFG.cellH-Math.ceil(over/12)));
+          applyAppearance(); saveCfg();
+        }
+      }catch(e){}
+    });
+  }catch(e){}
+}
+function applyAppearance(){
+  const s=document.documentElement.style;
+  const dark=isDark();
+  const cellH=clamp(CFG.cellH,30,72);
+  const radius=clamp(CFG.cellRadius,0,20);
+  const opacity=clamp(CFG.cellOpacity,20,100)/100;
+  const nonWeek=clamp(CFG.nonWeekOpacity,10,100)/100;
+  const font=clamp(CFG.courseFont,8,16);
+  s.setProperty('--tt-cell-h', cellH+'px');
+  s.setProperty('--tt-cell-r', radius+'px');
+  s.setProperty('--tt-cell-opacity', String(opacity));
+  s.setProperty('--tt-nonweek-opacity', String(nonWeek));
+  s.setProperty('--tt-course-font', font+'px');
+  /* 网格辅助线：颜色必须和背景有对比，之前用 --block 几乎同色所以看不出来 */
+  s.setProperty('--tt-grid-h', CFG.gridLines?(dark?'rgba(255,255,255,.17)':'rgba(0,0,0,.15)'):'transparent');
+  s.setProperty('--tt-grid-v', CFG.gridLines?(dark?'rgba(255,255,255,.22)':'rgba(0,0,0,.18)'):'transparent');
+  s.setProperty('--tt-period-align', CFG.showPeriodTime?'left':'center');
+  s.setProperty('--tt-text-align', CFG.textCenterH?'center':'left');
+  s.setProperty('--tt-justify', CFG.textCenterV?'center':'flex-start');
+  s.setProperty('--tt-ui-text', CFG.uiTextColor||'');
+  s.setProperty('--tt-time-text', CFG.timeTextColor||'');
+  const rt=document.documentElement;
+  if(CFG.uiTextColor) rt.setAttribute('data-uitxt','1'); else rt.removeAttribute('data-uitxt');
+  if(CFG.timeTextColor) rt.setAttribute('data-timetxt','1'); else rt.removeAttribute('data-timetxt');
+  /* 表头文字大小/节数栏时间显示 */
+  s.setProperty('--tt-head-font', clamp(CFG.headFont,10,16)+'px');
+  /* 背景 */
+  const root=document.documentElement;
+  let surf='';
+  if(CFG.bgMode==='color'&&CFG.bgColor){
+    surf=CFG.bgColor;
+  }else if(CFG.bgMode==='image'&&CFG.bgImage){
+    const m=clamp(CFG.bgMask,0,100)/100;
+    const mask=dark?`rgba(0,0,0,${m})`:`rgba(255,255,255,${m})`;
+    surf=`linear-gradient(${mask},${mask}), url("${CFG.bgImage.replace(/"/g,'%22')}") center/cover no-repeat`;
+  }
+  if(surf){
+    /* screen：铺满整屏，课表透明；tt：只贴在 .ttflat 整块上（表头随之透出，不再割裂） */
+    root.setAttribute('data-ttbg','screen');
+    s.setProperty('--tt-surface', surf);
+  }else{
+    root.removeAttribute('data-ttbg');
+    s.removeProperty('--tt-surface');
+  }
+  document.body.style.background=(CFG.bgMode==='default'||!CFG.bgMode)?'':(dark?'#080D15':'#E9EFF8');
+}
 function applyTheme(){
   const dark=isDark();
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
@@ -1458,6 +1704,7 @@ function applyTheme(){
     if(window.Neuq&&Neuq.setThemeMode) Neuq.setThemeMode(CFG.theme);
     if(window.Neuq&&Neuq.setTheme) Neuq.setTheme(dark);
   }catch(e){}
+  applyAppearance();
   try{ if(typeof DB!=='undefined'&&DB&&DB.base&&DB.std&&typeof renderTT==='function') renderTT(); }catch(e){}
 }
 /* 沉浸式系统栏：原生推进来的真实 inset（CSS px）覆盖 CSS 里 env() 的回退值 */
@@ -1478,6 +1725,9 @@ function applyTheme(){
 window.__sysThemeChanged=function(dark){
   window.__systemDark=!!dark;
   if(CFG.theme==='auto'){ applyTheme(); try{renderMe&&renderMe();}catch(e){} }
+};
+window.__refreshBatteryOptUI=function(){
+  try{ if(typeof updateBatteryOptUI==='function') updateBatteryOptUI(); }catch(e){}
 };
 
 /* ============ AES-CBC(128) + PKCS7，用于 CAS 密码加密 ============ */
@@ -2384,50 +2634,121 @@ async function loadSemester(id){
 
 /* 只生成某一周的 HTML，不读写 DOM：切周时的“下一周预览”靠它，
    避免为了看相邻周把当前周 render 两遍（旧版起手就卡一下的根因） */
+function ttDays(){
+  const days=[];
+  for(let i=1;i<=7;i++){
+    if(i===6&&!CFG.showSat) continue;
+    if(i===7&&!CFG.showSun) continue;
+    days.push(i);
+  }
+  return days.length?days:[1,2,3,4,5];
+}
+function ttColMap(days){ const m={}; days.forEach((d,i)=>m[d]=i+2); return m; }
 function buildTT(w){
   const hasDate=!!DB.base.week1;
   const mon=hasDate?new Date(parseYmd(DB.base.week1).getTime()+(w-1)*7*DAY):null;
+  const days=ttDays();
+  const colMap=ttColMap(days);
   let h='<div class="sp"></div>'; let todayI=-1;
-  for(let i=0;i<7;i++){
+  days.forEach((day,idx)=>{
+    const i=day-1;
     const isT=hasDate&&ymd(new Date(mon.getTime()+i*DAY))===ymd(todayDate);
-    if(isT) todayI=i;
+    if(isT) todayI=idx;
     const dt=hasDate?('<small>'+(new Date(mon.getTime()+i*DAY).getMonth()+1)+'/'+(new Date(mon.getTime()+i*DAY).getDate())+'</small>'):'';
     h+='<div class="d'+(isT?' today':'')+'"><b>'+WD[i]+'</b>'+dt+'</div>';
-  }
+  });
   buildShorts();
-  const list=activities().filter(a=>a.weeks.includes(w));
-  const blocks=mergeBlocks(list);
+  const all=activities();
+  const inWeek=all.filter(a=>a.weeks.includes(w));
+  const blocks=mergeBlocks(inWeek).map(b=>Object.assign({nonweek:false},b));
+  if(CFG.showNonWeek){
+    const nw=all.filter(a=>!a.weeks.includes(w));
+    mergeBlocks(nw).forEach(b=>{
+      // 只在本周同天同起始没有课时显示非本周课程
+      if(!colMap[b.day]) return;
+      const conflict=blocks.some(x=>!x.nonweek&&x.day===b.day&&!(b.end<x.start||x.end<b.start));
+      if(!conflict) blocks.push(Object.assign({nonweek:true},b));
+    });
+  }
+  const vis=blocks.filter(b=>colMap[b.day]);
   let g=todayI>=0?'<div class="todaycol" style="grid-row:1 / span 12;grid-column:'+(todayI+2)+'"></div>':'';
   for(let p=1;p<=12;p++){
-    g+='<div class="tt" style="grid-row:'+p+'"><b>'+p+'</b>'+PERIODS[p-1][0]+'<br>'+PERIODS[p-1][1]+'</div>';
-    g+='<div class="cell" style="grid-row:'+p+';grid-column:2 / span 7;border-left:0"></div>';
+    const tm = CFG.showPeriodTime ? (PERIODS[p-1][0]+'<br>'+PERIODS[p-1][1]) : '';
+    g+='<div class="tt" style="grid-row:'+p+'"><b>'+p+'</b>'+tm+'</div>';
+    g+='<div class="cell" style="grid-row:'+p+';grid-column:2 / span '+days.length+';border-left:0"></div>';
   }
-  blocks.forEach((b,i)=>{
+  vis.forEach((b,i)=>{
     const c=colorOf(b.name), span=b.end-b.start+1;
     const scls=span<=1?' s1':(span>=3?' s3':' s2');
     const disp=b.name||'';
-    const tLine=b.cancelled?'<div class="tc">停课</div>':(b.teacher?'<div class="tc">'+esc(b.teacher)+'</div>':'');
-    g+='<div class="blk'+scls+(b.manual?' manual':'')+(b.cancelled?' cancelled':'')+'" data-i="'+i+'" style="grid-row:'+b.start+' / span '+span+';grid-column:'+(b.day+1)+
-       ';background:'+(c[0].indexOf('gradient')>=0?c[0]:'linear-gradient(150deg,'+c[0]+'F2,'+c[0]+'99)')+';color:'+c[1]+';border-left:2.5px solid '+c[2]+'">'+
-       '<div class="nm'+(disp.length>4?' long':'')+'">'+esc(disp)+'</div>'+tLine+
-       '<div class="rm">'+esc(roomShort(b.place))+'</div></div>';
+    const t1=PERIODS[b.start-1][0], t2=PERIODS[Math.min(b.end,12)-1][1];
+    const info=[];
+    if(CFG.teacherInCell && b.teacher && !b.cancelled) info.push('<div class="tc">'+esc(b.teacher)+'</div>');
+    if(CFG.placeInCell) info.push('<div class="pl">'+esc(roomShort(b.place))+'</div>');
+    /* 上课时间放最后一行 */
+    if(CFG.timeInCell) info.push('<div class="tm">'+t1+'-'+t2+'</div>');
+    if(b.cancelled) info.unshift('<div class="tc">停课</div>');
+    const bgBase=(c[0].indexOf('gradient')>=0?c[0]:'linear-gradient(150deg,'+c[0]+'F2,'+c[0]+'99)');
+    let bg=bgBase, fg=c[1], borderLeft='2.5px solid '+c[2];
+    if(CFG.courseTextMode==='custom'&&CFG.courseTextColor){
+      const ta=clamp(CFG.courseTextAlpha==null?100:CFG.courseTextAlpha,0,100)/100;
+      let base=CFG.courseTextColor;
+      if(CFG.courseTextMix){
+        /* 叠加：文字色与格子主色按 45:55 混出实色，颜色会随格子变化 */
+        base=mixHex(base,c[2],0.45)||base;
+      }
+      fg=withAlpha(base,ta)||base;
+    }
+    let extra='';
+    if(CFG.cellBorder){
+      const ba=clamp(CFG.cellBorderAlpha==null?100:CFG.cellBorderAlpha,0,100)/100;
+      const bcRaw=CFG.cellBorderUseColor?c[2]: (CFG.cellBorderColor||'#000000');
+      const bc=withAlpha(bcRaw,ba)||bcRaw;
+      extra+=';border:1px '+(CFG.cellBorderDashed?'dashed':'solid')+' '+bc;
+      borderLeft='2.5px solid '+c[2];
+    }
+    const style='grid-row:'+b.start+' / span '+span+';grid-column:'+colMap[b.day]+
+       ';background:'+bg+';color:'+fg+extra+';border-left:'+borderLeft;
+    g+='<div class="blk'+scls+(b.manual?' manual':'')+(b.cancelled?' cancelled':'')+(b.nonweek?' nonweek':'')+'" data-i="'+i+'" style="'+style+'">'+
+       '<div class="nm'+(disp.length>4?' long':'')+'">'+esc(disp)+'</div>'+info.join('')+
+       '</div>';
   });
-  return {dh:h, g:g, blocks:blocks, hasDate:hasDate, mon:mon, todayI:todayI};
+  return {dh:h, g:g, blocks:vis, hasDate:hasDate, mon:mon, todayI:todayI, days:days};
 }
 
-function renderTT(){
+/* 竖向网格线：按当前显示的天数在 #grid 上铺虚线，随天数自适应 */
+function paintGridV(n,g){
+  g=g||$('#grid'); if(!g) return;
+  let lyr=g.querySelector('.vgrid');
+  if(!lyr){ lyr=document.createElement('div'); lyr.className='vgrid'; lyr.setAttribute('aria-hidden','true'); g.appendChild(lyr); }
+  if(!CFG.gridLines||n<2){ lyr.style.display='none'; lyr.innerHTML=''; lyr._key=''; return; }
+  const key=n+'|'+(isDark()?1:0);
+  if(lyr._key===key&&lyr.childNodes.length){ lyr.style.display='block'; return; }
+  /* 第一列是 26px 节次栏，课程区列宽 = (100% - 26px)/n，线画在每列左边界 */
+  let h='';
+  for(let i=1;i<n;i++) h+='<i style="left:calc(26px + (100% - 26px) * '+i+' / '+n+')"></i>';
+  lyr.innerHTML=h; lyr._key=key; lyr.style.display='block';
+}
+function renderTT(keepDom){
   const w=curW, r=buildTT(w);
+  const gb=$('.gridbox'); const keepTop=gb?gb.scrollTop:0;
   $('#topWeek').textContent='第 '+w+' 周'+(r.hasDate&&w===weekOf(new Date())?' · 本周':'');
   if(r.hasDate){
-    const sun=new Date(r.mon.getTime()+6*DAY);
+    const last=r.days[r.days.length-1]-1;
+    const sun=new Date(r.mon.getTime()+last*DAY);
     $('#topRange').textContent=(r.mon.getMonth()+1)+'/'+r.mon.getDate()+' – '+(sun.getMonth()+1)+'/'+sun.getDate();
   }else{
     $('#topRange').textContent='共 '+DB.base.totalWeeks+' 周 · 无日历日期';
   }
-  $('#dayHead').innerHTML=r.dh;
+  document.documentElement.style.setProperty('--tt-days', String(r.days.length));
+  const dh=$('#dayHead'); if(dh){ dh.style.gridTemplateColumns='26px repeat('+r.days.length+',minmax(0,1fr))'; if(!keepDom) dh.innerHTML=r.dh; }
   curList=r.blocks;
   const wm=$('#wMeta'); if(wm&&!wm._bound){ wm._bound=true; wm.onclick=()=>showCourses(); }
-  $('#grid').innerHTML=r.g;
+  const grid=$('#grid');
+  grid.style.gridTemplateColumns='26px repeat('+r.days.length+',minmax(0,1fr))';
+  if(!keepDom) grid.innerHTML=r.g;
+  paintGridV(r.days.length);
+  if(gb) gb.scrollTop=keepTop;
   let ge=$('#gridEmpty');
   if(!ge){
     ge=document.createElement('div'); ge.id='gridEmpty'; ge.className='gridempty';
@@ -2529,6 +2850,7 @@ function openBlock(b){
     (b.manual?'<div class="kv"><div class="k">来源</div><div class="v">本机修改</div></div>':''),
     b.cancelled?[{t:'关闭',c:'ghost',fn:()=>closeSheet()}]:
     [{t:'编辑 / 调课',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>editBlock(b),120)}},
+     {t:'移动这一天',c:'ghost',fn:()=>{closeSheet();setTimeout(()=>moveBlockDay(b),120)}},
      {t:'删除这段',c:'danger',fn:()=>{delBlock(b);closeSheet();}}]);
 }
 
@@ -2599,6 +2921,64 @@ function editBlock(b){
   const pseudo={name:b.name,code:b.code,teacher:b.teacher,place:b.place,day:b.day,
     start:b.start,span:b.end-b.start+1,weeks:(b.parts[0].weeks||[]).slice(),manual:!!b.manual,_parts:b.parts};
   editCourse(pseudo);
+}
+
+function moveBlockDay(b){
+  // 移动“某周某天”的整天课程：把该天属于本周的所有课次从源日挪到目标日（只影响当前周）
+  const srcDay=b.day;
+  const week=curW;
+  const srcActs=activities().filter(a=>a.day===srcDay && a.weeks.includes(week));
+  if(!srcActs.length){ toast('这一天没有可移动的课程'); return; }
+  const opts=WD.map((d,i)=>({v:String(i+1),l:d,s:i+1===srcDay?'当前':''}));
+  pick('把 '+WD[srcDay-1]+' 第'+week+'周整天移动到…',opts,String(srcDay),(v)=>{
+    const dstDay=+v;
+    if(dstDay===srcDay) return;
+    const conflicts=activities().filter(a=>a.day===dstDay && a.weeks.includes(week) && !srcActs.includes(a));
+    const doMove=()=>{
+      DB.hidden=DB.hidden||[]; DB.manual=DB.manual||[];
+      srcActs.forEach(a=>{
+        // 从该课次中去掉当前周
+        if(a.manual){
+          // 手动课：直接改 weeks；若只剩当前周则改 day，否则拆分
+          const idx=a.weeks.indexOf(week);
+          if(idx<0) return;
+          if(a.weeks.length===1){
+            a.day=dstDay;
+          }else{
+            a.weeks.splice(idx,1);
+            const copy=JSON.parse(JSON.stringify(a));
+            copy.weeks=[week]; copy.day=dstDay; copy.manual=true; copy.semId=DB.base.semId||DB.base.term||'';
+            DB.manual.push(copy);
+          }
+        }else{
+          // 教务课：隐藏原课次在本周的出现（通过手动拆分：隐藏原 key 不行，因为 key 不含周）
+          // 做法：隐藏原始活动，创建两个手动副本（原周次-当前周 保持原日，当前周 移到目标日）
+          const k=akey(a);
+          if(!DB.hidden.includes(k)) DB.hidden.push(k);
+          const base=JSON.parse(JSON.stringify(a));
+          const restWeeks=base.weeks.filter(x=>x!==week);
+          if(restWeeks.length){
+            const stay=JSON.parse(JSON.stringify(base));
+            stay.weeks=restWeeks; stay.manual=true; stay.semId=DB.base.semId||DB.base.term||'';
+            delete stay.cancelled;
+            DB.manual.push(stay);
+          }
+          const moved=JSON.parse(JSON.stringify(base));
+          moved.weeks=[week]; moved.day=dstDay; moved.manual=true; moved.semId=DB.base.semId||DB.base.term||'';
+          DB.manual.push(moved);
+        }
+      });
+      // 去重：同一教务隐藏 key 可能被多次加入
+      DB.hidden=[...new Set(DB.hidden)];
+      saveDB(); renderTT(); toast('已将第'+week+'周 '+WD[srcDay-1]+' 的课程移动到 '+WD[dstDay-1]+'（仅本机）');
+    };
+    if(conflicts.length){
+      sheet('确认移动','<div style="font-size:13px;color:#5F5E59;line-height:1.7">目标日（'+WD[dstDay-1]+'）第'+week+'周已有 '+conflicts.length+' 段课程，移动后可能时间重叠。仍然移动吗？</div>',
+        [{t:'仍然移动',c:'danger',fn:()=>{closeSheet();doMove();}},{t:'取消',c:'ghost',fn:closeSheet}]);
+    }else{
+      doMove();
+    }
+  });
 }
 
 /* 课程编辑表单 */
@@ -2744,6 +3124,69 @@ function showSheet(title,html,actions,noClose){
 function sheet(title,html,actions){showSheet(title,html,actions)}
 function closeSheet(){ $('#mask').classList.remove('on'); $('#sheet').classList.remove('on'); }
 $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
+
+/* ============ 更新说明 ============ */
+const NEWS_KEY='neuq_seen_ver';
+const APP_VER_FALLBACK='6.3.0';
+const CHANGELOG={
+  '6.3.0':{from:'6.2.0',groups:[
+    {t:'后台与提醒',items:[
+      '新增电池优化状态检测，可一键申请取消系统限制',
+      '新增自启动 / 后台运行管理入口，按机型自动跳转，减少提醒延迟'
+    ]},
+    {t:'课表',items:[
+      '新增「移动这一天」：把当天全部课程整体挪到别的星期，只影响当前周，也不写回教务',
+      '可分别显示 / 隐藏周六、周日，关闭后自动重排课表列数',
+      '可选择显示非本周课程，用淡化和「[非本周]」标识区分，不覆盖本周课程'
+    ]},
+    {t:'课表外观',items:[
+      '网格辅助线改为虚线，横竖线按真实列宽对齐',
+      '格子高度 30–72dp 可调，超出屏幕时课表上下滚动',
+      '圆角、格子不透明度、非本周不透明度可调',
+      '格子边框可开关，支持自定义颜色、透明度、虚线，或直接跟随格子色',
+      '课程文字可设字号、颜色与透明度，并可与格子颜色叠加',
+      '文字可水平 / 竖直居中，格内可选显示老师、地点、上课时间（时间在最后一行，自动换行）'
+    ]},
+    {t:'背景与配色',items:[
+      '背景支持纯色或本地图片，图片可调遮罩深浅',
+      '背景铺满整个屏幕，课表区域透出背景，不需要再选范围',
+      '界面文字色、表头 / 时间色、表头字号、节数栏时间显示可单独设置'
+    ]},
+    {t:'桌面组件',items:[
+      '组件的自检与日志改为隐藏入口：长按「桌面小组件」标题 1.2 秒显示'
+    ]},
+    {t:'体验与修复',items:[
+      '左右滑动切周更跟手：滑入页沿用同一套外观与背景，切换完成后直接接上，不再整块重建',
+      '修复滑入页行高比课表多 1px、看起来被压缩的问题',
+      '修复切周时表头高度跳动、辅助线错位、背景瞬间闪白',
+      '修复深色模式下编辑课程时周次选中项看不见',
+      '版本号改为与版本名一一对应（6.3.0 即 60300）'
+    ]}
+  ]}
+};
+function appVersion(){
+  try{ if(window.Neuq&&Neuq.versionName){ const v=Neuq.versionName(); if(v) return String(v).trim(); } }catch(e){}
+  return APP_VER_FALLBACK;
+}
+function newsHtml(v){
+  const d=CHANGELOG[v]; if(!d) return '';
+  const head=d.from?('<div class="news-sub">从 '+d.from+' 更新到 '+v+'</div>'):'';
+  return head+'<div class="news">'+d.groups.map(g=>
+    '<section><b>'+g.t+'</b><ul>'+g.items.map(i=>'<li>'+i+'</li>').join('')+'</ul></section>').join('')+'</div>';
+}
+function showWhatsNew(){
+  const v=appVersion(), h=newsHtml(v);
+  if(!h) return;
+  try{ localStorage.setItem(NEWS_KEY,v); }catch(e){}
+  showSheet('更新说明 · v'+v, h, [{t:'知道了',c:'',fn:closeSheet}]);
+}
+function bindWhatsNewBtn(){ const b=$('#whatsNewBtn'); if(b) b.onclick=showWhatsNew; }
+function maybeShowWhatsNew(){
+  const v=appVersion();
+  let seen=''; try{ seen=localStorage.getItem(NEWS_KEY)||''; }catch(e){}
+  if(seen===v) return;
+  showWhatsNew();
+}
 $('#pmask').onclick=closePick; $('#pkClose').onclick=closePick;
 
 function pick(title,opts,curCb,cb){
@@ -3031,30 +3474,70 @@ function showWeekSheet(){
     const sn=buildTT(target);
     const g=document.createElement('div');
     g.className='dragghost';
+    const cs=getComputedStyle(flat);
+    /* 圆角、边框取真实课表容器的值，落地时不会突然从直角变圆角 */
     g.style.cssText='left:'+r.left+'px;top:'+r.top+'px;width:'+r.width+'px;height:'+r.height+'px;'+
-      'display:flex;flex-direction:column;background:var(--card);z-index:6;will-change:transform';
-    g.innerHTML='<div class="dh">'+sn.dh+'</div><div class="gridbox" style="flex:1;min-height:0;overflow:hidden;padding:0 2px"><div class="grid">'+sn.g+'</div></div>';
+      'display:flex;flex-direction:column;z-index:6;will-change:transform;'+
+      'border-radius:'+cs.borderRadius+';border:'+cs.borderTopWidth+' solid '+cs.borderTopColor+';';
+    /* 跟随自定义背景：背景在整屏画布上，预渲染层保持透明 */
+    const custom=CFG.bgMode==='color'||CFG.bgMode==='image';
+    if(custom){
+      /* 背景在整屏画布上：预渲染层保持透明，直接透出画布底色/图，位置也不会错位 */
+      g.style.background='transparent';
+      g.style.backgroundImage='none';
+      g.style.boxShadow='none';
+      g.style.border='0';
+    }else{
+      g.style.background=isDark()?'#141A24':'#F5F7FB';
+    }
+    g.innerHTML='<div class="dh">'+sn.dh+'</div><div class="gridbox" style="flex:1;min-height:0;overflow:hidden"><div class="grid">'+sn.g+'</div></div>';
     document.body.appendChild(g);
     const gb=g.querySelector('.gridbox'); if(gb) gb.scrollTop=box.scrollTop;
+    const gg=g.querySelector('.grid'); if(gg) paintGridV(sn.days.length,gg);
     ghost=g;
   }
-  function place(x){
+  let rafId=0, lastX=0;
+  function applyPlace(x){
     flat.style.transform='translate3d('+x+'px,0,0)';
     if(ghost) ghost.style.transform='translate3d('+(x+(dir>0?W:-W))+'px,0,0)';
   }
+  function place(x){
+    lastX=x;
+    if(rafId) return;                     // 同一帧内多次 touchmove 只落一次
+    rafId=requestAnimationFrame(()=>{ rafId=0; applyPlace(lastX); });
+  }
+  function placeSync(x){
+    lastX=x; if(rafId){ cancelAnimationFrame(rafId); rafId=0; }
+    applyPlace(x);
+  }
   function cleanup(){
     if(ghost){ ghost.remove(); ghost=null; }
-    flat.style.transition=''; flat.style.transform=''; W=0; animating=false; pending=0;
+    if(rafId){ cancelAnimationFrame(rafId); rafId=0; }
+    flat.style.transition=''; flat.style.transform=''; flat.style.willChange=''; W=0; animating=false; pending=0;
     if(timer){ clearTimeout(timer); timer=0; }
+  }
+  /* 动画结束时把预渲染层的节点直接搬过来，避免整块重建造成一次可见刷新 */
+  function adoptGhost(){
+    if(!ghost) return false;
+    const rd=$('#dayHead'), rg=$('#grid');
+    const gd=ghost.querySelector('.dh'), gg=ghost.querySelector('.grid');
+    if(!rd||!rg||!gd||!gg) return false;
+    rd.replaceChildren.apply(rd, Array.from(gd.childNodes));
+    rg.replaceChildren.apply(rg, Array.from(gg.childNodes));
+    return true;
   }
   function settle(x,ms){
     animating=true; pending=x!==0?target:0;
     const ease='transform '+ms+'ms cubic-bezier(.22,.78,.2,1)';
     flat.style.transition=ease;
     if(ghost) ghost.style.transition=ease;
-    place(x);
+    placeSync(x);
     timer=setTimeout(()=>{
-      if(pending){ curW=pending; renderTT(); }
+      if(pending){
+        curW=pending;
+        const ok=adoptGhost();
+        renderTT(ok);            // 已接管时只跑收尾，不重写 innerHTML
+      }
       cleanup();
     },ms+8);
   }
@@ -3075,6 +3558,7 @@ function showWeekSheet(){
     if(!inBox(e.touches[0])){ active=false; return; }
     if(animating){ active=false; return; }
     const t=e.touches[0]; sx=t.clientX; sy=t.clientY; dx=0; dy=0; decided=false; horiz=false; dir=0; active=true;
+    flat.style.willChange='transform';
     W=flat.getBoundingClientRect().width||box.clientWidth||window.innerWidth;
     px=sx; pt=performance.now(); vx=0;
   }
@@ -3105,7 +3589,9 @@ function showWeekSheet(){
     const dist=Math.abs(dx);
     /* 20% 屏宽，或一次快速轻扫（>0.3px/ms 且至少 8% 屏宽）就翻页 */
     const commit = dist>W*0.2 || (Math.abs(vx)>0.3&&dist>W*0.08);
-    settle(commit?(dir>0?-W:W):0, commit?120:110);
+    const leftW=Math.max(60,W-dist);
+    const ms=commit?Math.min(200,Math.max(90,leftW/Math.max(Math.abs(vx),.5))):Math.min(160,Math.max(90,dist/Math.max(Math.abs(vx),.5)));
+    settle(commit?(dir>0?-W:W):0, Math.round(ms));
   }
   document.addEventListener('touchstart',onStart,{passive:true,capture:true});
   document.addEventListener('touchmove',onMove,{passive:false,capture:true});
@@ -3536,6 +4022,56 @@ function syncSettingsUI(){
   const on=$('#remindOn'); if(on) on.checked=!!CFG.remind;
   const chips=$('#leadChips');
   if(chips) chips.innerHTML=[5,10,15,20,30].map(m=>'<button class="chip sm'+(+CFG.lead===m?' on':'')+'" data-m="'+m+'">'+m+' 分钟</button>').join('');
+  syncAppearanceUI();
+  updateBatteryOptUI();
+}
+function syncAppearanceUI(){
+  const set=(id,v)=>{ const el=$(id); if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v==null?'':v; };
+  set('#cfgSat',CFG.showSat); set('#cfgSun',CFG.showSun); set('#cfgNonWeek',CFG.showNonWeek);
+  set('#cfgGrid',CFG.gridLines);
+  set('#cfgCellH',CFG.cellH); set('#cfgRadius',CFG.cellRadius);
+  set('#cfgOpacity',CFG.cellOpacity); set('#cfgNonWeekOp',CFG.nonWeekOpacity);
+  set('#cfgBorder',CFG.cellBorder); set('#cfgBorderColor',CFG.cellBorderColor);
+  set('#cfgBorderAlpha',CFG.cellBorderAlpha==null?100:CFG.cellBorderAlpha);
+  set('#cfgBorderUseColor',CFG.cellBorderUseColor); set('#cfgBorderDash',CFG.cellBorderDashed);
+  set('#cfgHeadFont',CFG.headFont); set('#cfgPeriodTime',CFG.showPeriodTime);
+  set('#cfgCourseFont',CFG.courseFont); set('#cfgTextCH',CFG.textCenterH); set('#cfgTextCV',CFG.textCenterV);
+  set('#cfgShowTime',CFG.timeInCell); set('#cfgShowPlace',CFG.placeInCell); set('#cfgShowTeacher',CFG.teacherInCell);
+  set('#cfgCourseTextMode',CFG.courseTextMode||'auto'); set('#cfgCourseTextColor',CFG.courseTextColor);
+  set('#cfgTextAlpha',CFG.courseTextAlpha==null?100:CFG.courseTextAlpha);
+  set('#cfgTextMix',CFG.courseTextMix);
+  set('#cfgBgMode',CFG.bgMode||'default'); set('#cfgBgColor',CFG.bgColor);
+  set('#cfgBgMask',CFG.bgMask); set('#cfgUiText',CFG.uiTextColor); set('#cfgTimeText',CFG.timeTextColor);
+  const pick=(pid,hex)=>{ const p=$(pid); if(p && /^#[0-9a-fA-F]{6}$/.test(hex||'')) p.value=hex; };
+  pick('#cfgBorderColorPick', (CFG.cellBorderColor||'').slice(0,7));
+  pick('#cfgCourseTextPick', (CFG.courseTextColor||'').slice(0,7));
+  pick('#cfgBgColorPick', (CFG.bgColor||'').slice(0,7));
+  pick('#cfgUiTextPick', (CFG.uiTextColor||'').slice(0,7));
+  pick('#cfgTimeTextPick', (CFG.timeTextColor||'').slice(0,7));
+}
+function updateBatteryOptUI(){
+  const hint=$('#batteryOptHint');
+  const btn=$('#batteryOptBtn');
+  const state=$('#batteryOptState');
+  if(!hint||!btn||!state) return;
+  try{
+    if(window.Neuq&&typeof Neuq.isIgnoringBatteryOptimizations==='function'){
+      const ok=!!Neuq.isIgnoringBatteryOptimizations();
+      state.textContent=ok?'已取消限制':'仍受系统限制';
+      hint.textContent=ok
+        ? '已取消电池优化。如果提醒或组件仍有延迟，再看下面的自启动管理。'
+        : '系统限制后台运行会让提醒延迟、桌面小组件更新不及时。建议点下方按钮申请取消。';
+      btn.textContent=ok?'重新检查':'申请取消电池优化';
+    }else{
+      state.textContent='无法检测';
+      hint.textContent='当前环境不支持电池优化检测（仅原生 Android 壳可用）。';
+      btn.textContent='不可用';
+    }
+  }catch(e){
+    state.textContent='无法检测';
+    hint.textContent='无法读取电池优化状态。';
+    btn.textContent='申请取消电池优化';
+  }
 }
 $('#themeSeg').onclick=e=>{ const b=e.target.closest('button[data-t]'); if(!b) return;
   CFG.theme=b.dataset.t; saveCfg(); applyTheme(); syncSettingsUI(); };
@@ -3550,6 +4086,124 @@ $('#testNotify').onclick=()=>{
   if(!window.Neuq||!Neuq.testNotification) return toast('当前环境不支持通知');
   Neuq.testNotification(); toast('已发测试通知');
 };
+/* 课表外观设置 */
+function bindAppearance(){
+  const on=(id,fn)=>{ const el=$(id); if(el) el.onchange=fn; };
+  const onIn=(id,fn)=>{ const el=$(id); if(el) el.oninput=fn; };
+  const saveApply=()=>{ saveCfg(); applyAppearance(); renderTT(); };
+  on('#cfgSat',e=>{ CFG.showSat=e.target.checked; if(!CFG.showSat&&!CFG.showSun){CFG.showSun=false;} saveApply(); });
+  on('#cfgSun',e=>{ CFG.showSun=e.target.checked; saveApply(); });
+  on('#cfgNonWeek',e=>{ CFG.showNonWeek=e.target.checked; saveApply(); });
+  on('#cfgGrid',e=>{ CFG.gridLines=e.target.checked; saveApply(); });
+  onIn('#cfgCellH',e=>{ CFG.cellH=clamp(e.target.value,30,72); saveApply(); });
+  onIn('#cfgRadius',e=>{ CFG.cellRadius=clamp(e.target.value,0,20); saveApply(); });
+  onIn('#cfgOpacity',e=>{ CFG.cellOpacity=clamp(e.target.value,20,100); saveApply(); });
+  onIn('#cfgNonWeekOp',e=>{ CFG.nonWeekOpacity=clamp(e.target.value,10,100); saveApply(); });
+  on('#cfgBorder',e=>{ CFG.cellBorder=e.target.checked; saveApply(); });
+  onIn('#cfgBorderColor',e=>{ CFG.cellBorderColor=e.target.value.trim(); saveApply(); });
+  onIn('#cfgBorderAlpha',e=>{ CFG.cellBorderAlpha=clamp(e.target.value,0,100); saveApply(); });
+  on('#cfgBorderColorPick',e=>{ CFG.cellBorderColor=e.target.value; const t=$('#cfgBorderColor'); if(t) t.value=e.target.value; saveApply(); });
+  on('#cfgBorderUseColor',e=>{ CFG.cellBorderUseColor=e.target.checked; saveApply(); });
+  on('#cfgBorderDash',e=>{ CFG.cellBorderDashed=e.target.checked; saveApply(); });
+  onIn('#cfgHeadFont',e=>{ CFG.headFont=clamp(e.target.value,10,16); saveApply(); });
+  on('#cfgPeriodTime',e=>{ CFG.showPeriodTime=e.target.checked; saveApply(); });
+  onIn('#cfgCourseFont',e=>{ CFG.courseFont=clamp(e.target.value,8,16); saveApply(); });
+  on('#cfgTextCH',e=>{ CFG.textCenterH=e.target.checked; saveApply(); });
+  on('#cfgTextCV',e=>{ CFG.textCenterV=e.target.checked; saveApply(); });
+  on('#cfgShowTime',e=>{ CFG.timeInCell=e.target.checked; saveApply(); });
+  on('#cfgShowPlace',e=>{ CFG.placeInCell=e.target.checked; saveApply(); });
+  on('#cfgShowTeacher',e=>{ CFG.teacherInCell=e.target.checked; saveApply(); });
+  on('#cfgCourseTextMode',e=>{ CFG.courseTextMode=e.target.value; saveApply(); });
+  onIn('#cfgCourseTextColor',e=>{ CFG.courseTextColor=e.target.value.trim(); saveApply(); });
+  on('#cfgCourseTextPick',e=>{ CFG.courseTextColor=e.target.value; const t=$('#cfgCourseTextColor'); if(t) t.value=e.target.value; saveApply(); });
+  onIn('#cfgTextAlpha',e=>{ CFG.courseTextAlpha=clamp(e.target.value,0,100); saveApply(); });
+  on('#cfgTextMix',e=>{ CFG.courseTextMix=e.target.checked; saveApply(); });
+  on('#cfgBgMode',e=>{ CFG.bgMode=e.target.value; saveApply(); });
+  onIn('#cfgBgColor',e=>{ CFG.bgColor=e.target.value.trim(); saveApply(); });
+  on('#cfgBgColorPick',e=>{ CFG.bgColor=e.target.value; const t=$('#cfgBgColor'); if(t) t.value=e.target.value; saveApply(); });
+  onIn('#cfgBgMask',e=>{ CFG.bgMask=clamp(e.target.value,0,100); saveApply(); });
+  onIn('#cfgUiText',e=>{ CFG.uiTextColor=e.target.value.trim(); saveApply(); });
+  on('#cfgUiTextPick',e=>{ CFG.uiTextColor=e.target.value; const t=$('#cfgUiText'); if(t) t.value=e.target.value; saveApply(); });
+  onIn('#cfgTimeText',e=>{ CFG.timeTextColor=e.target.value.trim(); saveApply(); });
+  on('#cfgTimeTextPick',e=>{ CFG.timeTextColor=e.target.value; const t=$('#cfgTimeText'); if(t) t.value=e.target.value; saveApply(); });
+  const imgPick=$('#cfgBgImgPick'), imgFile=$('#cfgBgImgFile'), imgClear=$('#cfgBgImgClear');
+  if(imgPick&&imgFile) imgPick.onclick=()=>imgFile.click();
+  if(imgFile) imgFile.onchange=()=>{
+    const f=imgFile.files&&imgFile.files[0]; imgFile.value=''; if(!f) return;
+    const done=(url)=>{ CFG.bgImage=url; CFG.bgMode='image'; saveApply(); syncAppearanceUI(); toast('已设置背景图片'); };
+    const fail=()=>toast('读取图片失败，换一张试试');
+    const r=new FileReader();
+    r.onerror=fail;
+    r.onload=()=>{
+      const src=String(r.result||''); if(!src){ fail(); return; }
+      /* 先缩到 1440px 宽的 JPEG 再存，避免原图 DataURL 撑爆 localStorage */
+      const img=new Image();
+      img.onload=()=>{
+        try{
+          const maxW=1440, sc=Math.min(1,maxW/(img.naturalWidth||maxW));
+          const cv=document.createElement('canvas');
+          cv.width=Math.max(1,Math.round((img.naturalWidth||maxW)*sc));
+          cv.height=Math.max(1,Math.round((img.naturalHeight||maxW)*sc));
+          cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+          done(cv.toDataURL('image/jpeg',0.85));
+        }catch(e){ done(src); }
+      };
+      img.onerror=()=>done(src);
+      img.src=src;
+    };
+    r.readAsDataURL(f);
+  };
+  if(imgClear) imgClear.onclick=()=>{ CFG.bgImage=''; if(CFG.bgMode==='image') CFG.bgMode='default'; saveApply(); syncAppearanceUI(); toast('已清除背景图片'); };
+  const reset=$('#cfgReset');
+  if(reset) reset.onclick=()=>{
+    Object.keys(CFG_DEF).forEach(k=>{ if(['theme','remind','lead'].indexOf(k)<0) CFG[k]=JSON.parse(JSON.stringify(CFG_DEF[k])); });
+    saveApply(); syncAppearanceUI(); toast('已恢复默认外观');
+  };
+}
+bindAppearance();
+$('#batteryOptBtn').onclick=()=>{
+  try{
+    if(!window.Neuq||typeof Neuq.requestIgnoreBatteryOptimizations!=='function'){
+      toast('当前环境不支持此功能');
+      return;
+    }
+    if(typeof Neuq.isIgnoringBatteryOptimizations==='function' && Neuq.isIgnoringBatteryOptimizations()){
+      toast('已取消电池优化');
+      updateBatteryOptUI();
+      return;
+    }
+    Neuq.requestIgnoreBatteryOptimizations();
+    setTimeout(()=>{ try{updateBatteryOptUI();}catch(_){} }, 600);
+  }catch(e){ toast('无法打开设置'); }
+};
+$('#autostartBtn').onclick=()=>{
+  try{
+    if(window.Neuq&&typeof Neuq.openAutoStartSettings==='function'){
+      Neuq.openAutoStartSettings();
+      toast('已打开后台运行设置，请允许自启动');
+    }else{
+      toast('当前环境不支持此功能');
+    }
+  }catch(e){ toast('无法打开设置'); }
+};
+/* 开发者排障入口：默认隐藏，长按「桌面小组件」标题 1.2 秒显示，再次长按隐藏 */
+(function(){
+  const t=$('#widgetDevTrigger'), dev=$('#widgetDev');
+  if(!t||!dev) return;
+  const KEY='neuq_dev_widget';
+  let shown=false;
+  try{ shown=localStorage.getItem(KEY)==='1'; }catch(e){}
+  dev.style.display=shown?'':'none';
+  let timer=null;
+  const start=()=>{ clearTimeout(timer); timer=setTimeout(()=>{
+    shown=!shown; dev.style.display=shown?'':'none';
+    try{ localStorage.setItem(KEY, shown?'1':'0'); }catch(e){}
+    toast(shown?'已显示组件排障工具':'已隐藏组件排障工具');
+  },1200); };
+  const stop=()=>clearTimeout(timer);
+  ['touchstart','mousedown'].forEach(ev=>t.addEventListener(ev,start));
+  ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>t.addEventListener(ev,stop));
+})();
 $('#widgetNow').onclick=()=>{ pushWidget(); toast('小组件已刷新'); };
 
 /* ============ 桌面组件排障 ============ */
@@ -3847,11 +4501,14 @@ loadDB();
 guardInput($('#sid')); guardInput($('#pwd'));
 if(DB&&DB.base&&DB.std&&!DB.authOut){
   $('#login').style.display='none'; $('#main').style.display='block';
+  initCellHFromViewport();
   curW=DB.base.week1?Math.min(Math.max(weekOf(new Date()),1),DB.base.totalWeeks):1;
   renderHeader(); renderTT(); if(DB.grades) renderGrade();
   requestAnimationFrame(()=>syncTabPill(false));
   renderNow(); sideEffects(); warmSession();
   setTimeout(()=>{ migrateParse(); },700);
+  bindWhatsNewBtn();
+  setTimeout(()=>{ try{ maybeShowWhatsNew(); }catch(e){} }, 600);
 }else{
   $('#login').style.display='flex';
   $('#sid').value=''; $('#pwd').value='';

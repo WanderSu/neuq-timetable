@@ -293,6 +293,15 @@ public class Bridge {
 
     /* ---------- 原生能力：主题 / 通知 / 组件 / 导出 ---------- */
     @JavascriptInterface
+    public String versionName() {
+        try {
+            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    @JavascriptInterface
     public boolean isSystemDark() {
         int mode = ctx.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK;
         return mode == Configuration.UI_MODE_NIGHT_YES;
