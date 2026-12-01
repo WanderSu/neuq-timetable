@@ -4070,19 +4070,24 @@ function sideEffects(force){
 function buildAlarms(){
   if(!CFG.remind||!DB||!DB.base||!DB.base.week1) return [];
   const now=Date.now(), out=[], lead=(+CFG.lead||0)*60000;
-  const w1=parseYmd(DB.base.week1), total=DB.base.totalWeeks||18;
+  const total=DB.base.totalWeeks||18;
+  /* 连续几节上同一门课（如第 1、2 节连堂）先按块合并，一个块只挂一条提醒。
+     否则第 1 节前响一次、第 2 节前又响一次，中间只隔一个课间。 */
+  const pool=mergeBlocks(activities().filter(a=>!a.cancelled));
   /* 30 天窗口：只在打开 App / 回前台 / 开机时重排，14 天会在两次打开之间断档。 */
   for(let k=0;k<30;k++){
     const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+k);
     const w=weekOf(d); if(w<1||w>total) continue;
     const day=(d.getDay()+6)%7+1;
-    activities().filter(a=>!a.cancelled&&a.day===day&&a.weeks.includes(w)).forEach(a=>{
-      const tm=PERIODS[a.start-1]; if(!tm) return;
+    pool.filter(b=>b.day===day&&b.weeks.includes(w)).forEach(b=>{
+      const tm=PERIODS[b.start-1]; if(!tm) return;
       const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),+tm[0].split(':')[0],+tm[0].split(':')[1]).getTime()-lead;
       /* 只跳过已经过点的时刻。旧版 30 秒缓冲会在「课前 30 秒内打开 App」时把这条提醒整个丢掉，
          而回前台重排又会先全撤一次——课前的提醒就是这样消失的。 */
       if(at<=now+1000) return;
-      out.push({at:at,title:a.name,text:tm[0]+' '+a.name+(a.place?' · '+a.place:'')+' · '+(+CFG.lead||0)+' 分钟后上课'});
+      /* 连堂把节次范围写进正文，用户一眼能看出这条提醒覆盖到第几节 */
+      const when=b.end>b.start?('第'+b.start+'-'+b.end+'节 '+tm[0]):tm[0];
+      out.push({at:at,title:b.name,text:when+' '+b.name+(b.place?' · '+b.place:'')+' · '+(+CFG.lead||0)+' 分钟后上课'});
     });
   }
   out.sort((x,y)=>x.at-y.at);
