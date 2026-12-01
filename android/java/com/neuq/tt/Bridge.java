@@ -518,6 +518,100 @@ public class Bridge {
         });
     }
 
+    /** 下载新版本 APK 并交给系统安装器；进度/失败通过 window.__updProgress / __updFail 回传。 */
+    @JavascriptInterface
+    public void installUpdate(final String url, final String ver) {
+        if (url == null || url.length() == 0) {
+            updJs("window.__updFail&&window.__updFail('下载地址为空')");
+            return;
+        }
+        pool.execute(new Runnable() {
+            public void run() {
+                HttpURLConnection c = null;
+                File out = null;
+                try {
+                    /* 和分享图一样放在 export 目录，复用 ExportProvider 的只读授权，不用申请存储权限。 */
+                    File dir = ctx.getExternalFilesDir("export");
+                    if (dir == null) dir = ctx.getCacheDir();
+                    if (dir == null) throw new java.io.IOException("没有可写目录");
+                    if (!dir.exists()) dir.mkdirs();
+                    String name = "update-" + (ver == null ? "new" : ver.replaceAll("[^0-9A-Za-z._-]", "")) + ".apk";
+                    out = new File(dir, name);
+                    if (out.exists()) out.delete();
+
+                    c = (HttpURLConnection) new URL(url).openConnection();
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(30000);
+                    c.setInstanceFollowRedirects(true);
+                    c.setRequestProperty("User-Agent", "neuq-tt-android");
+                    int code = c.getResponseCode();
+                    if (code < 200 || code >= 300) throw new java.io.IOException("HTTP " + code);
+                    long total = c.getContentLength();
+                    InputStream in = c.getInputStream();
+                    FileOutputStream fo = new FileOutputStream(out);
+                    byte[] buf = new byte[16384];
+                    long got = 0, last = 0;
+                    int n;
+                    while ((n = in.read(buf)) > 0) {
+                        fo.write(buf, 0, n);
+                        got += n;
+                        long t = System.currentTimeMillis();
+                        if (t - last > 250) {
+                            last = t;
+                            updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
+                        }
+                    }
+                    fo.flush();
+                    fo.close();
+                    in.close();
+                    updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
+                    if (total > 0 && got < total) throw new java.io.IOException("下载不完整");
+                    final File apk = out;
+                    ((Activity) ctx).runOnUiThread(new Runnable() {
+                        public void run() { installApk(apk); }
+                    });
+                } catch (final Exception e) {
+                    try { if (out != null && out.exists()) out.delete(); } catch (Exception ignored) {}
+                    updJs("window.__updFail&&window.__updFail(" + JSONObject.quote(msg(e)) + ")");
+                } finally {
+                    if (c != null) c.disconnect();
+                }
+            }
+        });
+    }
+
+    private void updJs(final String code) {
+        try {
+            web.post(new Runnable() {
+                public void run() {
+                    try { web.evaluateJavascript(code, null); } catch (Exception ignored) {}
+                }
+            });
+        } catch (Exception ignored) {}
+    }
+
+    /** 拉起系统安装器；没允许「安装未知应用」时先跳去授权页，回来再点一次。 */
+    private void installApk(File apk) {
+        try {
+            if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+                Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
+                s.setData(Uri.parse("package:" + ctx.getPackageName()));
+                s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(s);
+                updJs("window.__updFail&&window.__updFail('已打开「安装未知应用」设置，允许后回到本页再点一次下载安装')");
+                return;
+            }
+            Uri uri = Uri.parse("content://com.neuq.tt.export/" + Uri.encode(apk.getName()));
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            updJs("window.__updLaunch&&window.__updLaunch()");
+        } catch (Exception e) {
+            updJs("window.__updFail&&window.__updFail(" + JSONObject.quote(msg(e)) + ")");
+        }
+    }
+
     /** 打开指定通知渠道的系统设置页（声音、震动、横幅/悬浮都在这里）。 */
     @JavascriptInterface
     public void openChannelSettings(final String channel) {
