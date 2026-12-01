@@ -13,6 +13,7 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.text.InputType;
 import android.view.View;
@@ -332,6 +333,69 @@ public class Bridge {
         if (a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
         }
+    }
+
+    @JavascriptInterface
+    public boolean isIgnoringBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT < 23) return true;
+        try {
+            PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+        } catch (Exception ignored) {}
+        return false;
+    }
+
+    @JavascriptInterface
+    public void requestIgnoreBatteryOptimizations() {
+        if (Build.VERSION.SDK_INT < 23) return;
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try {
+                    if (isIgnoringBatteryOptimizations()) {
+                        WidgetTrace.add(ctx, "battery.opt", "already ignored");
+                        return;
+                    }
+                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                    i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                    a.startActivity(i);
+                    WidgetTrace.add(ctx, "battery.opt", "request sent");
+                } catch (Exception e) {
+                    WidgetTrace.add(ctx, "battery.opt", "FAIL " + e);
+                    try {
+                        Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                        a.startActivity(i);
+                    } catch (Exception ignored) {}
+                }
+            }
+        });
+    }
+
+    /** 打开系统的「自启动 / 后台运行」管理页（按品牌试探，失败退回应用详情页）。 */
+    @JavascriptInterface
+    public void openAutoStartSettings() {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try { PowerSettings.openAutoStart(a); }
+                catch (Exception e) { WidgetTrace.add(ctx, "power.autostart", "FAIL " + e); }
+            }
+        });
+    }
+
+    /** 打开系统的电池优化列表页。 */
+    @JavascriptInterface
+    public void openBatteryOptimizationSettings() {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try { PowerSettings.openBatteryOptimizationList(a); }
+                catch (Exception e) { WidgetTrace.add(ctx, "power.batteryList", "FAIL " + e); }
+            }
+        });
     }
 
     @JavascriptInterface

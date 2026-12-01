@@ -148,6 +148,7 @@ public class MainActivity extends Activity {
         if (web != null) {
             boolean sys = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             web.evaluateJavascript("window.__sysThemeChanged&&window.__sysThemeChanged(" + sys + ")", null);
+            web.evaluateJavascript("window.__refreshBatteryOptUI&&window.__refreshBatteryOptUI()", null);
             pushInsets();
         }
     }

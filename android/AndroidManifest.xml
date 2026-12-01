@@ -9,6 +9,7 @@
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
+    <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
     <!-- API 24+ 由 network_security_config 的 base-config 默认拒绝明文；
          API 21-23 没有 Network Security Config，保留全局 true 以加载 127.0.0.1
          本地壳。学校 CAS service 仍只注册 HTTP，暂不能关闭这个兼容开关。 -->
