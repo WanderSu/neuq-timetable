@@ -39,7 +39,7 @@ public class Reminders {
     /** 旧版最多只挂过 60 条（5000–5059），扫这一段兜住升级残留即可，不必每次扫满 240。 */
     private static final int LEGACY_SCAN = 60;
 
-    /** @return 排程结果 {ok,count,nextAt,exact,notif} */
+    /** @return 排程结果 {ok,count,nextAt,exact,notif,clock,clocked} */
     static JSONObject schedule(Context ctx, JSONObject o) {
         SharedPreferences sp = ctx.getSharedPreferences(P, Context.MODE_PRIVATE);
         boolean exact = canExact(ctx);
@@ -52,13 +52,13 @@ public class Reminders {
         boolean on = o != null && o.optBoolean("on", false);
         JSONArray items = o == null ? null : o.optJSONArray("items");
         JSONArray keep = new JSONArray();
-        int n = 0;
+        int n = 0, clocked = 0;
         long nextAt = 0;
 
         if (!on || items == null) {
             sp.edit().putBoolean("on", false).putString("list", "[]").apply();
-            saveStatus(sp, 0, 0, exact, notif);
-            return status(0, 0, exact, notif, clock);
+            saveStatus(sp, 0, 0, exact, notif, 0);
+            return status(0, 0, exact, notif, clock, 0);
         }
 
         Notif.ensure(ctx);
@@ -72,7 +72,9 @@ public class Reminders {
             String title = it.optString("title", "上课提醒");
             String text = it.optString("text", "");
             int code = BASE + n;
-            if (!set(am, ctx, code, at, title, text, exact, clock)) continue;
+            int mode = set(am, ctx, code, at, title, text, exact, clock);
+            if (mode == 0) continue;
+            if (mode == 2) clocked++;
             n++;
             if (nextAt == 0 || at < nextAt) nextAt = at;
             try {
@@ -82,13 +84,15 @@ public class Reminders {
         }
 
         sp.edit().putBoolean("on", true).putString("list", keep.toString()).apply();
-        saveStatus(sp, n, nextAt, exact, notif);
+        saveStatus(sp, n, nextAt, exact, notif, clocked);
         WidgetTrace.add(ctx, "reminders.schedule",
-            "count=" + n + " of " + items.length() + " exact=" + exact + " notif=" + notif);
-        return status(n, nextAt, exact, notif, clock);
+            "count=" + n + " clocked=" + clocked + " of " + items.length()
+                + " exact=" + exact + " notif=" + notif);
+        return status(n, nextAt, exact, notif, clock, clocked);
     }
 
-    private static JSONObject status(int count, long nextAt, boolean exact, boolean notif, boolean clock) {
+    private static JSONObject status(int count, long nextAt, boolean exact, boolean notif,
+                                     boolean clock, int clocked) {
         JSONObject o = new JSONObject();
         try {
             o.put("ok", true);
@@ -97,14 +101,16 @@ public class Reminders {
             o.put("exact", exact);
             o.put("notif", notif);
             o.put("clock", clock);
+            o.put("clocked", clocked);
         } catch (Exception ignored) {}
         return o;
     }
 
     private static void saveStatus(SharedPreferences sp, int count, long nextAt,
-                                   boolean exact, boolean notif) {
+                                   boolean exact, boolean notif, int clocked) {
         sp.edit().putInt("count", count).putLong("nextAt", nextAt)
-            .putBoolean("exact", exact).putBoolean("notif", notif).apply();
+            .putBoolean("exact", exact).putBoolean("notif", notif)
+            .putInt("clocked", clocked).apply();
     }
 
     /** 前端设置页 / 诊断用：上一次排程的结果。 */
@@ -118,6 +124,7 @@ public class Reminders {
             o.put("exact", sp.getBoolean("exact", canExact(ctx)));
             o.put("notif", sp.getBoolean("notif", Notif.ready(ctx)));
             o.put("clock", sp.getBoolean("clock", false));
+            o.put("clocked", sp.getInt("clocked", 0));
         } catch (Exception ignored) {}
         return o.toString();
     }
@@ -133,9 +140,9 @@ public class Reminders {
         }
     }
 
-    /** 成功挂上返回 true。 */
-    private static boolean set(AlarmManager am, Context ctx, int code, long at,
-                               String title, String text, boolean exact, boolean clock) {
+    /** 0=失败，1=普通精确/不精确闹钟，2=系统闹钟方式（setAlarmClock，状态栏有闹钟图标）。 */
+    private static int set(AlarmManager am, Context ctx, int code, long at,
+                           String title, String text, boolean exact, boolean clock) {
         Intent in = new Intent(ctx, ReminderReceiver.class);
         in.putExtra("kind", "class")
           .putExtra("title", title)
@@ -148,7 +155,7 @@ public class Reminders {
             pi = PendingIntent.getBroadcast(ctx, code, in, pf);
         } catch (Exception e) {
             WidgetTrace.add(ctx, "reminders.pi", "FAIL code=" + code + " " + e);
-            return false;
+            return 0;
         }
         try {
             if (clock && exact) {
@@ -162,7 +169,7 @@ public class Reminders {
                     showPi = pi;
                 }
                 am.setAlarmClock(new AlarmManager.AlarmClockInfo(at, showPi), pi);
-                return true;
+                return 2;
             }
             if (exact) {
                 if (Build.VERSION.SDK_INT >= 23) {
@@ -175,7 +182,7 @@ public class Reminders {
             } else {
                 am.set(AlarmManager.RTC_WAKEUP, at, pi);
             }
-            return true;
+            return 1;
         } catch (SecurityException e) {
             /* 精确闹钟被系统拒绝：明确退到不精确，至少还能响，并留痕。 */
             try {
@@ -185,13 +192,13 @@ public class Reminders {
                     am.set(AlarmManager.RTC_WAKEUP, at, pi);
                 }
                 WidgetTrace.add(ctx, "reminders.exactDenied", "code=" + code);
-                return true;
+                return 1;
             } catch (Exception ignored) {
-                return false;
+                return 0;
             }
         } catch (Exception e) {
             WidgetTrace.add(ctx, "reminders.set", "FAIL code=" + code + " " + e);
-            return false;
+            return 0;
         }
     }
 
@@ -239,7 +246,7 @@ public class Reminders {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         long now = System.currentTimeMillis();
         JSONArray keep = new JSONArray();
-        int n = 0;
+        int n = 0, clocked = 0;
         long nextAt = 0;
         try {
             /* 先把旧的（含已过期未触发的）全撤掉，避免重编号后残留项立即补发。 */
@@ -253,7 +260,9 @@ public class Reminders {
                 String title = it.optString("title", "上课提醒");
                 String text = it.optString("text", "");
                 int code = BASE + n;
-                if (!set(am, ctx, code, at, title, text, exact, clock)) continue;
+                int mode = set(am, ctx, code, at, title, text, exact, clock);
+                if (mode == 0) continue;
+                if (mode == 2) clocked++;
                 n++;
                 if (nextAt == 0 || at < nextAt) nextAt = at;
                 try {
@@ -262,8 +271,9 @@ public class Reminders {
                 } catch (Exception ignored) {}
             }
             sp.edit().putString("list", keep.toString()).apply();
-            saveStatus(sp, n, nextAt, exact, notif);
-            WidgetTrace.add(ctx, "reminders.reschedule", "count=" + n + " exact=" + exact);
+            saveStatus(sp, n, nextAt, exact, notif, clocked);
+            WidgetTrace.add(ctx, "reminders.reschedule",
+                "count=" + n + " clocked=" + clocked + " exact=" + exact);
         } catch (Exception e) {
             WidgetTrace.add(ctx, "reminders.reschedule", "FAIL " + e);
         }

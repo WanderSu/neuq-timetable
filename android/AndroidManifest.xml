@@ -6,10 +6,11 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
-    <!-- 精确闹钟：SCHEDULE_EXACT_ALARM 在 Android 12+ 由用户授予/撤销，代码里已做
-         能力检测与降级；USE_EXACT_ALARM 会让 canScheduleExactAlarms() 恒真，
-         使设置页的诊断与授权入口失效，且它是闹钟/日历类应用的专用声明
-         （学校课表不属于该类别，Play 上架会被要求移除），因此这里不再声明。 -->
+    <!-- 精确闹钟：国内侧载分发不走 Play，保留 USE_EXACT_ALARM 让 canScheduleExactAlarms()
+         默认即为 true（Android 14 起 targetSdk 33 的 SCHEDULE_EXACT_ALARM 默认被拒，
+         只留它会让 setAlarmClock / setExact 全部降级成不精确，课前提醒会被 Doze 推迟）。
+         SCHEDULE_EXACT_ALARM 一并保留，供用户手动撤销后仍能走降级分支。 -->
+    <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
