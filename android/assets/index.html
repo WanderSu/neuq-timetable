@@ -441,7 +441,7 @@ body{
 .cell{border-bottom:1px solid rgba(255,255,255,.26);border-left:1px solid rgba(255,255,255,.20)}
 .todaycol{background:rgba(255,255,255,.18);box-shadow:inset 1px 0 0 rgba(255,255,255,.35),inset -1px 0 0 rgba(255,255,255,.35)}
 .blk{
-  border-radius:11px; border:1px solid rgba(255,255,255,.62);
+  border-radius:var(--tt-cell-r,5px); border:1px solid rgba(255,255,255,.62);
   box-shadow:0 4px 12px rgba(40,55,80,.07), inset 0 1px 0 rgba(255,255,255,.82);
   transition:transform .16s ease, box-shadow .16s ease;
 }
@@ -813,7 +813,7 @@ html[data-theme="dark"] #tabs button.on{color:#10203c}
 .cell{border-bottom:1px solid rgba(24,40,66,.045);border-left:1px solid rgba(24,40,66,.035)}
 .todaycol{background:linear-gradient(180deg,rgba(255,255,255,.30),rgba(240,247,255,.14));box-shadow:inset 1px 0 0 rgba(255,255,255,.55),inset -1px 0 0 rgba(255,255,255,.55)}
 .blk{
-  border-radius:12px;border:1px solid rgba(255,255,255,.62);border-left-width:3px!important;
+  border-radius:var(--tt-cell-r,5px);border:1px solid rgba(255,255,255,.62);border-left-width:3px!important;
   box-shadow:0 5px 14px rgba(40,58,86,.09),inset 0 1px 0 rgba(255,255,255,.82);
   padding:5px 3px 4px;contain:layout paint style;
   transition:transform .15s cubic-bezier(.2,.8,.2,1),box-shadow .15s ease,opacity .15s ease;
@@ -3134,8 +3134,21 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.3.0';
+const APP_VER_FALLBACK='6.3.1';
 const CHANGELOG={
+  '6.3.1':{from:'6.3.0',groups:[
+    {t:'提醒修复',items:[
+      '修复考试提醒通知渠道绑定错误，考试提醒不再被错误发到上课渠道',
+      '新增精确闹钟授权入口：Android 12+ 未授予精确闹钟时，设置页会提示并可跳转授权',
+      '设置页通知诊断接通：显示通知总开关、通知权限、渠道状态、精确闹钟权限',
+      '“打开通知设置”按钮可用；测试通知前会检查诊断，缺权限/渠道关闭时直接提示',
+      'App 回到前台时自动刷新诊断并重排提醒，减少提醒丢失或窗口耗尽'
+    ]},
+    {t:'课表与分享',items:[
+      '修复课表格子圆角半径设置不生效的问题',
+      '“分享本周课表长图”改为渲染完整课表导出图，不再截取当前屏幕滚动区域，避免底部导航栏和表头变形、内容不完整'
+    ]}
+  ]},
   '6.3.0':{from:'6.2.0',groups:[
     {t:'后台与提醒',items:[
       '新增电池优化状态检测，可一键申请取消系统限制',
@@ -4314,16 +4327,77 @@ $('#shareTT').onclick=()=>{
   if(!DB) return;
   if(!window.Neuq||typeof Neuq.shareScreenshot!=='function') return toast('当前版本不支持分享图片');
   const shoot=()=>{
-    const sc=$('#vTT'); if(sc) sc.scrollTop=0;
-    const tb=document.querySelector('.topbar'), gb=document.querySelector('.gridbox');
-    if(!tb||!gb) return;
-    const tr=tb.getBoundingClientRect(), gr=gb.getBoundingClientRect();
-    if(gr.bottom-tr.top<100) return toast('课表还没显示出来，稍后再试');
-    Neuq.shareScreenshot(0,Math.round(tr.top),Math.round(document.documentElement.clientWidth),Math.round(gr.bottom-tr.top),Math.round(window.innerWidth),String(curW));
+    try{
+      const w=curW;
+      const r=buildTT(w);
+      const dark=isDark();
+      const days=r.days;
+      const weekLabel='第 '+w+' 周'+(r.hasDate&&w===weekOf(new Date())?' · 本周':'');
+      let range='';
+      if(r.hasDate){ const last=days[days.length-1]-1; const sun=new Date(r.mon.getTime()+last*DAY); range=(r.mon.getMonth()+1)+'/'+r.mon.getDate()+' – '+(sun.getMonth()+1)+'/'+sun.getDate(); }
+      else range='共 '+(DB.base.totalWeeks||18)+' 周';
+      const sem=DB.base.semName||DB.base.term||'';
+
+      // 隐藏页面其他内容，只渲染导出图
+      const saved=[];
+      Array.from(document.body.children).forEach(ch=>{
+        saved.push({el:ch, display:ch.style.display});
+        ch.style.display='none';
+      });
+      const prevBodyBg=document.body.style.background;
+      const prevHtmlBg=document.documentElement.style.background;
+      const prevBodyMinH=document.body.style.minHeight;
+      const prevBodyOverflow=document.body.style.overflow;
+      const prevHtmlOverflow=document.documentElement.style.overflow;
+      document.body.style.background=dark?'#080D15':'#E9EFF8';
+      document.documentElement.style.background=dark?'#080D15':'#E9EFF8';
+      document.body.style.minHeight='auto';
+      document.body.style.overflow='visible';
+      document.documentElement.style.overflow='visible';
+
+      const root=document.createElement('div');
+      root.id='__exportShot';
+      root.style.cssText='padding:16px 12px 24px;background:'+(dark?'#080D15':'#E9EFF8')+';color:'+(dark?'#E8EDF5':'#111B2C')+';font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;';
+      root.innerHTML=
+        '<div style="display:flex;justify-content:space-between;align-items:flex-end;margin:0 4px 10px">'+
+          '<div><div style="font-size:20px;font-weight:700;letter-spacing:-.3px">'+esc(sem||'东秦课表')+'</div>'+
+          '<div style="font-size:12px;color:'+(dark?'#AAB4C2':'#69768B')+';margin-top:4px">'+esc(weekLabel)+' · '+esc(range)+'</div></div>'+
+          '<div style="font-size:11px;color:'+(dark?'#8893A3':'#8B96A8')+'">东秦课表</div>'+
+        '</div>'+
+        '<div class="ttflat" style="margin:0;border-radius:20px;overflow:hidden">'+
+          '<div class="dh" id="__exDH" style="grid-template-columns:26px repeat('+days.length+',minmax(0,1fr))">'+r.dh+'</div>'+
+          '<div class="grid" id="__exGrid" style="grid-template-columns:26px repeat('+days.length+',minmax(0,1fr));padding:0 2px 8px">'+r.g+'</div>'+
+        '</div>';
+      document.body.appendChild(root);
+      paintGridV(days.length, root.querySelector('#__exGrid'));
+
+      const restore=()=>{
+        try{ root.remove(); }catch(_){}
+        saved.forEach(s=>{ s.el.style.display=s.display; });
+        document.body.style.background=prevBodyBg;
+        document.documentElement.style.background=prevHtmlBg;
+        document.body.style.minHeight=prevBodyMinH;
+        document.body.style.overflow=prevBodyOverflow;
+        document.documentElement.style.overflow=prevHtmlOverflow;
+        window.__shareShotDone=null;
+      };
+      window.__shareShotDone=restore;
+
+      requestAnimationFrame(()=>requestAnimationFrame(()=>{
+        const h=Math.ceil(root.getBoundingClientRect().height);
+        const docH=Math.ceil(h+24);
+        Neuq.shareScreenshot(0, 0, Math.round(document.documentElement.clientWidth), h, Math.round(window.innerWidth), String(w), docH);
+        // 兜底恢复，防止 native 回调未触发
+        setTimeout(restore, 4000);
+      }));
+    }catch(e){
+      toast('生成长图失败：'+(e.message||e));
+      try{ if(window.__shareShotDone) window.__shareShotDone(); }catch(_){}
+    }
   };
   if(view!=='tt'){
     const b=document.querySelector('#tabs button[data-v="tt"]'); if(b) b.click();
-    setTimeout(shoot,120);
+    setTimeout(shoot,280);
   } else shoot();
 };
 function clearAllLocal(){

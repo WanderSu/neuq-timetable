@@ -558,9 +558,15 @@ public class Bridge {
         WeekWidget.refresh(ctx);
     }
 
-    /** 把当前课表区域截图成 PNG，走系统分享面板。x/y/w/h 为 CSS 像素，vw 为视口宽度。 */
+    /** 兼容旧 JS 调用（无 docH）。 */
     @JavascriptInterface
     public void shareScreenshot(final int x, final int y, final int w, final int h, final int vw, final String week) {
+        shareScreenshot(x, y, w, h, vw, week, 0);
+    }
+
+    /** 把当前课表区域截图成 PNG，走系统分享面板。x/y/w/h 为 CSS 像素，vw 为视口宽度，docH 为需要的完整文档高度（用于展开截全图）。 */
+    @JavascriptInterface
+    public void shareScreenshot(final int x, final int y, final int w, final int h, final int vw, final String week, final int docH) {
         final Activity act = (Activity) ctx;
         act.runOnUiThread(new Runnable() {
             public void run() {
@@ -568,29 +574,72 @@ public class Bridge {
                     float scale = vw > 0 ? web.getWidth() / (float) vw : 1f;
                     int fullW = web.getWidth(), fullH = web.getHeight();
                     if (fullW <= 0 || fullH <= 0) return;
-                    Bitmap full = Bitmap.createBitmap(fullW, fullH, Bitmap.Config.ARGB_8888);
-                    web.draw(new Canvas(full));
-                    int cw = Math.max(1, Math.min((int) (w * scale), fullW));
-                    int ch = Math.max(1, Math.min((int) (h * scale), fullH));
-                    int cx = Math.max(0, Math.min((int) (x * scale), fullW - cw));
-                    int cy = Math.max(0, Math.min((int) (y * scale), fullH - ch));
-                    Bitmap crop = Bitmap.createBitmap(full, cx, cy, cw, ch);
-                    File dir = ctx.getExternalFilesDir("export");
-                    if (dir == null) return;
-                    if (!dir.exists()) dir.mkdirs();
-                    File f = new File(dir, "timetable-week-" + (week == null || week.length() == 0 ? "x" : week) + ".png");
-                    FileOutputStream fo = new FileOutputStream(f);
-                    crop.compress(Bitmap.CompressFormat.PNG, 100, fo);
-                    fo.close();
-                    Uri uri = Uri.parse("content://com.neuq.tt.export/" + Uri.encode(f.getName()));
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("image/png");
-                    send.putExtra(Intent.EXTRA_STREAM, uri);
-                    send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    Intent chooser = Intent.createChooser(send, "分享课表");
-                    chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    act.startActivity(chooser);
-                } catch (Exception ignored) {}
+                    final int targetH = Math.max(fullH, docH > 0 ? (int) Math.ceil(docH * scale) : fullH);
+                    final int maxH = 12000; // 防止超大 bitmap OOM
+                    final int drawH = Math.min(targetH, maxH);
+
+                    Runnable capture = new Runnable() {
+                        public void run() {
+                            try {
+                                Bitmap full = Bitmap.createBitmap(fullW, drawH, Bitmap.Config.ARGB_8888);
+                                full.eraseColor(Color.TRANSPARENT);
+                                web.draw(new Canvas(full));
+                                int cw = Math.max(1, Math.min((int) Math.ceil(w * scale), fullW));
+                                int ch = Math.max(1, Math.min((int) Math.ceil(h * scale), drawH));
+                                int cx = Math.max(0, Math.min((int) Math.round(x * scale), fullW - cw));
+                                int cy = Math.max(0, Math.min((int) Math.round(y * scale), drawH - ch));
+                                Bitmap crop = Bitmap.createBitmap(full, cx, cy, cw, ch);
+                                if (crop != full) full.recycle();
+                                File dir = ctx.getExternalFilesDir("export");
+                                if (dir == null) return;
+                                if (!dir.exists()) dir.mkdirs();
+                                File f = new File(dir, "timetable-week-" + (week == null || week.length() == 0 ? "x" : week) + ".png");
+                                FileOutputStream fo = new FileOutputStream(f);
+                                crop.compress(Bitmap.CompressFormat.PNG, 100, fo);
+                                fo.close();
+                                crop.recycle();
+                                Uri uri = Uri.parse("content://com.neuq.tt.export/" + Uri.encode(f.getName()));
+                                Intent send = new Intent(Intent.ACTION_SEND);
+                                send.setType("image/png");
+                                send.putExtra(Intent.EXTRA_STREAM, uri);
+                                send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                Intent chooser = Intent.createChooser(send, "分享课表");
+                                chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                                act.startActivity(chooser);
+                                try { web.evaluateJavascript("try{window.__shareShotDone&&window.__shareShotDone()}catch(e){}", null); } catch (Exception ignored) {}
+                            } catch (Exception e) {
+                                try { web.evaluateJavascript("try{window.__shareShotDone&&window.__shareShotDone()}catch(e){}", null); } catch (Exception ignored) {}
+                            }
+                        }
+                    };
+
+                    if (drawH > fullH) {
+                        android.view.ViewGroup.LayoutParams lp = web.getLayoutParams();
+                        final int oldH = lp.height;
+                        lp.height = drawH;
+                        web.setLayoutParams(lp);
+                        web.measure(
+                            android.view.View.MeasureSpec.makeMeasureSpec(fullW, android.view.View.MeasureSpec.EXACTLY),
+                            android.view.View.MeasureSpec.makeMeasureSpec(drawH, android.view.View.MeasureSpec.EXACTLY)
+                        );
+                        web.layout(0, 0, fullW, drawH);
+                        web.postDelayed(new Runnable() {
+                            public void run() {
+                                try { capture.run(); }
+                                finally {
+                                    android.view.ViewGroup.LayoutParams lp2 = web.getLayoutParams();
+                                    lp2.height = oldH;
+                                    web.setLayoutParams(lp2);
+                                    web.requestLayout();
+                                }
+                            }
+                        }, 320);
+                    } else {
+                        web.postDelayed(capture, 120);
+                    }
+                } catch (Exception e) {
+                    try { web.evaluateJavascript("try{window.__shareShotDone&&window.__shareShotDone()}catch(e){}", null); } catch (Exception ignored) {}
+                }
             }
         });
     }
