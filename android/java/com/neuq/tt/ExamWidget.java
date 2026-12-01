@@ -79,6 +79,8 @@ public class ExamWidget extends AppWidgetProvider {
         boolean ok;
         String name = "", when = "", room = "";
         long remainMs;
+        /** 自然日差（今天 0、明天 1…）：按日历日算，比 remainMs/24h 的整除更符合直觉。 */
+        int days;
     }
 
     static Next nextExam(Context c) {
@@ -109,8 +111,24 @@ public class ExamWidget extends AppWidgetProvider {
         n.name = pick.optString("name", "");
         n.room = pick.optString("room", "");
         n.remainMs = Math.max(0, best - now);
+        n.days = calendarDays(best);
         n.when = formatWhen(best, pick.optString("end", ""));
         return n;
+    }
+
+    /**
+     * 两个时刻相隔几个自然日：只看日期不看钟点，今天=0、明天=1。
+     * 71 小时（今天 20:00 → 后天 19:00 这种跨 3 个日历日）应显示 3 天，而不是整除得到的 2 天。
+     */
+    static int calendarDays(long at) {
+        Calendar a = Calendar.getInstance();
+        a.set(Calendar.HOUR_OF_DAY, 0); a.set(Calendar.MINUTE, 0);
+        a.set(Calendar.SECOND, 0); a.set(Calendar.MILLISECOND, 0);
+        Calendar b = Calendar.getInstance();
+        b.setTimeInMillis(at);
+        b.set(Calendar.HOUR_OF_DAY, 0); b.set(Calendar.MINUTE, 0);
+        b.set(Calendar.SECOND, 0); b.set(Calendar.MILLISECOND, 0);
+        return (int) Math.round((b.getTimeInMillis() - a.getTimeInMillis()) / (double) DAY);
     }
 
     /** "12.24 周四 14:00" 或 "12.24 周四 14:00–16:00"。 */
@@ -143,8 +161,9 @@ public class ExamWidget extends AppWidgetProvider {
             float pct = progress(n.remainMs);
             boolean urgent = n.remainMs < HOUR;
             v.setImageViewBitmap(R.id.exam_ring, ring(c, pct, urgent));
-            v.setTextViewText(R.id.exam_num, number(n.remainMs));
-            v.setTextViewText(R.id.exam_unit, unit(n.remainMs));
+            /* ≥1 天按自然日显示（12/1 20:00 看 12/4 19:00 是 3 天），当天才退回小时/分钟。 */
+            v.setTextViewText(R.id.exam_num, n.days >= 1 ? String.valueOf(n.days) : number(n.remainMs));
+            v.setTextViewText(R.id.exam_unit, n.days >= 1 ? "天" : unit(n.remainMs));
             v.setTextViewText(R.id.exam_when, n.when);
             v.setTextViewText(R.id.exam_room, n.room);
         }

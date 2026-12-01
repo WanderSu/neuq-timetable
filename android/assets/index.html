@@ -3263,6 +3263,11 @@ const CHANGELOG={
       'WebView 加固：仅本机页面留在应用内，外部链接交给系统浏览器，关闭不需要的协议与混合内容',
       '换机或系统清理密钥后登录信息失效时给出明确提示'
     ]},
+    {t:'考试与更新',items:[
+      '考试倒计时改按自然日计算：12/1 20:00 看 12/4 19:00 显示「3 天后 19:00」，不再是整除出的 2 天',
+      '倒计时改成分档文案：今天 / 明天 / 后天 / N 天后，1 小时内显示还剩几分钟，开考后显示「进行中」，桌面 2×2 组件同步按自然日显示',
+      '「检查更新」查到新版本后可直接下载并安装：显示进度，下载完自动拉起系统安装器，未授权时跳转「安装未知应用」设置'
+    ]},
     {t:'体验与修复',items:[
       '左右滑动切周更跟手：滑入页沿用同一套外观与背景，不再整块重建',
       '修复滑入页行高比课表多 1px、切周时表头跳动、辅助线错位、背景闪白',
@@ -3298,12 +3303,53 @@ function checkUpdate(){
       const tag=String(j.tag_name||'').replace(/^v/,'');
       if(!tag) return done('没有取到版本信息（可能被限流，稍后再试）');
       const now=appVersion();
-      done(cmpVer(now,tag)>=0
-        ? ('已是最新：'+now)
-        : ('有新版本 '+tag+'（当前 '+now+'），可在 GitHub Releases 下载'));
+      if(cmpVer(now,tag)>=0) return done('已是最新：'+now);
+      const apk=(j.assets||[]).find(a=>/\.apk$/i.test(a.name||''));
+      if(!apk||!apk.browser_download_url) return done('有新版本 '+tag+'（当前 '+now+'），这个发布没有 APK 资产，请到 GitHub Releases 下载');
+      showUpdateCard(tag, apk.browser_download_url, +apk.size||0, now);
+      if(btn){ btn.disabled=false; btn.textContent='检查更新'; }
     })
     .catch(e=>done('检查失败：'+((e&&e.message)||'网络不可用')));
 }
+/* 发现新版本：显示大小与「下载并安装」，下载进度与失败都由原生回调驱动 */
+function showUpdateCard(tag,url,size,now){
+  const out=$('#meUpd'); if(!out) return;
+  out.textContent='';
+  const box=document.createElement('div');
+  box.style.cssText='margin-top:8px';
+  box.innerHTML='<div style="margin-bottom:8px;line-height:1.6">发现新版本 <b>'+esc(tag)+'</b>（当前 '+esc(now)+'）'+
+    (size?' · '+(size/1048576).toFixed(1)+' MB':'')+'</div>'+
+    '<button class="btn" id="updGo" style="width:100%;padding:11px 0">下载并安装</button>'+
+    '<div class="hint" id="updTip" style="margin-top:6px">下载完成后会拉起系统安装器；首次需要允许「安装未知应用」。</div>';
+  out.appendChild(box);
+  const go=$('#updGo'), tip=$('#updTip');
+  go.onclick=()=>{
+    if(!window.Neuq||!Neuq.installUpdate) return toast('当前环境不支持直接安装，请到 GitHub 下载');
+    go.disabled=true; go.textContent='下载中…';
+    if(tip) tip.textContent='正在下载，请保持前台运行。';
+    try{ Neuq.installUpdate(url, tag); }catch(e){ go.disabled=false; go.textContent='下载并安装'; if(tip) tip.textContent='发起下载失败：'+(e.message||e); }
+  };
+}
+window.__updProgress=(got,total)=>{
+  const go=$('#updGo'); if(!go) return;
+  if(total>0){
+    const p=Math.min(100,Math.floor(got*100/total));
+    go.textContent='下载中 '+p+'%';
+    if(p>=100) go.textContent='正在打开安装器…';
+  }else{
+    go.textContent='下载中 '+(got/1048576).toFixed(1)+' MB';
+  }
+};
+window.__updLaunch=()=>{
+  const go=$('#updGo'), tip=$('#updTip');
+  if(go) go.textContent='已交给系统安装器';
+  if(tip) tip.textContent='若没有弹出安装界面，检查系统「安装未知应用」是否允许本应用。';
+};
+window.__updFail=(msg)=>{
+  const go=$('#updGo'), tip=$('#updTip');
+  if(go){ go.disabled=false; go.textContent='重新下载并安装'; }
+  if(tip) tip.textContent='未完成：'+(msg||'未知原因');
+};
 $('#meUpdBtn').onclick=checkUpdate;
 function newsHtml(v){
   const d=CHANGELOG[v]; if(!d) return '';
@@ -3391,12 +3437,34 @@ function examWhen(e){
 }
 function examDay(e){ const d=parseYmd(e.date); return (d.getMonth()+1)+'/'+d.getDate()+' '+WD[(d.getDay()+6)%7]; }
 function examCountdown(e){
-  const diff=examWhen(e)-Date.now();
-  if(diff<0) return '已结束';
-  const days=Math.floor(diff/DAY);
-  if(days===0) return '今天 '+(e.start||'');
-  if(days===1) return '明天 '+(e.start||'');
-  return days+' 天后';
+  const at=examWhen(e);
+  if(!at) return '';
+  const now=Date.now();
+  const diff=at-now;
+  const start=(e.start||'').trim();
+  const tail=start?(' '+start):'';
+  if(diff<=0){
+    /* 已经开始：有结束时间时算「进行中」，否则算结束 */
+    const endAt=e.end?examWhen({date:e.date,start:e.end}):0;
+    return (endAt&&now<endAt)?'进行中':'已结束';
+  }
+  if(diff<60*60000){
+    const m=Math.max(1,Math.floor(diff/60000));
+    return '还剩 '+m+' 分钟';
+  }
+  /* 按自然日算：12/1 20:00 看 12/4 19:00 是「3 天后」，而不是 remainMs/24h 整除出来的 2 天 */
+  const days=calendarDays(at);
+  if(days<=0) return '今天'+tail;
+  if(days===1) return '明天'+tail;
+  if(days===2) return '后天'+tail;
+  return days+' 天后'+tail;
+}
+/* 两个时刻相隔几个自然日（只看日期，不看钟点） */
+function calendarDays(at){
+  const a=new Date(), b=new Date(at);
+  const a0=new Date(a.getFullYear(),a.getMonth(),a.getDate()).getTime();
+  const b0=new Date(b.getFullYear(),b.getMonth(),b.getDate()).getTime();
+  return Math.round((b0-a0)/DAY);
 }
 function examParts(date){
   const d=new Date((date||'')+'T00:00:00');
