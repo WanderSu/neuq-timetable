@@ -130,7 +130,7 @@ v6.0 已把手动补课、隐藏课程和手动考试按学期隔离；切换学
 # 在仓库根目录执行
 export ANDROID_SDK_ROOT="$PWD/buildenv/sdk"        # 本地 SDK，已在 .gitignore 里
 KEYSTORE="$PWD/buildenv/keystore/debug.jks" KS_PASS=你的口令 \
-  VERSION_CODE=60202 VERSION_NAME=6.2.2 bash android/build.sh
+  VERSION_CODE=60300 VERSION_NAME=6.3.0 bash android/build.sh
 ```
 
 > 版本号规则：`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.2.1` → `60201`）。升级时只改这两个值，不要单独维护一套序号。
