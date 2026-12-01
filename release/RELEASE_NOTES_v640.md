@@ -4,7 +4,7 @@
 
 - 版本：versionCode **60400** / versionName **6.4.0**
 - 安装包：`neuq-timetable-v6.4.0.apk`
-- SHA-256：`bbf8f960da201b1e3c322f2b31fefacfd233db040575d9f6d25de5f784f783f9`
+- SHA-256：`486861a9498b6f223dd675dbf6ca5cb25a0af82808b9d25753cfc4c1698994fa`
 - 系统要求：Android 5.0+（minSdk 21，targetSdk 33）
 
 > 6.3.x 的几个中间版本已合并进本版，发布页不再保留；从 6.2.0 及更早版本直接装 6.4.0 即包含全部改动。
