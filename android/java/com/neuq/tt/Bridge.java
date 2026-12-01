@@ -407,9 +407,25 @@ public class Bridge {
         });
     }
 
+    /** 上课提醒排程：{on,items:[{at,title,text}]}，at 为绝对毫秒。返回排程结果 JSON。 */
     @JavascriptInterface
-    public void scheduleReminders(String json) {
-        try { Reminders.schedule(ctx, new JSONObject(json)); } catch (Exception ignored) {}
+    public String scheduleReminders(String json) {
+        try {
+            return Reminders.schedule(ctx, new JSONObject(json)).toString();
+        } catch (Throwable t) {
+            WidgetTrace.add(ctx, "bridge.reminders", "FAIL " + t);
+            return "{\"ok\":false}";
+        }
+    }
+
+    /** 上一次排程结果：{on,count,nextAt,exact,notif}。 */
+    @JavascriptInterface
+    public String remindersStatus() {
+        try {
+            return Reminders.statusJson(ctx);
+        } catch (Throwable t) {
+            return "{}";
+        }
     }
 
     /** 考试提醒：{items:[{name,date,start,room,lead}]}，lead 为提前分钟数。 */

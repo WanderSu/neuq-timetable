@@ -1377,7 +1377,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
           <label class="sw"><input type="checkbox" id="remindOn"><i></i></label>
         </div>
         <div class="leadchips" id="leadChips"></div>
-        <div class="hint" id="remindHint">开启后需允许通知权限；系统限制后台时提醒会延迟。</div>
+        <div class="hint" id="remindHint">开启后需允许通知权限；提醒只覆盖未来 30 天，打开 App、回前台、开机、改时间时会自动重排。</div>
         <div class="hint" id="remindDiag" style="margin-top:6px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button class="btn ghost sm" id="testNotify" style="flex:1">发一条测试通知</button>
@@ -3138,11 +3138,13 @@ const APP_VER_FALLBACK='6.3.1';
 const CHANGELOG={
   '6.3.1':{from:'6.3.0',groups:[
     {t:'提醒修复',items:[
-      '修复考试提醒通知渠道绑定错误，考试提醒不再被错误发到上课渠道',
-      '新增精确闹钟授权入口：Android 12+ 未授予精确闹钟时，设置页会提示并可跳转授权',
-      '设置页通知诊断接通：显示通知总开关、通知权限、渠道状态、精确闹钟权限',
-      '“打开通知设置”按钮可用；测试通知前会检查诊断，缺权限/渠道关闭时直接提示',
-      'App 回到前台时自动刷新诊断并重排提醒，减少提醒丢失或窗口耗尽'
+      '修复「课前 30 秒内打开 App 就丢这条提醒」：重排不再把即将触发的条目撤掉',
+      '提醒窗口 14 天 → 30 天，单次最多挂 240 条，课多的周尾部提醒不再被静默丢弃',
+      '排程前检测精确闹钟能力，不能精确时明确降级，不再静默失败',
+      '设置页显示排程状态：已挂条数、下一条时间、是否精确',
+      '开机 / 改时间 / 改时区 / 重新授予精确闹钟后自动重排',
+      '修复考试提醒通知渠道绑定错误；Android 13 无通知权限时留痕而非无声丢弃',
+      '新增精确闹钟授权入口；通知诊断接通；“打开通知设置”可用；回前台自动刷新诊断'
     ]},
     {t:'课表与分享',items:[
       '修复课表格子圆角半径设置不生效的问题',
@@ -3886,25 +3888,32 @@ function buildAlarms(){
   if(!CFG.remind||!DB||!DB.base||!DB.base.week1) return [];
   const now=Date.now(), out=[], lead=(+CFG.lead||0)*60000;
   const w1=parseYmd(DB.base.week1), total=DB.base.totalWeeks||18;
-  for(let k=0;k<14;k++){
+  /* 30 天窗口：只在打开 App / 回前台 / 开机时重排，14 天会在两次打开之间断档。 */
+  for(let k=0;k<30;k++){
     const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()+k);
     const w=weekOf(d); if(w<1||w>total) continue;
     const day=(d.getDay()+6)%7+1;
     activities().filter(a=>!a.cancelled&&a.day===day&&a.weeks.includes(w)).forEach(a=>{
       const tm=PERIODS[a.start-1]; if(!tm) return;
       const at=new Date(d.getFullYear(),d.getMonth(),d.getDate(),+tm[0].split(':')[0],+tm[0].split(':')[1]).getTime()-lead;
-      if(at<now+30000) return;
+      /* 只跳过已经过点的时刻。旧版 30 秒缓冲会在「课前 30 秒内打开 App」时把这条提醒整个丢掉，
+         而回前台重排又会先全撤一次——课前的提醒就是这样消失的。 */
+      if(at<=now+1000) return;
       out.push({at:at,title:a.name,text:tm[0]+' '+a.name+(a.place?' · '+a.place:'')+' · '+(+CFG.lead||0)+' 分钟后上课'});
     });
   }
   out.sort((x,y)=>x.at-y.at);
   const seen={}, uniq=[];
   out.forEach(o=>{ const k=o.at+'|'+o.title; if(seen[k])return; seen[k]=1; uniq.push(o); });
-  return uniq.slice(0,60);
+  /* 与后端 Reminders.MAX 保持一致，60 条相当于每周 30 节课的两周量。 */
+  return uniq.slice(0,240);
 }
 function syncReminders(){
   if(!window.Neuq||!Neuq.scheduleReminders) return;
-  try{ Neuq.scheduleReminders(JSON.stringify({on:!!CFG.remind,lead:+CFG.lead||10,items:buildAlarms()})); }catch(e){}
+  try{
+    const r=Neuq.scheduleReminders(JSON.stringify({on:!!CFG.remind,lead:+CFG.lead||10,items:buildAlarms()}));
+    window.__remindStat = r?JSON.parse(r):null;
+  }catch(e){ window.__remindStat=null; }
 }
 /* 考试提醒：每场考试单独设置提前量（0=不提醒） */
 const EXAM_LEADS=[{v:0,l:'不提醒'},{v:30,l:'30 分钟'},{v:60,l:'1 小时'},{v:120,l:'2 小时'}];
@@ -4110,7 +4119,24 @@ function updateNotifDiag(){
     if(st.classChannel===false) parts.push('“上课提醒”渠道被关闭');
     if(st.examChannel===false) parts.push('“考试提醒”渠道被关闭');
     if(st.exactAlarm===false) parts.push('未授予“精确闹钟”权限（提醒可能延迟或不触发）');
-    el.textContent=parts.length?('⚠ '+parts.join('；')):'✓ 通知权限、渠道、精确闹钟看起来正常。若仍收不到，多半是系统省电/自启动限制。';
+    /* 排程状态：决定「到点会不会响」的是这一条，通知权限只决定「响了之后看不看得见」。 */
+    let sch='';
+    try{
+      let rs=window.__remindStat;
+      if(!rs&&typeof Neuq.remindersStatus==='function') rs=JSON.parse(Neuq.remindersStatus()||'{}');
+      if(!CFG.remind){
+        sch=' · 上课提醒总开关未开，不会挂任何闹钟';
+      }else if(rs&&typeof rs.count==='number'){
+        if(rs.count>0&&+rs.nextAt){
+          const d=new Date(+rs.nextAt);
+          sch=' · 已排 '+rs.count+' 条，下一条 '+(d.getMonth()+1)+'/'+d.getDate()+' '
+            +String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+        }else{
+          sch=' · 已排 0 条，未来 30 天内没有可提醒的课';
+        }
+      }
+    }catch(e){}
+    el.textContent=(parts.length?('⚠ '+parts.join('；')):'✓ 通知权限、渠道、精确闹钟看起来正常。若仍收不到，多半是系统省电 / 自启动限制。')+sch;
     if(exactBtn) exactBtn.style.display=(st.exactAlarm===false)?'':'none';
     return st;
   }catch(e){
@@ -4138,7 +4164,8 @@ $('#testNotify').onclick=()=>{
       return;
     }
   }
-  Neuq.testNotification(); toast('已发测试通知，请检查通知栏');
+  Neuq.testNotification();
+  toast(CFG.remind?'已发测试通知，请检查通知栏':'测试通知已发出——但上课提醒总开关未开，这条只验证通知通道，真实提醒不会响');
 };
 $('#openNotifSet').onclick=()=>{
   if(!window.Neuq||!Neuq.openNotifSettings) return toast('当前环境不支持通知设置');

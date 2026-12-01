@@ -6,6 +6,9 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- 精确闹钟：SCHEDULE_EXACT_ALARM 在 Android 12+ 可被用户撤销，需要引导授权；
+         USE_EXACT_ALARM 是「闹钟类应用」专用声明，一旦同时声明，canScheduleExactAlarms()
+         会恒为 true（本补丁不改这两行，避免改变现有用户状态；上架 Play 时建议只保留前者）。 -->
     <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.USE_EXACT_ALARM" />
     <uses-permission android:name="android.permission.VIBRATE" />
@@ -18,6 +21,7 @@
         android:networkSecurityConfig="@xml/network_security_config"
         android:allowBackup="true" android:fullBackupContent="@xml/backup_rules" android:dataExtractionRules="@xml/data_extraction_rules" android:theme="@style/AppTheme">
         <activity android:name=".MainActivity" android:exported="true" android:label="东秦课表"
+            android:launchMode="singleTop"
             android:configChanges="orientation|screenSize|keyboardHidden|smallestScreenSize|screenLayout|uiMode"
             android:windowSoftInputMode="adjustPan">
             <intent-filter>
@@ -32,6 +36,11 @@
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <!-- 系统时间/时区被改后，已挂的 RTC 闹钟绝对时间会偏，必须重排 -->
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <!-- Android 12+ 用户重新授予精确闹钟时会发这条（撤销时不发） -->
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>
         </receiver>
 
