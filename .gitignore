@@ -19,3 +19,9 @@
 # 本地杂项
 .DS_Store
 *.log
+
+# Gradle（阶段 1 引入）：构建目录与本地 SDK 路径不入库
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties

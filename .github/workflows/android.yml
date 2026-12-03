@@ -1,0 +1,64 @@
+name: Android CI
+
+# 打 tag 出包并挂到 Release；也可以在 Actions 页面手动触发一次试跑
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '11'
+
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK components
+        run: sdkmanager "platforms;android-33" "build-tools;33.0.0" > /dev/null
+
+      # 签名库放 Secrets（base64），不进仓库
+      - name: Restore keystore
+        run: |
+          mkdir -p "$RUNNER_TEMP/ks"
+          echo "${{ secrets.KS_B64 }}" | base64 -d > "$RUNNER_TEMP/ks/debug.jks"
+          echo "KS_PATH=$RUNNER_TEMP/ks/debug.jks" >> "$GITHUB_ENV"
+          echo "KS_PASS=${{ secrets.KS_PASS }}" >> "$GITHUB_ENV"
+          echo "KS_ALIAS=${{ secrets.KS_ALIAS }}" >> "$GITHUB_ENV"
+
+      - name: Lint + unit test + assemble
+        working-directory: android
+        run: ./gradlew :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease --no-daemon --console=plain
+
+      - name: Verify signature
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
+          "$SIGNER" verify --print-certs "$APK" | tee "$RUNNER_TEMP/certs.txt"
+          grep -qi "1a3328e4680d1b4f853fbe7fa5a340a1194886ea9b068e934df65b6adccdd358" "$RUNNER_TEMP/certs.txt" \
+            || { echo "签名指纹不符，中止"; exit 1; }
+          sha256sum "$APK" | tee "$RUNNER_TEMP/SHA256SUMS"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: |
+            android/app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/SHA256SUMS
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            android/app/build/outputs/apk/release/app-release.apk
+            ${{ runner.temp }}/SHA256SUMS

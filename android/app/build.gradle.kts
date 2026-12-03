@@ -1,0 +1,58 @@
+plugins { id("com.android.application") }
+
+android {
+    namespace = "com.neuq.tt"
+    compileSdk = 33
+    buildToolsVersion = "33.0.0"
+
+    defaultConfig {
+        applicationId = "com.neuq.tt"
+        minSdk = 21
+        targetSdk = 33
+    }
+
+    /* 签名库不进仓库：路径/口令都从环境变量读，缺省指向仓库根的 buildenv（沿用 build.sh 的习惯） */
+    signingConfigs {
+        create("release") {
+            val ks = System.getenv("KS_PATH") ?: "../buildenv/keystore/debug.jks"
+            storeFile = file(ks)
+            storePassword = System.getenv("KS_PASS") ?: "neuq123"
+            keyAlias = System.getenv("KS_ALIAS") ?: "neuq"
+            keyPassword = System.getenv("KS_PASS") ?: "neuq123"
+        }
+    }
+
+    buildTypes {
+        release {
+            isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("release")
+        }
+        debug {
+            signingConfig = signingConfigs.getByName("release")
+        }
+    }
+
+    /* 源码保持原目录不动：java/ res/ assets/ AndroidManifest.xml 都在 android/ 下 */
+    sourceSets["main"].manifest.srcFile("../AndroidManifest.xml")
+    sourceSets["main"].java.srcDirs("../java")
+    sourceSets["main"].res.srcDirs("../res")
+    sourceSets["main"].assets.srcDirs("../assets")
+
+    lint {
+        baseline = file("lint-baseline.xml")
+        abortOnError = true
+        checkReleaseBuilds = false
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_1_8
+        targetCompatibility = JavaVersion.VERSION_1_8
+    }
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("com.google.truth:truth:1.1.5")
+    /* Android 的 org.json 在单测里是 stub，换真实实现才能跑 JSON 相关用例 */
+    testImplementation("org.json:json:20240303")
+}

@@ -1,0 +1,2459 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<issues format="6" by="lint 7.4.2" type="baseline" client="gradle" dependencies="false" name="AGP (7.4.2)" variant="all" version="7.4.2">
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toUpperCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        String curMethod = method == null ? &quot;GET&quot; : method.toUpperCase();"
+        errorLine2="                                                           ~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="133"
+            column="60"/>
+    </issue>
+
+    <issue
+        id="DefaultLocale"
+        message="Implicitly using the default locale is a common source of bugs: Use `toLowerCase(Locale)` instead. For strings meant to be internal use `Locale.ROOT`, otherwise `Locale.getDefault()`."
+        errorLine1="        return n != null &amp;&amp; n.toLowerCase().endsWith(&quot;.png&quot;) ? &quot;image/png&quot; : &quot;text/calendar&quot;;"
+        errorLine2="                              ~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/ExportProvider.java"
+            line="25"
+            column="31"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 23 (current min is 21): `android.provider.Settings#ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`"
+        errorLine1="                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);"
+        errorLine2="                                          ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="370"
+            column="43"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 23 (current min is 21): `android.provider.Settings#ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`"
+        errorLine1="                        Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);"
+        errorLine2="                                              ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="377"
+            column="47"/>
+    </issue>
+
+    <issue
+        id="InlinedApi"
+        message="Field requires API level 23 (current min is 21): `android.provider.Settings#ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS`"
+        errorLine1="            Intent i = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);"
+        errorLine2="                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/PowerSettings.java"
+            line="67"
+            column="35"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 26 (current min is 21): `new android.app.Notification.Builder`"
+        errorLine1="        Notification.Builder b = new Notification.Builder(c, channel);"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Notif.java"
+            line="203"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="NewApi"
+        message="Call requires API level 23 (current min is 21): `android.app.AlarmManager#setExactAndAllowWhileIdle`"
+        errorLine1="            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);"
+        errorLine2="               ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Reminders.java"
+            line="228"
+            column="16"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `usesCleartextTraffic` is only used in API level 23 and higher (current min is 21)"
+        errorLine1="        android:roundIcon=&quot;@mipmap/ic_launcher&quot; android:usesCleartextTraffic=&quot;true&quot;"
+        errorLine2="                                                ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="23"
+            column="49"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `networkSecurityConfig` is only used in API level 24 and higher (current min is 21)"
+        errorLine1="        android:networkSecurityConfig=&quot;@xml/network_security_config&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="24"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `dataExtractionRules` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="        android:allowBackup=&quot;true&quot; android:fullBackupContent=&quot;@xml/backup_rules&quot; android:dataExtractionRules=&quot;@xml/data_extraction_rules&quot; android:theme=&quot;@style/AppTheme&quot;>"
+        errorLine2="                                                                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="25"
+            column="82"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellWidth=&quot;4&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_days_info.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellHeight=&quot;2&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_days_info.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:previewLayout=&quot;@layout/widget_days&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_days_info.xml"
+            line="11"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellWidth=&quot;2&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_exam_info.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellHeight=&quot;2&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_exam_info.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:previewLayout=&quot;@layout/widget_exam&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_exam_info.xml"
+            line="11"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellWidth=&quot;4&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_today_info.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellHeight=&quot;3&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_today_info.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:previewLayout=&quot;@layout/widget_today_list&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_today_info.xml"
+            line="11"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellWidth` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellWidth=&quot;4&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_week_info.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `targetCellHeight` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:targetCellHeight=&quot;4&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_week_info.xml"
+            line="8"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="UnusedAttribute"
+        message="Attribute `previewLayout` is only used in API level 31 and higher (current min is 21)"
+        errorLine1="    android:previewLayout=&quot;@layout/widget_week_large&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/xml/widget_week_info.xml"
+            line="11"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="BatteryLife"
+        message="Use of `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` violates the Play Store Content Policy regarding acceptable use cases, as described in https://developer.android.com/training/monitoring-device-state/doze-standby.html"
+        errorLine1="                    Intent i = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);"
+        errorLine2="                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="370"
+            column="52"/>
+    </issue>
+
+    <issue
+        id="RedundantLabel"
+        message="Redundant label can be removed"
+        errorLine1="        &lt;activity android:name=&quot;.MainActivity&quot; android:exported=&quot;true&quot; android:label=&quot;东秦课表&quot;"
+        errorLine2="                                                                       ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="26"
+            column="72"/>
+    </issue>
+
+    <issue
+        id="GradleOverrides"
+        message="This `minSdkVersion` value (`21`) is not used; it is always overridden by the value specified in the Gradle build script (`21`)"
+        errorLine1="    &lt;uses-sdk android:minSdkVersion=&quot;21&quot; android:targetSdkVersion=&quot;33&quot; />"
+        errorLine2="              ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="4"
+            column="15"/>
+    </issue>
+
+    <issue
+        id="GradleOverrides"
+        message="This `targetSdkVersion` value (`33`) is not used; it is always overridden by the value specified in the Gradle build script (`33`)"
+        errorLine1="    &lt;uses-sdk android:minSdkVersion=&quot;21&quot; android:targetSdkVersion=&quot;33&quot; />"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/AndroidManifest.xml"
+            line="4"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="            if (Build.VERSION.SDK_INT >= 21) cm.flush();"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="253"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="            if (Build.VERSION.SDK_INT >= 21) cm.flush();"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="283"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="            if (Build.VERSION.SDK_INT >= 21) WebStorage.getInstance().deleteAllData();"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/Bridge.java"
+            line="284"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 21) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/MainActivity.java"
+            line="41"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 21) st.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/MainActivity.java"
+            line="86"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/MainActivity.java"
+            line="93"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 21) {"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/MainActivity.java"
+            line="163"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="ObsoleteSdkInt"
+        message="Unnecessary; SDK_INT is always >= 21"
+        errorLine1="        if (Build.VERSION.SDK_INT >= 21) f |= View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/java/com/neuq/tt/MainActivity.java"
+            line="168"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="DisableBaselineAlignment"
+        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
+        errorLine1="    &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot;"
+        errorLine2="     ~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="94"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="DisableBaselineAlignment"
+        message="Set `android:baselineAligned=&quot;false&quot;` on this element for better performance"
+        errorLine1="    &lt;LinearLayout android:layout_width=&quot;match_parent&quot; android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot;"
+        errorLine2="     ~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="94"
+            column="6"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="        android:layout_weight=&quot;1&quot; android:orientation=&quot;vertical&quot; android:layout_marginStart=&quot;1.5dp&quot;>"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="124"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="            android:layout_weight=&quot;1&quot; android:orientation=&quot;horizontal&quot; android:layout_marginTop=&quot;1.5dp&quot;>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="126"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="                android:layout_height=&quot;match_parent&quot; android:layout_weight=&quot;1&quot; android:layout_marginStart=&quot;1.5dp&quot;"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="128"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="        android:layout_weight=&quot;1&quot; android:orientation=&quot;vertical&quot; android:layout_marginStart=&quot;1.5dp&quot;>"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="124"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="            android:layout_weight=&quot;1&quot; android:orientation=&quot;horizontal&quot; android:layout_marginTop=&quot;1.5dp&quot;>"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="126"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="NestedWeights"
+        message="Nested weights are bad for performance"
+        errorLine1="                android:layout_height=&quot;match_parent&quot; android:layout_weight=&quot;1&quot; android:layout_marginStart=&quot;1.5dp&quot;"
+        errorLine2="                                                     ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="128"
+            column="54"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_bg` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_bg&quot;>#F2FFFFFF&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="7"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_today_bg` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_today_bg&quot;>#2F63D6&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="12"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_today_text` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_today_text&quot;>#FFFFFF&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="13"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_empty` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_empty&quot;>#0FFFFFFF&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="22"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_cell_soft` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_cell_soft&quot;>#0B0E2340&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="29"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_cell_today` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_cell_today&quot;>#1F3D7EFF&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="31"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="UnusedResources"
+        message="The resource `R.color.widget_today_line` appears to be unused"
+        errorLine1="    &lt;color name=&quot;widget_today_line&quot;>#33223A66&lt;/color>"
+        errorLine2="           ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/values/colors.xml"
+            line="32"
+            column="12"/>
+    </issue>
+
+    <issue
+        id="TooManyViews"
+        message="`widget_week.xml` has more than 80 views, bad for performance"
+        errorLine1="            &lt;TextView android:id=&quot;@+id/widget_week_c62&quot; android:layout_width=&quot;0dp&quot;"
+        errorLine2="             ~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="322"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="TooManyViews"
+        message="`widget_week_large.xml` has more than 80 views, bad for performance"
+        errorLine1="            &lt;TextView android:id=&quot;@+id/widget_week_lc62&quot; android:layout_width=&quot;0dp&quot;"
+        errorLine2="             ~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="322"
+            column="14"/>
+    </issue>
+
+    <issue
+        id="IconLauncherShape"
+        message="Launcher icon used as round icon did not have a circular shape">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/mipmap-hdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="IconLauncherShape"
+        message="Launcher icon used as round icon did not have a circular shape">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/mipmap-mdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="IconLauncherShape"
+        message="Launcher icon used as round icon did not have a circular shape">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/mipmap-xhdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="IconLauncherShape"
+        message="Launcher icon used as round icon did not have a circular shape">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/mipmap-xxhdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="IconLauncherShape"
+        message="Launcher icon used as round icon did not have a circular shape">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/mipmap-xxxhdpi/ic_launcher.png"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`"
+        errorLine1="            android:layout_weight=&quot;1&quot; android:textSize=&quot;9sp&quot;"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_compact.xml"
+            line="15"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`"
+        errorLine1="            android:layout_marginStart=&quot;4dp&quot; android:textSize=&quot;10sp&quot; android:textStyle=&quot;bold&quot;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_compact.xml"
+            line="20"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="            android:textSize=&quot;10.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_compact.xml"
+            line="34"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`"
+        errorLine1="    android:textSize=&quot;10sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_hint_compact.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="            android:layout_marginTop=&quot;1dp&quot; android:textSize=&quot;10.5sp&quot;"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_row.xml"
+            line="22"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`"
+        errorLine1="            android:textSize=&quot;9sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_row_compact.xml"
+            line="22"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="    android:textSize=&quot;10.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_section.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9.5sp`"
+        errorLine1="    android:textSize=&quot;9.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="    ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_days_section_compact.xml"
+            line="7"
+            column="5"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`"
+        errorLine1="                android:textSize=&quot;10sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_exam.xml"
+            line="36"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="        android:gravity=&quot;center&quot; android:textSize=&quot;10.5sp&quot;"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_exam.xml"
+            line="43"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9.5sp`"
+        errorLine1="        android:gravity=&quot;center&quot; android:textSize=&quot;9.5sp&quot;"
+        errorLine2="                                 ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_exam.xml"
+            line="48"
+            column="34"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`"
+        errorLine1="            android:layout_marginStart=&quot;4dp&quot; android:textSize=&quot;9sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_fallback.xml"
+            line="12"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.5sp`"
+        errorLine1="        android:textSize=&quot;8.5sp&quot; android:textStyle=&quot;bold&quot; android:textColor=&quot;@color/widget_status_none_text&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_fallback.xml"
+            line="18"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`"
+        errorLine1="        android:layout_marginTop=&quot;3dp&quot; android:textSize=&quot;9sp&quot; android:textColor=&quot;@color/widget_course_text&quot;"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_fallback.xml"
+            line="24"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.5sp`"
+        errorLine1="        android:layout_marginTop=&quot;6dp&quot; android:textSize=&quot;8.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_fallback.xml"
+            line="27"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`"
+        errorLine1="            android:layout_weight=&quot;1&quot; android:textSize=&quot;10sp&quot;"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_list_compact.xml"
+            line="15"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10sp`"
+        errorLine1="            android:layout_marginStart=&quot;4dp&quot; android:textSize=&quot;10sp&quot; android:textStyle=&quot;bold&quot;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_list_compact.xml"
+            line="20"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="            android:textSize=&quot;10.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_list_compact.xml"
+            line="34"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9sp`"
+        errorLine1="        android:layout_marginTop=&quot;4dp&quot; android:textSize=&quot;9sp&quot; android:textColor=&quot;@color/widget_muted&quot; />"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_probe.xml"
+            line="9"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `9.5sp`"
+        errorLine1="            android:layout_marginTop=&quot;1dp&quot; android:textSize=&quot;9.5sp&quot;"
+        errorLine2="                                           ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_row_compact.xml"
+            line="22"
+            column="44"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `10.5sp`"
+        errorLine1="            android:layout_weight=&quot;1&quot; android:textSize=&quot;10.5sp&quot; android:textStyle=&quot;bold&quot;"
+        errorLine2="                                      ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_small.xml"
+            line="9"
+            column="39"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8sp`"
+        errorLine1="            android:textSize=&quot;8sp&quot; android:textColor=&quot;@color/widget_muted&quot; android:singleLine=&quot;true&quot; />"
+        errorLine2="            ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_small.xml"
+            line="12"
+            column="13"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8sp`"
+        errorLine1="        android:textSize=&quot;8sp&quot; android:textStyle=&quot;bold&quot; android:textColor=&quot;@color/widget_status_none_text&quot;"
+        errorLine2="        ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_small.xml"
+            line="17"
+            column="9"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8sp`"
+        errorLine1="                android:layout_marginTop=&quot;1dp&quot; android:textSize=&quot;8sp&quot; android:textColor=&quot;@color/widget_course_text&quot;"
+        errorLine2="                                               ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_small.xml"
+            line="32"
+            column="48"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.5sp`"
+        errorLine1="        android:layout_marginTop=&quot;4dp&quot; android:textSize=&quot;7.5sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                       ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_today_small.xml"
+            line="37"
+            column="40"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.9sp`"
+        errorLine1="            android:layout_marginStart=&quot;6dp&quot; android:textSize=&quot;7.9sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="12"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.9sp`"
+        errorLine1="        android:layout_marginTop=&quot;1.5dp&quot; android:textSize=&quot;7.9sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="16"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:paddingTop=&quot;3dp&quot; android:text=&quot;节 / 时&quot; android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="21"
+            column="84"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="27"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="30"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="37"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="40"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="47"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="50"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="57"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="60"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="67"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="70"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="77"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="80"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;7.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="87"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="90"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="100"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="104"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="108"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="112"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="116"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `6.7sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="120"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="130"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="135"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="140"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="145"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="150"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="155"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="160"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="168"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="173"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="178"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="183"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="188"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="193"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="198"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="206"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="211"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="216"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="221"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="226"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="231"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="236"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="244"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="249"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="254"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="259"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="264"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="269"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="274"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="282"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="287"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="292"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="297"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="302"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="307"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="312"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="320"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="325"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="330"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="335"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="340"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="345"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.3sp`"
+        errorLine1="                android:textSize=&quot;7.3sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="350"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.8sp`"
+        errorLine1="            android:layout_marginStart=&quot;6dp&quot; android:textSize=&quot;8.8sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                             ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="12"
+            column="46"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8sp`"
+        errorLine1="        android:layout_marginTop=&quot;1.5dp&quot; android:textSize=&quot;8sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                         ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="16"
+            column="42"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7sp`"
+        errorLine1="            android:paddingTop=&quot;3dp&quot; android:text=&quot;节 / 时&quot; android:gravity=&quot;center&quot; android:textSize=&quot;7sp&quot;"
+        errorLine2="                                                                                   ~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="21"
+            column="84"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="27"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="30"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="37"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="40"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="47"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="50"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="57"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="60"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="67"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="70"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="77"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="80"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:paddingBottom=&quot;2dp&quot; android:textSize=&quot;8.2sp&quot; android:textStyle=&quot;normal&quot;"
+        errorLine2="                                            ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="87"
+            column="45"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="                android:gravity=&quot;center&quot; android:paddingTop=&quot;1dp&quot; android:textSize=&quot;7.2sp&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="90"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="100"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="104"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="108"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="112"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="116"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `7.2sp`"
+        errorLine1="            android:gravity=&quot;center&quot; android:textSize=&quot;7.2sp&quot; android:textColor=&quot;@color/widget_muted&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="120"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="130"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="135"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="140"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="145"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="150"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="155"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="160"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="168"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="173"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="178"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="183"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="188"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="193"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="198"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="206"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="211"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="216"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="221"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="226"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="231"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="236"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="244"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="249"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="254"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="259"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="264"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="269"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="274"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="282"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="287"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="292"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="297"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="302"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="307"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="312"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="320"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="325"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="330"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="335"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="340"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="345"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="SmallSp"
+        message="Avoid using sizes smaller than `11sp`: `8.2sp`"
+        errorLine1="                android:textSize=&quot;8.2sp&quot; android:textColor=&quot;@color/widget_course_text&quot; android:maxLines=&quot;3&quot;"
+        errorLine2="                ~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="350"
+            column="17"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;节 / 时&quot;, should use `@string` resource"
+        errorLine1="            android:paddingTop=&quot;3dp&quot; android:text=&quot;节 / 时&quot; android:gravity=&quot;center&quot; android:textSize=&quot;6.7sp&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="21"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;1–2\n08:00&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;1–2\n08:00&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="99"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;3–4\n09:50&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;3–4\n09:50&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="103"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;5–6\n11:30&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;5–6\n11:30&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="107"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;7–8\n13:10&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;7–8\n13:10&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="111"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;9–10\n14:50&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;9–10\n14:50&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="115"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;11–12\n16:40&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;11–12\n16:40&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week.xml"
+            line="119"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;节 / 时&quot;, should use `@string` resource"
+        errorLine1="            android:paddingTop=&quot;3dp&quot; android:text=&quot;节 / 时&quot; android:gravity=&quot;center&quot; android:textSize=&quot;7sp&quot;"
+        errorLine2="                                     ~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="21"
+            column="38"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;1–2\n08:00&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;1–2\n08:00&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="99"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;3–4\n09:50&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;3–4\n09:50&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="103"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;5–6\n11:30&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;5–6\n11:30&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="107"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;7–8\n13:10&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;7–8\n13:10&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="111"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;9–10\n14:50&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;9–10\n14:50&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="115"
+            column="67"/>
+    </issue>
+
+    <issue
+        id="HardcodedText"
+        message="Hardcoded string &quot;11–12\n16:40&quot;, should use `@string` resource"
+        errorLine1="            android:layout_height=&quot;0dp&quot; android:layout_weight=&quot;1&quot; android:text=&quot;11–12\n16:40&quot;"
+        errorLine2="                                                                  ~~~~~~~~~~~~~~~~~~~~~~~~~~~">
+        <location
+            file="$HOME/Doubao/chats/38457527178171394/neuq-src/android/res/layout/widget_week_large.xml"
+            line="119"
+            column="67"/>
+    </issue>
+
+</issues>
