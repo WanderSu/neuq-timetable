@@ -3201,8 +3201,18 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.4.2-beta2';
+const APP_VER_FALLBACK='6.4.2-beta3';
 const CHANGELOG={
+  '6.4.2-beta3':{from:'6.4.2-beta2',groups:[
+    {t:'只改骨架，不改功能',items:[
+      '检查更新的通道分流抽成纯函数 pickRelease（连堂 9 条 + 版本 9 条 + 桥契约 4 条，全在 node --test 里跑）',
+      'JS 桥的名字集中成一份清单：Java 侧反射比对、JS 侧字符串比对、页面启动时再自检一次，改名会在测试里红而不是等用户点到',
+      '镜像前缀与仓库地址改成构建期配置（BuildConfig.UPDATE_REPO / UPDATE_MIRRORS），换镜像不用改 Java：-PupdateMirrors=… 即可',
+      '新增 tools/check-structure.sh：6 条依赖方向断言（assets 不认实现类名、WidgetData 不碰 UI、桥注解只在 Bridge…），几百毫秒',
+      '新增 docs/依赖方向.md，写明允许的调用方向与禁止的反向',
+      '这一版不拆物理模块、不引入 Kotlin，理由各写了一段'
+    ]}
+  ]},
   '6.4.2-beta2':{from:'6.4.2-beta1',groups:[
     {t:'升到 Android 15（targetSdk 35）',items:[
       '编译与目标版本 33 → 35，构建链换成 AGP 8.6.1 + Gradle 8.7（本地出包需要 JDK 17）',
@@ -3332,6 +3342,15 @@ function bindUpdSeg(){
   set(updChannel(),false);
 }
 /* 手动检查更新：按「正式版 / 测试版」两个通道各查一条，只看比当前版本更新的那一版 */
+function updateRepo(){
+  try{
+    if(window.Neuq&&Neuq.config){
+      const c=JSON.parse(Neuq.config()||'{}');
+      if(c&&c.repo) return String(c.repo).trim();
+    }
+  }catch(e){}
+  return 'WanderSu/neuq-timetable';
+}
 function checkUpdate(){
   const btn=$('#meUpdBtn'), out=$('#meUpd');
   const say=t=>{ if(out) out.textContent=t; };
@@ -3342,26 +3361,20 @@ function checkUpdate(){
   say('正在读取 GitHub…（'+chLabel(ch)+'通道）');
   /* 一次拿最近 30 条发布，再在本地按 prerelease / -beta 分流：
      正式通道只认非预发布，测试通道认预发布或版本号带 beta。 */
-  get('https://api.github.com/repos/WanderSu/neuq-timetable/releases?per_page=30')
+  /* 仓库地址来自构建期配置（BuildConfig.UPDATE_REPO），JS 不再硬编码 */
+  get('https://api.github.com/repos/'+updateRepo()+'/releases?per_page=30')
     .then(r=>{
       let list=[];
       try{ list=JSON.parse((r&&r.body)||'[]'); }catch(e){ list=[]; }
       if(!Array.isArray(list)) return done('没有取到发布信息（可能被限流，稍后再试）');
-      const cands=list.filter(x=>x&&!x.draft&&x.tag_name).map(x=>{
-        const tag=String(x.tag_name).replace(/^v/i,'');
-        return {
-          tag:tag,
-          beta:!!x.prerelease||isBetaVer(tag),
-          apk:(x.assets||[]).find(a=>/\.apk$/i.test(a.name||''))
-        };
-      }).filter(x=> ch==='beta' ? x.beta : !x.beta)
-        .sort((a,b)=>cmpVer(b.tag,a.tag));
-      if(!cands.length){
+      /* 通道分流与排序已抽到 core.js 的 pickRelease（node --test 覆盖），这里只做展示 */
+      const pick=pickRelease(list,ch,now);
+      if(!pick.cand){
         return done(ch==='beta'
           ? '这个仓库还没有测试版（发布时勾选 Pre-release 或版本号带 -beta 即算测试版）'
           : '没有取到正式版发布信息（可能被限流，稍后再试）');
       }
-      const c=cands[0], dir=cmpVer(c.tag,now);
+      const c=pick.cand, dir=pick.dir;
       if(dir<=0){
         if(dir===0) return done('已是最新：'+now+'（'+chLabel(ch)+'）');
         if(ch==='stable'&&isBetaVer(now))
@@ -4957,6 +4970,19 @@ if(DB&&DB.base&&DB.std&&!DB.authOut){
   $('#sid').value=''; $('#pwd').value='';
   localStorage.removeItem('neuq_pwd');
 }
+
+/* 桥接自检：Java 侧改了 @JavascriptInterface 方法名而 JS 没跟，这里会在启动时就点名，
+   而不是等用户点到某个按钮才发现 undefined。 */
+(function(){
+  try{
+    if(!window.NEUQCore||!NEUQCore.missingBridge) return;
+    const miss=NEUQCore.missingBridge(window.Neuq);
+    if(miss.length){
+      window.__bridgeMissing=miss;
+      console.warn('[NEUQ] 桥接方法缺失：'+miss.join(', '));
+    }
+  }catch(e){}
+})();
 </script>
 </body>
 </html>

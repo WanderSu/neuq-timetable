@@ -105,5 +105,71 @@
     return /[\s._-]*(alpha|beta|rc|test|pre)/i.test(String(v == null ? '' : v));
   }
 
-  return { mergeBlocks: mergeBlocks, parseVer: parseVer, cmpVer: cmpVer, isBetaVer: isBetaVer };
+  /* ---------- 更新通道分流 ---------- */
+
+  /**
+   * 从 GitHub releases 列表里挑出目标通道最新的一条，并判断相对当前版本的方向。
+   *
+   * <p>这段逻辑原来长在 checkUpdate 里，混着按钮状态与提示文案，没法单独验证；
+   * 抽出来之后「正式版看到 beta 算不算更新」「beta2 能不能被发现」都能用几条用例锁住。
+   *
+   * @param {Array} list  /releases 返回的数组
+   * @param {string} channel  'stable' | 'beta'
+   * @param {string} now  当前版本号
+   * @returns {{cand: object|null, dir: number, reason: string}}
+   *   reason 取值：'no-release'（该通道没有发布）/ 'ok'（有发布，是否需更新看 dir）
+   */
+  function pickRelease(list, channel, now) {
+    var cands = (list || [])
+      .filter(function (x) { return x && !x.draft && x.tag_name; })
+      .map(function (x) {
+        var tag = String(x.tag_name).replace(/^v/i, '');
+        var assets = x.assets || [];
+        var apk = null;
+        for (var i = 0; i < assets.length; i++) {
+          if (/\.apk$/i.test(assets[i].name || '')) { apk = assets[i]; break; }
+        }
+        return { tag: tag, beta: !!x.prerelease || isBetaVer(tag), apk: apk };
+      })
+      .filter(function (x) { return channel === 'beta' ? x.beta : !x.beta; })
+      .sort(function (a, b) { return cmpVer(b.tag, a.tag); });
+
+    if (!cands.length) return { cand: null, dir: 0, reason: 'no-release' };
+    var cand = cands[0];
+    return { cand: cand, dir: cmpVer(cand.tag, now), reason: 'ok' };
+  }
+
+  /* ---------- 桥接契约 ---------- */
+
+  /**
+   * Java 侧 @JavascriptInterface 暴露的方法名清单。
+   *
+   * <p>两边改名不同步是这个项目最容易踩的坑：Java 方法改名后 JS 调用变成 undefined，
+   * 报错只在运行时出现，且往往只在某个不常点的按钮上。Java 侧有单测对着 Bridge 反射校验，
+   * 页面启动时用 missingBridge 再验一次，缺谁就在控制台点名。
+   *
+   * <p>新增桥方法时：先在 Bridge.java 加，再回来补这里，否则 BridgeContractTest 会失败。
+   */
+  var BRIDGE_METHODS = ['loginForm', 'request', 'savePassword', 'getSavedPassword', 'hasSavedPassword', 'clearSavedPassword', 'logout', 'clearCache', 'clearAllLocalData', 'versionName', 'isSystemDark', 'isReduceMotion', 'setThemeMode', 'setTheme', 'requestNotifPermission', 'isIgnoringBatteryOptimizations', 'requestIgnoreBatteryOptimizations', 'openAutoStartSettings', 'openBatteryOptimizationSettings', 'scheduleReminders', 'remindersStatus', 'scheduleExamReminders', 'testExamNotification', 'notifStatus', 'openNotifSettings', 'config', 'installUpdate', 'openChannelSettings', 'openExactAlarmSettings', 'testNotification', 'updateWidget', 'widgetLog', 'clearWidgetLog', 'probeWidget', 'restoreWidget', 'shareScreenshot', 'exportFile'];
+
+  /** 返回 bridge 对象上缺失的方法名（空数组表示齐全）。 */
+  function missingBridge(api) {
+    var miss = [];
+    for (var i = 0; i < BRIDGE_METHODS.length; i++) {
+      var k = BRIDGE_METHODS[i];
+      if (!api || typeof api[k] !== 'function') miss.push(k);
+    }
+    return miss;
+  }
+
+
+  return {
+    mergeBlocks: mergeBlocks,
+    parseVer: parseVer,
+    cmpVer: cmpVer,
+    isBetaVer: isBetaVer,
+    pickRelease: pickRelease,
+    BRIDGE_METHODS: BRIDGE_METHODS,
+    missingBridge: missingBridge
+  };
 });

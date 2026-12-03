@@ -9,6 +9,20 @@ android {
         applicationId = "com.neuq.tt"
         minSdk = 21
         targetSdk = 35
+
+        /* 更新通道的配置从构建脚本注入，Java 与 JS 都不再各写一份：
+           换镜像、换仓库只改这里（或 -PupdateMirrors=... / -PupdateRepo=...）。 */
+        val mirrors = (project.findProperty("updateMirrors") as String?)
+            ?: "https://gh-proxy.com/,https://gh-proxy.org/,https://ghfast.top/"
+        val repo = (project.findProperty("updateRepo") as String?)
+            ?: "WanderSu/neuq-timetable"
+        buildConfigField("String", "UPDATE_MIRRORS", "\"$mirrors\"")
+        buildConfigField("String", "UPDATE_REPO", "\"$repo\"")
+    }
+
+    buildFeatures {
+        /* AGP 8 默认关掉 BuildConfig，这里显式打开供上面的字段使用 */
+        buildConfig = true
     }
 
     /* 签名库不进仓库：路径/口令都从环境变量读，缺省指向仓库根的 buildenv（沿用 build.sh 的习惯） */

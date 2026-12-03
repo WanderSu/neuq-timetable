@@ -41,6 +41,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 public class Bridge {
@@ -521,14 +522,56 @@ public class Bridge {
     /**
      * 国内直连 GitHub 经常被拖到几十 KB/s 甚至断连，这里按顺序试几个公开加速前缀：
      * 前缀 + 原始 release 地址即可，不需要改写链接本身。任一源拿到完整文件就停止。
+     *
+     * <p>列表来自 BuildConfig（构建时由 gradle 注入），换镜像或加新前缀不用改 Java：
+     * 改 app/build.gradle.kts 的 UPDATE_MIRRORS，或者构建时 -PupdateMirrors=...。
+     * 末位永远补一个空串做直连兜底，避免把「直连」也写进配置后忘掉。
      */
-    private static final String[] UP_SRC = {
-        "https://gh-proxy.com/",
-        "https://gh-proxy.org/",
-        "https://ghfast.top/",
-        ""                                   // 镜像全挂时回落到直连
-    };
-    private static final String[] UP_SRC_NAME = {"gh-proxy", "gh-proxy.org", "ghfast", "直连"};
+    private static final String[] UP_SRC = buildMirrors();
+    private static final String[] UP_SRC_NAME = buildMirrorNames();
+
+    private static String[] buildMirrors() {
+        String cfg = BuildConfig.UPDATE_MIRRORS == null ? "" : BuildConfig.UPDATE_MIRRORS.trim();
+        String[] parts = cfg.split(",");
+        int n = 0;
+        for (String s : parts) if (s.trim().length() > 0) n++;
+        String[] out = new String[n + 1];
+        int i = 0;
+        for (String s : parts) if (s.trim().length() > 0) out[i++] = s.trim();
+        out[n] = "";   /* 直连兜底，永远最后一位 */
+        return out;
+    }
+
+    /** 给界面看的短名字：取主机名，省掉 https:// 与末尾斜杠。 */
+    private static String[] buildMirrorNames() {
+        String[] mirrors = UP_SRC;
+        String[] names = new String[mirrors.length];
+        for (int i = 0; i < mirrors.length; i++) {
+            String m = mirrors[i];
+            if (m.length() == 0) { names[i] = "直连"; continue; }
+            String host = m.replaceFirst("^https?://", "").replaceAll("/+$", "");
+            names[i] = host;
+        }
+        return names;
+    }
+
+    /** 供页面读取的构建期配置：仓库地址与镜像列表，避免同一个值在 Java 和 JS 里各写一份。 */
+    @JavascriptInterface
+    public String config() {
+        JSONObject o = new JSONObject();
+        try {
+            o.put("repo", BuildConfig.UPDATE_REPO);
+            JSONArray a = new JSONArray();
+            for (int i = 0; i < UP_SRC.length; i++) {
+                JSONObject m = new JSONObject();
+                m.put("prefix", UP_SRC[i]);
+                m.put("name", UP_SRC_NAME[i]);
+                a.put(m);
+            }
+            o.put("mirrors", a);
+        } catch (Exception ignored) {}
+        return o.toString();
+    }
 
     /** 下载新版本 APK 并交给系统安装器；进度/失败通过 window.__updProgress / __updFail 回传。 */
     @JavascriptInterface

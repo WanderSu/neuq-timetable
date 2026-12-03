@@ -2,14 +2,14 @@ name: Android CI
 
 # 打 tag 出包并挂到 Release。
 # 也可以手动触发：Actions → Android CI → Run workflow，在 release_tag 里填版本号
-# （例如 v6.4.2-beta2），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
+# （例如 v6.4.2-beta3），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       release_tag:
-        description: '要挂到哪个 Release（如 v6.4.2-beta2，留空只出 artifact）'
+        description: '要挂到哪个 Release（如 v6.4.2-beta3，留空只出 artifact）'
         required: false
         default: ''
 
@@ -32,11 +32,14 @@ jobs:
         with:
           node-version: '20'
 
-      # 纯函数单测放最前面：几秒就能失败，不用等 SDK 装完
-      # 传目录而不是 "tools/test/*.test.js"：引号里的 glob 不会被 shell 展开，
-      # Node 20 的 --test 又不认通配符，会直接报 Could not find。目录形式各版本都吃。
+      # 纯函数单测放最前面：几秒就能失败，不用等 SDK 装完。
+      # 用不带引号的 glob，让 shell 展开成真实文件列表——Node 20/22 的 --test 都不认通配符，
+      # 而目录形式在 Node 22 下会被当成模块路径（Cannot find module）。Windows 本地用 `npm test`。
       - name: JS core tests
-        run: node --test tools/test/
+        run: node --test tools/test/*.test.js
+
+      - name: 结构检查
+        run: ./tools/check-structure.sh
 
       - uses: android-actions/setup-android@v3
         with:
