@@ -2,14 +2,14 @@ name: Android CI
 
 # 打 tag 出包并挂到 Release。
 # 也可以手动触发：Actions → Android CI → Run workflow，在 release_tag 里填版本号
-# （例如 v6.4.2-beta1），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
+# （例如 v6.4.2-beta2），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
     inputs:
       release_tag:
-        description: '要挂到哪个 Release（如 v6.4.2-beta1，留空只出 artifact）'
+        description: '要挂到哪个 Release（如 v6.4.2-beta2，留空只出 artifact）'
         required: false
         default: ''
 
@@ -25,8 +25,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          # AGP 7.4.2 支持 JDK 17；setup-android 的 sdkmanager 要求 ≥17，
-          # 用 11 会在装 SDK 组件那一步直接失败。
+          # AGP 8.6 要求 JDK 17；setup-android 的 sdkmanager 也要求 ≥17。
           java-version: '17'
 
       - uses: actions/setup-node@v4
@@ -45,7 +44,7 @@ jobs:
           # Failed to find package 'tools'；这里只装 platform-tools，其余自己装。
           packages: 'platform-tools'
       - name: Install SDK components
-        run: sdkmanager "platforms;android-33" "build-tools;33.0.0" > /dev/null
+        run: sdkmanager "platforms;android-35" "build-tools;34.0.0" > /dev/null
 
       # 签名库放 Secrets（base64），不进仓库
       - name: Restore keystore

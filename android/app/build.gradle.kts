@@ -2,13 +2,13 @@ plugins { id("com.android.application") }
 
 android {
     namespace = "com.neuq.tt"
-    compileSdk = 33
-    buildToolsVersion = "33.0.0"
+    compileSdk = 35
+    buildToolsVersion = "34.0.0"
 
     defaultConfig {
         applicationId = "com.neuq.tt"
         minSdk = 21
-        targetSdk = 33
+        targetSdk = 35
     }
 
     /* 签名库不进仓库：路径/口令都从环境变量读，缺省指向仓库根的 buildenv（沿用 build.sh 的习惯） */

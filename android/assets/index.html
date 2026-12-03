@@ -3201,8 +3201,19 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.4.2-beta1';
+const APP_VER_FALLBACK='6.4.2-beta2';
 const CHANGELOG={
+  '6.4.2-beta2':{from:'6.4.2-beta1',groups:[
+    {t:'升到 Android 15（targetSdk 35）',items:[
+      '编译与目标版本 33 → 35，构建链换成 AGP 8.6.1 + Gradle 8.7（本地出包需要 JDK 17）',
+      '系统栏避让重写：键盘、手势条、刘海/挖孔统一按 insets 类型取，设置页输入框不会再被输入法盖住',
+      '低版本（Android 5–11）行为不变，仍走旧的 insets 分支',
+      '精确闹钟权限不动：Android 13+ 声明 USE_EXACT_ALARM 后安装即授予，12–12.1 仍用 SCHEDULE_EXACT_ALARM'
+    ]},
+    {t:'已知限制',items:[
+      'targetSdk 36 本版不做，理由写在 release notes；不影响 35 及以下机型'
+    ]}
+  ]},
   '6.4.2-beta1':{from:'6.4.1',groups:[
     {t:'测试版 · 周组件高亮与点击',items:[
       '周课表重画「今天」：普通空格改透明只留一条细底线，今天列用极淡填充连成竖带，不再是一排蓝边小方块',

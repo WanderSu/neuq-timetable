@@ -48,6 +48,11 @@ public class MainActivity extends Activity {
             win.setStatusBarContrastEnforced(false);
             win.setNavigationBarContrastEnforced(false);
         }
+        if (Build.VERSION.SDK_INT >= 30) {
+            /* 显式声明「内容铺满整屏」：targetSdk 35 上系统本来就这么做，低版本则靠系统 UI 标志，
+               写出来是为了两端行为一致，也让后续读代码的人知道 insets 是页面自己负责避让的。 */
+            win.setDecorFitsSystemWindows(false);
+        }
         if (Build.VERSION.SDK_INT >= 28) {
             /* 允许内容延伸到刘海/挖孔区域，页面按 inset 自己留白 */
             WindowManager.LayoutParams lp = win.getAttributes();
@@ -127,20 +132,35 @@ public class MainActivity extends Activity {
         dv.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
             @Override public WindowInsets onApplyWindowInsets(View v, WindowInsets ins) {
                 float d = getResources().getDisplayMetrics().density;
-                int t = ins.getSystemWindowInsetTop();
-                int bo = ins.getSystemWindowInsetBottom();
-                int l = ins.getSystemWindowInsetLeft();
-                int r = ins.getSystemWindowInsetRight();
-                if (Build.VERSION.SDK_INT >= 28) {
-                    try {
-                        DisplayCutout c = ins.getDisplayCutout();
-                        if (c != null) {
-                            t = Math.max(t, c.getSafeInsetTop());
-                            bo = Math.max(bo, c.getSafeInsetBottom());
-                            l = Math.max(l, c.getSafeInsetLeft());
-                            r = Math.max(r, c.getSafeInsetRight());
-                        }
-                    } catch (Throwable ignored) {}
+                int t, bo, l, r;
+                if (Build.VERSION.SDK_INT >= 30) {
+                    /* targetSdk 35 起系统强制 edge-to-edge：页面本来就要顶到状态栏下，
+                       但旧的 getSystemWindowInset* 在部分机型上不再反映键盘与刘海，
+                       会导致输入框被输入法盖住。统一按类型取，systemBars + ime + 刘海都算进去。 */
+                    android.graphics.Insets b = ins.getInsets(
+                        WindowInsets.Type.systemBars()
+                            | WindowInsets.Type.ime()
+                            | WindowInsets.Type.displayCutout());
+                    t = b.top;
+                    bo = b.bottom;
+                    l = b.left;
+                    r = b.right;
+                } else {
+                    t = ins.getSystemWindowInsetTop();
+                    bo = ins.getSystemWindowInsetBottom();
+                    l = ins.getSystemWindowInsetLeft();
+                    r = ins.getSystemWindowInsetRight();
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        try {
+                            DisplayCutout c = ins.getDisplayCutout();
+                            if (c != null) {
+                                t = Math.max(t, c.getSafeInsetTop());
+                                bo = Math.max(bo, c.getSafeInsetBottom());
+                                l = Math.max(l, c.getSafeInsetLeft());
+                                r = Math.max(r, c.getSafeInsetRight());
+                            }
+                        } catch (Throwable ignored) {}
+                    }
                 }
                 inTop = Math.round(Math.max(t, 0) / d);
                 inBottom = Math.round(Math.max(bo, 0) / d);
