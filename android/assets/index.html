@@ -3262,7 +3262,8 @@ const CHANGELOG={
     ]},
     {t:'工程',items:[
       '教务解析、日程换算、图表分别抽成 js/parse.js、js/schedule.js、js/chart.js，纯函数都有 node --test 覆盖',
-      '结构护栏 tools/check-structure.sh 增补两条：页面级卡片必须走同一个不透明度变量、事件绑定不许写错参数（这两条正是本次两个 bug 的成因）'
+      '结构护栏 tools/check-structure.sh 增补两条：页面级卡片必须走同一个不透明度变量、事件绑定不许写错参数（这两条正是本次两个 bug 的成因）',
+      '「测试版」通道改成「最新的都能拿」：预发布与正式版一起比较，预发布整批删掉后测试版用户仍能升级到正式版'
     ]}
   ]},
   '6.5.0-beta4':{from:'6.5.0-beta3',groups:[
@@ -3471,8 +3472,8 @@ function checkUpdate(){
   if(!window.Neuq||!Neuq.request) return done('当前环境不支持联网检查（仅 App 内有效）');
   const ch=updChannel(), now=appVersion();
   say('正在读取 GitHub…（'+chLabel(ch)+'通道）');
-  /* 一次拿最近 30 条发布，再在本地按 prerelease / -beta 分流：
-     正式通道只认非预发布，测试通道认预发布或版本号带 beta。 */
+  /* 一次拿最近 30 条发布：正式通道只认非预发布；测试通道预发布与正式版一起比
+     （旧的行为是测试通道只认预发布，预发布删掉后测试版用户就再也升不上正式版）。 */
   /* 仓库地址来自构建期配置（BuildConfig.UPDATE_REPO），JS 不再硬编码 */
   get('https://api.github.com/repos/'+updateRepo()+'/releases?per_page=30')
     .then(r=>{
@@ -3487,14 +3488,17 @@ function checkUpdate(){
           : '没有取到正式版发布信息（可能被限流，稍后再试）');
       }
       const c=pick.cand, dir=pick.dir;
+      /* 提示文案按「这条发布本身是不是预发布」来说，而不是按用户处在哪个通道：
+         测试通道在预发布清空后拿到的是正式版，写成「发现测试版 6.5.0」会误导。 */
+      const tagKind=isBetaVer(c.tag)?'测试版':'正式版';
       if(dir<=0){
         if(dir===0) return done('已是最新：'+now+'（'+chLabel(ch)+'）');
         if(ch==='stable'&&isBetaVer(now))
           return done('你当前是测试版 '+now+'，正式版最新是 '+c.tag+'，没有需要更新的正式版');
-        return done(chLabel(ch)+'最新是 '+c.tag+'，不比当前 '+now+' 新，无需更新');
+        return done(tagKind+'最新是 '+c.tag+'，不比当前 '+now+' 新，无需更新');
       }
       if(!c.apk||!c.apk.browser_download_url)
-        return done('发现'+chLabel(ch)+' '+c.tag+'（当前 '+now+'），这个发布没有 APK 资产，请到 GitHub Releases 下载');
+        return done('发现'+tagKind+' '+c.tag+'（当前 '+now+'），这个发布没有 APK 资产，请到 GitHub Releases 下载');
       showUpdateCard(c.tag, c.apk.browser_download_url, +c.apk.size||0, now, ch);
       if(btn){ btn.disabled=false; btn.textContent='检查更新'; }
     })
@@ -3506,7 +3510,7 @@ function showUpdateCard(tag,url,size,now,ch){
   out.textContent='';
   const box=document.createElement('div');
   box.style.cssText='margin-top:8px';
-  const kind=(ch==='beta')?'测试版':'正式版';
+  const kind=isBetaVer(tag)?'测试版':'正式版';
   box.innerHTML='<div style="margin-bottom:8px;line-height:1.6">发现'+kind+' <b>'+esc(tag)+'</b>（当前 '+esc(now)+'）'+
     (size?' · '+(size/1048576).toFixed(1)+' MB':'')+'</div>'+
     '<button class="btn" id="updGo" style="width:100%;padding:11px 0">下载并安装</button>'+

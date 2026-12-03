@@ -118,6 +118,14 @@
    * <p>这段逻辑原来长在 checkUpdate 里，混着按钮状态与提示文案，没法单独验证；
    * 抽出来之后「正式版看到 beta 算不算更新」「beta2 能不能被发现」都能用几条用例锁住。
    *
+   * <p>两个通道的语义不对称：
+   * <ul>
+   *   <li><b>正式通道</b>只认非预发布——测试版用户不该被正式通道往回推；</li>
+   *   <li><b>测试通道</b>是「最新的都能拿」，预发布与正式版一起参与比较。
+   *       否则一旦把预发布整批删掉（例如测试版合并进正式版），装过测试版的人会看到
+   *       「这个仓库还没有测试版」，明明有更新的正式版却升不上去。</li>
+   * </ul>
+   *
    * @param {Array} list  /releases 返回的数组
    * @param {string} channel  'stable' | 'beta'
    * @param {string} now  当前版本号
@@ -136,7 +144,8 @@
         }
         return { tag: tag, beta: !!x.prerelease || isBetaVer(tag), apk: apk };
       })
-      .filter(function (x) { return channel === 'beta' ? x.beta : !x.beta; })
+      /* 测试通道：全部参与（正式版更新时也能提示）；正式通道：只认非预发布 */
+      .filter(function (x) { return channel === 'beta' ? true : !x.beta; })
       .sort(function (a, b) { return cmpVer(b.tag, a.tag); });
 
     if (!cands.length) return { cand: null, dir: 0, reason: 'no-release' };
