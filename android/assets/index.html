@@ -3308,21 +3308,10 @@ function appVersion(){
   try{ if(window.Neuq&&Neuq.versionName){ const v=Neuq.versionName(); if(v) return String(v).trim(); } }catch(e){}
   return APP_VER_FALLBACK;
 }
-/* 版本号解析：6.4.1-beta1 → {nums:[6,4,1], pre:true} */
-function parseVer(v){
-  const raw=String(v||'').replace(/^v/i,'').trim();
-  const pre=/[\s._-]*(alpha|beta|rc|test|pre)/i.test(raw);
-  const nums=raw.split(/[-\s]/)[0].split('.').map(x=>parseInt(x,10)||0);
-  return {raw:raw, nums:nums, pre:pre};
-}
-/* 版本比较：a>b 返回 1，相等 0，a<b 返回 -1；同号时正式版大于 beta */
-function cmpVer(a,b){
-  const A=parseVer(a), B=parseVer(b);
-  for(let i=0;i<3;i++){ const d=(A.nums[i]||0)-(B.nums[i]||0); if(d) return d>0?1:-1; }
-  if(A.pre!==B.pre) return A.pre?-1:1;
-  return 0;
-}
-function isBetaVer(v){ return /[\s._-]*(alpha|beta|rc|test|pre)/i.test(String(v||'')); }
+/* 版本号解析与比较：parseVer / cmpVer / isBetaVer 已抽到 assets/js/core.js
+   （纯函数，node --test 覆盖，含「beta2 要比 beta1 新」这条），这里直接沿用同名全局。
+   之前这组函数只记「是不是预发布」，同号的 beta2 与 beta1 判为相等，「检查更新」会一直
+   提示「已是最新」——测试版发新版等于白发。 */
 /* 当前通道：用户选过就用选的，没选过按当前安装包的版本号推断 */
 function updChannel(){
   if(CFG.updCh==='stable'||CFG.updCh==='beta') return CFG.updCh;
