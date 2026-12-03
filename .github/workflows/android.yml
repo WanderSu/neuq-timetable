@@ -41,7 +41,9 @@ jobs:
 
       - name: Lint + unit test + assemble
         working-directory: android
-        run: ./gradlew :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease --no-daemon --console=plain
+        run: |
+          chmod +x ./gradlew
+          ./gradlew :app:lintRelease :app:testReleaseUnitTest :app:assembleRelease --no-daemon --console=plain
 
       - name: Verify signature
         working-directory: android
