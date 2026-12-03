@@ -222,6 +222,8 @@ public class Reminders {
     private static boolean armAlt(Context ctx, AlarmManager am, int code, long at,
                                   String title, String text) {
         if (code < 0) return false;
+        /* 备份闹钟只为绕 Doze 节流，API 23 以下没有这个方法，也就不需要备份。 */
+        if (Build.VERSION.SDK_INT < 23) return false;
         PendingIntent pi = pi(ctx, code, "class", at, title, text);
         if (pi == null) return false;
         try {
