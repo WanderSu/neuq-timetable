@@ -189,10 +189,10 @@ MainActivity
 # 在仓库根目录执行
 export ANDROID_SDK_ROOT="$PWD/buildenv/sdk"        # 本地 SDK，已在 .gitignore 里
 KEYSTORE="$PWD/buildenv/keystore/debug.jks" KS_PASS=你的口令 \
-  VERSION_CODE=60400 VERSION_NAME=6.4.0 bash android/build.sh
+  VERSION_CODE=60401 VERSION_NAME=6.4.1 bash android/build.sh
 ```
 
-> 版本号规则：`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.0` → `60400`）。升级时只改这两个值，不要单独维护一套序号。
+> 版本号规则：`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。升级时只改这两个值，不要单独维护一套序号。
 
 数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)。
 
