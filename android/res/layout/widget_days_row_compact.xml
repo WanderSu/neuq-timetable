@@ -1,26 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 今明两天 · 单行课程（比今日组件的行更紧凑，两列并排） -->
+<!-- 今明两天课表 · 2x2 紧凑行：色条更细、行高约 26dp -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/drow_wrap"
     android:layout_width="match_parent" android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:paddingTop="5dp" android:paddingBottom="5dp">
+    android:orientation="horizontal" android:gravity="center_vertical"
+    android:paddingTop="2.5dp" android:paddingBottom="2.5dp">
 
     <TextView android:id="@+id/drow_accent"
-        android:layout_width="3dp" android:layout_height="28dp"
-        android:layout_marginEnd="8dp" android:background="@drawable/widget_accent" />
+        android:layout_width="2dp" android:layout_height="22dp"
+        android:layout_marginEnd="6dp" android:background="@drawable/widget_accent" />
 
     <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content"
         android:layout_weight="1" android:orientation="vertical">
         <TextView android:id="@+id/drow_name"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:textSize="13sp" android:textStyle="bold"
+            android:textSize="11.5sp" android:textStyle="bold"
             android:textColor="@color/widget_text"
             android:maxLines="1" android:ellipsize="end" />
         <TextView android:id="@+id/drow_meta"
             android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:layout_marginTop="1dp" android:textSize="10.5sp"
-            android:textColor="@color/widget_muted"
+            android:textSize="9sp" android:textColor="@color/widget_muted"
             android:maxLines="1" android:ellipsize="end" />
     </LinearLayout>
 </LinearLayout>

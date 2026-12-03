@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 周课表：普通格背景（跟随深浅主题的淡色） -->
+<!-- 周课表 · 空格子：给网格一层极淡的底，让行列结构看得见而不是一片空白 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_cell_soft" />
-    <corners android:radius="9dp" />
+    <corners android:radius="5dp" />
 </shape>
