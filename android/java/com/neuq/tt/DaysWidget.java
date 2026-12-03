@@ -21,7 +21,7 @@ public class DaysWidget extends AppWidgetProvider {
     static void update(Context c, int id) {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         try {
-            m.updateAppWidget(id, build(c));
+            m.updateAppWidget(id, build(c, id));
             WidgetTrace.add(c, "days.update", "id=" + id);
         } catch (Throwable t) {
             WidgetTrace.add(c, "days.update", "id=" + id + " FAIL " + t);
@@ -66,9 +66,24 @@ public class DaysWidget extends AppWidgetProvider {
         super.onReceive(c, in);
     }
 
-    static RemoteViews build(Context c) {
+    /**
+     * 2×2（窄）时用紧凑布局：边距、字号、行高各收一档，两行课仍能放下并可继续滚动。
+     * 注意阈值只看宽度，4×2 常见尺寸高度只有 110dp，按高度判断会把标准布局误判成紧凑。
+     */
+    static RemoteViews build(Context c, int id) {
+        Bundle o = AppWidgetManager.getInstance(c).getAppWidgetOptions(id);
+        if (o == null) o = new Bundle();
+        int w = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+            o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250));
+        int h = o.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
+            o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 110));
+        if (w <= 0) w = 250;
+        if (h <= 0) h = 110;
+        boolean compact = w < 200 || h < 100;
+
         WidgetData d = WidgetData.load(c);
-        RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days);
+        RemoteViews v = new RemoteViews(c.getPackageName(),
+            compact ? R.layout.widget_days_compact : R.layout.widget_days);
 
         String sem = d.sem(), week = d.weekLabel();
         String left = sem.length() > 0 ? sem : "东秦课表";
@@ -78,13 +93,14 @@ public class DaysWidget extends AppWidgetProvider {
 
         boolean synced = d.valid() && d.todayIndex() >= 0;
         v.setTextViewText(R.id.days_empty, synced ? "" : "课表待同步\n打开 App 刷新");
-        v.setRemoteAdapter(R.id.days_list, new Intent(c, DaysWidgetService.class));
+        v.setRemoteAdapter(R.id.days_list,
+            new Intent(c, DaysWidgetService.class).putExtra("compact", compact));
         v.setEmptyView(R.id.days_list, R.id.days_empty);
 
         PendingIntent open = TodayWidgetService.openApp(c);
         v.setPendingIntentTemplate(R.id.days_list, open);
         v.setOnClickPendingIntent(R.id.days_root, open);
-        WidgetTrace.add(c, "days.build", "synced=" + synced);
+        WidgetTrace.add(c, "days.build", "synced=" + synced + " w=" + w + " h=" + h + " compact=" + compact);
         return v;
     }
 }

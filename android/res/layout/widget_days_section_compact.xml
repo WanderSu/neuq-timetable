@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 今明两天课表 · 分组标题行 -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/dsec_label"
+    android:layout_width="match_parent" android:layout_height="wrap_content"
+    android:paddingTop="7dp" android:paddingBottom="3dp"
+    android:textSize="10.5sp" android:textColor="@color/widget_muted"
+    android:singleLine="true" />

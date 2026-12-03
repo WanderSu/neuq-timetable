@@ -26,4 +26,7 @@
     <color name="widget_status_next_text">#F0CE9B</color>
     <color name="widget_status_none_bg">#242B36</color>
     <color name="widget_status_none_text">#B9C4D4</color>
+    <color name="widget_cell_soft">#14FFFFFF</color>
+    <color name="widget_cell_today">#263D7EFF</color>
+    <color name="widget_today_line">#4D9CC3FF</color>
 </resources>

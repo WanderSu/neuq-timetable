@@ -281,6 +281,22 @@ class WidgetData {
         return it == null ? "" : it.optString("name", "");
     }
 
+    /**
+     * 周视图格子只有三十几 dp 宽，全名会被压成三行、每行断字。这里压到 6 个字以内：
+     * 去掉括号补充（「高等数学（上）」→「高等数学」）与「实验 / 上机 / 理论」这类后缀。
+     */
+    static String shortName(JSONObject it) {
+        String n = name(it);
+        if (n == null) return "";
+        n = n.replaceAll("（[^）]*）", "").replaceAll("\\([^)]*\\)", "");
+        String[] suf = {"课程设计", "实验", "上机", "理论"};
+        for (String x : suf) {
+            if (n.endsWith(x) && n.length() > x.length() + 1) n = n.substring(0, n.length() - x.length());
+        }
+        n = n.trim();
+        return n.length() > 6 ? n.substring(0, 6) : n;
+    }
+
     static String shortPlace(JSONObject it) {
         String p = place(it);
         return p.replace("管理楼", "管").replace("工学馆", "工")

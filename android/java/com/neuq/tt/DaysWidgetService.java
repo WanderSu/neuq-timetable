@@ -24,7 +24,8 @@ public class DaysWidgetService extends RemoteViewsService {
     private static final int TYPE_HINT = 2;
 
     @Override public RemoteViewsFactory onGetViewFactory(Intent intent) {
-        return new Factory(getApplicationContext());
+        return new Factory(getApplicationContext(),
+            intent != null && intent.getBooleanExtra("compact", false));
     }
 
     static class Row {
@@ -41,9 +42,10 @@ public class DaysWidgetService extends RemoteViewsService {
 
     static class Factory implements RemoteViewsFactory {
         private final Context c;
+        private final boolean compact;
         private final List<Row> rows = new ArrayList<Row>();
 
-        Factory(Context c) { this.c = c; }
+        Factory(Context c, boolean compact) { this.c = c; this.compact = compact; }
 
         @Override public void onCreate() {}
 
@@ -81,16 +83,19 @@ public class DaysWidgetService extends RemoteViewsService {
             if (i < 0 || i >= rows.size()) return null;
             Row r = rows.get(i);
             if (r.type == TYPE_SECTION) {
-                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_section);
+                RemoteViews v = new RemoteViews(c.getPackageName(),
+                    compact ? R.layout.widget_days_section_compact : R.layout.widget_days_section);
                 v.setTextViewText(R.id.dsec_label, r.text);
                 return v;
             }
             if (r.type == TYPE_HINT) {
-                RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_hint);
+                RemoteViews v = new RemoteViews(c.getPackageName(),
+                    compact ? R.layout.widget_days_hint_compact : R.layout.widget_days_hint);
                 v.setTextViewText(R.id.dhint_text, r.text);
                 return v;
             }
-            RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_days_row);
+            RemoteViews v = new RemoteViews(c.getPackageName(),
+                compact ? R.layout.widget_days_row_compact : R.layout.widget_days_row);
             JSONObject it = r.item;
             v.setTextViewText(R.id.drow_name, WidgetData.name(it));
             String place = WidgetData.shortPlace(it), time = WidgetData.timeRange(it);

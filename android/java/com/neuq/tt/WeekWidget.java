@@ -129,13 +129,18 @@ public class WeekWidget extends AppWidgetProvider {
     private static String foot(WidgetData d, boolean ok, boolean stale, int ti,
                                boolean compact, boolean large) {
         if (!ok || stale) return "";
-        int weekend = 0;
-        for (int i = 5; i < 7; i++) {
+        /* 从「周末几门」换成「本周还剩几门」：用户看组件最想知道的是还有多少课。 */
+        int left = 0;
+        for (int i = 0; i < 7; i++) {
             JSONArray a = d.items(i);
-            weekend += a == null ? 0 : a.length();
+            if (a == null) continue;
+            for (int j = 0; j < a.length(); j++) {
+                JSONObject it = a.optJSONObject(j);
+                if (it == null) continue;
+                if (i > ti || (i == ti && WidgetData.minutes(it.opt("e")) > WidgetData.nowMinutes())) left++;
+            }
         }
-        String t = WidgetData.hhmm();
-        return weekend > 0 ? "周末 " + weekend + " 门 · " + t : t;
+        return "余 " + left + " 门 · " + WidgetData.hhmm();
     }
 
     private static void compact(Context c, RemoteViews v, WidgetData d, boolean ok,
@@ -246,8 +251,10 @@ public class WeekWidget extends AppWidgetProvider {
             }
         }
 
+        boolean[] todayCols = new boolean[cols];
         for (int col = 0; col < cols; col++) {
             JSONObject dayObj = ok ? d.day(col) : null;
+            todayCols[col] = ok && dayObj != null && d.today.equals(dayObj.optString("date"));
             String ymd = dayObj == null ? "" : dayObj.optString("date", "");
             boolean today = ok && ymd.equals(d.today);
             v.setTextViewText(hd[col], WidgetData.weekday(col));
@@ -256,23 +263,31 @@ public class WeekWidget extends AppWidgetProvider {
             v.setTextColor(hd[col], c.getResources().getColor(
                 today ? R.color.widget_today_text : R.color.widget_title));
             v.setTextViewText(dt[col], ok ? WidgetData.md(ymd) : "");
+            v.setTextColor(dt[col], c.getResources().getColor(
+                today ? R.color.widget_title : R.color.widget_muted));
         }
 
         for (int s = 0; s < 6; s++) {
             v.setTextViewText(slot[s], WidgetData.slotLabel(s));
             for (int col = 0; col < cols; col++) {
                 int id = cell[s][col];
+                boolean todayCol = todayCols[col];
                 if (!ok || stale || first[s][col] == null) {
+                    /* 空格子不再完全透明：一层极淡的底让行列结构可见；
+                       今天那一列换成更亮的底色，形成一整条“今天”指示带。 */
                     v.setTextViewText(id, "");
-                    v.setInt(id, "setBackgroundResource", R.drawable.widget_empty);
+                    v.setInt(id, "setBackgroundResource",
+                        todayCol ? R.drawable.widget_cell_today : R.drawable.widget_cell_soft);
                     continue;
                 }
                 JSONObject it = first[s][col];
-                String room = WidgetData.place(it);
-                String text = WidgetData.name(it);
+                /* 小尺寸（4×4 及以下）格子只有 30dp 出头的宽高，名称折成两行后
+                   再塞教室就必然溢出，所以只有大尺寸才带教室；多门课合并的 +N
+                   一律跟在名称后，避免再占第三行。 */
+                String room = large ? WidgetData.shortPlace(it) : "";
+                String text = WidgetData.shortName(it);
                 if (room.length() > 0) text = text + "\n" + room;
-                if (extra[s][col] > 0) text = text + (room.length() > 0 ? " " : "\n")
-                    + "+" + extra[s][col];
+                if (extra[s][col] > 0) text = text + " +" + extra[s][col];
                 v.setTextViewText(id, text);
                 v.setInt(id, "setBackgroundResource", WidgetData.courseBg(it));
                 v.setTextColor(id, c.getResources().getColor(R.color.widget_course_text));

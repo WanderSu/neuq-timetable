@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 周课表：普通格背景（跟随深浅主题的淡色） -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_cell_soft" />
+    <corners android:radius="9dp" />
+</shape>
