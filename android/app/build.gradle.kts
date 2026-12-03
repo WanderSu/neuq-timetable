@@ -44,6 +44,13 @@ android {
         checkReleaseBuilds = false
     }
 
+    /* 单测里 android.* 只返回默认值，不抛 "Stub!"。
+       没有它的话，任何走到 Log.i / SharedPreferences 的代码路径都会在测试里炸，
+       而我们要测的恰恰是这些异常分支有没有被兜住。 */
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_1_8
         targetCompatibility = JavaVersion.VERSION_1_8

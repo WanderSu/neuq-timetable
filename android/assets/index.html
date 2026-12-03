@@ -1201,6 +1201,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
 .news li{font-size:12px;line-height:1.72;color:var(--text);margin:1px 0}
 .news li::marker{color:var(--muted)}
 </style>
+<script src="js/core.js"></script>
 </head>
 <body>
 
@@ -2332,29 +2333,9 @@ function renderGrade() {
   }).join('');
 }
 
-/* ---------- 合并相邻同门课 ---------- */
-function mergeBlocks(list) {
-  const groups = {};
-  list.forEach(a => {
-    const k = a.name + '|' + (a.code || '') + '|' + (a.teacher || '') + '|' + a.day + '|' + (a.place || '') + (a.cancelled?'|C':'');
-    (groups[k] = groups[k] || []).push(a);
-  });
-  const out = [];
-  Object.keys(groups).forEach(k => {
-    let cur = null;
-    groups[k].slice().sort((x, y) => x.start - y.start).forEach(a => {
-      const end = a.start + a.span - 1;
-      if (cur && a.start <= cur.end + 1 && cur.weeks.join() === a.weeks.join()) {
-        cur.end = Math.max(cur.end, end); cur.parts.push(a); if (a.manual) cur.manual = true; if (a.cancelled) cur.cancelled = true;
-      } else {
-        cur = { name: a.name, code: a.code, teacher: a.teacher, place: a.place, campus: a.campus,
-          day: a.day, start: a.start, end: end, parts: [a], manual: !!a.manual, weeks: a.weeks, cancelled: !!a.cancelled };
-        out.push(cur);
-      }
-    });
-  });
-  return out;
-}
+/* ---------- 合并相邻同门课 ----------
+   mergeBlocks 已抽到 assets/js/core.js（纯函数，node --test 覆盖），
+   core.js 会把它挂成同名全局，下面的调用点无需改动。 */
 
 /* 同步前旧课表 vs 新课表，找出教师/教室/周次/停课变化。 */
 function diffStd(oldStd,newStd){

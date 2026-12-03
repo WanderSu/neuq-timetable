@@ -10,6 +10,7 @@ import java.io.OutputStream;
 import java.net.InetAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Locale;
 
 public class LocalServer {
     private static int port = -1;
@@ -67,7 +68,9 @@ public class LocalServer {
                 String asset = path.startsWith("/") ? path.substring(1) : path;
                 byte[] data;
                 int code = 200;
-                String type = "text/html; charset=utf-8";
+                /* 按扩展名给类型：以前这里对所有资源都回 text/html，<script src> 拿到的
+                   JS 会被 WebView 以「MIME type ('text/html') is not executable」拒绝执行。 */
+                String type = mimeOf(asset);
                 try {
                     InputStream ais = am.open(asset);
                     ByteArrayOutputStream bo = new ByteArrayOutputStream();
@@ -96,5 +99,25 @@ public class LocalServer {
                 try { s.close(); } catch (Exception e2) { }
             }
         }
+    }
+
+    /**
+     * 资源扩展名 → Content-Type。
+     *
+     * <p>WebView 对 {@code <script src>} 做 MIME 校验，回错类型会直接拒绝执行脚本，
+     * 表现是页面能打开但所有 JS 都不生效。这里只列 assets 里实际会出现的类型，
+     * 其余按二进制流返回，避免猜错。
+     */
+    private static String mimeOf(String asset) {
+        String a = asset == null ? "" : asset.toLowerCase(Locale.ROOT);
+        if (a.endsWith(".js")) return "application/javascript; charset=utf-8";
+        if (a.endsWith(".css")) return "text/css; charset=utf-8";
+        if (a.endsWith(".json")) return "application/json; charset=utf-8";
+        if (a.endsWith(".html") || a.endsWith(".htm")) return "text/html; charset=utf-8";
+        if (a.endsWith(".svg")) return "image/svg+xml";
+        if (a.endsWith(".png")) return "image/png";
+        if (a.endsWith(".jpg") || a.endsWith(".jpeg")) return "image/jpeg";
+        if (a.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
     }
 }

@@ -176,9 +176,13 @@ class WidgetData {
         16 * 60 + 5, 16 * 60 + 55, 18 * 60 + 40, 19 * 60 + 30, 20 * 60 + 25, 21 * 60 + 15
     };
 
-    /** 由时间反推第几节；快照不提供 start 字段，只能按学校 12 节时间表定位。 */
-    static int periodOf(Object value) {
-        int m = minutes(value);
+    /**
+     * 由「当天第几分钟」反推第几节。
+     *
+     * <p>纯函数：不读系统时钟、不碰 Context，结论只取决于入参。钟点早于第 1 节（8:00）
+     * 时按第 1 节处理；午休（11:45–14:00）落在第 4 节范围内，因为第 5 节的起始时刻是 14:00。
+     */
+    static int periodOfMinute(int m) {
         int p = 1;
         for (int i = 0; i < PERIOD_START.length; i++) {
             if (m >= PERIOD_START[i]) p = i + 1;
@@ -186,10 +190,19 @@ class WidgetData {
         return p;
     }
 
+    /** 由时间反推第几节；快照不提供 start 字段，只能按学校 12 节时间表定位。 */
+    static int periodOf(Object value) {
+        return periodOfMinute(minutes(value));
+    }
+
+    /** 节次 → 组件格子（上午两节一格即 0，3–4 节为 1……），越界钳到 0..5。 */
+    static int slotOfPeriod(int period) {
+        return Math.max(0, Math.min(5, (period - 1) / 2));
+    }
+
     static int slotOf(JSONObject it) {
         if (it == null) return -1;
-        int p = periodOf(it.opt("s"));
-        return Math.max(0, Math.min(5, (p - 1) / 2));
+        return slotOfPeriod(periodOf(it.opt("s")));
     }
 
     static String periodText(JSONObject it) {
@@ -219,9 +232,14 @@ class WidgetData {
         return String.format(Locale.CHINA, "%02d:%02d", m / 60, m % 60);
     }
 
-    static int nowMinutes() {
-        Calendar c = Calendar.getInstance();
+    /** 取某个日历时刻的「当天第几分钟」。时钟由调用方给出，测试可注入固定时间。 */
+    static int minutesOfDay(Calendar c) {
+        if (c == null) return 0;
         return c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+    }
+
+    static int nowMinutes() {
+        return minutesOfDay(Calendar.getInstance());
     }
 
     static String hhmm() {
