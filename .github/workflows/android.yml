@@ -34,8 +34,10 @@ jobs:
           node-version: '20'
 
       # 纯函数单测放最前面：几秒就能失败，不用等 SDK 装完
+      # 传目录而不是 "tools/test/*.test.js"：引号里的 glob 不会被 shell 展开，
+      # Node 20 的 --test 又不认通配符，会直接报 Could not find。目录形式各版本都吃。
       - name: JS core tests
-        run: node --test "tools/test/*.test.js"
+        run: node --test tools/test/
 
       - uses: android-actions/setup-android@v3
         with:
