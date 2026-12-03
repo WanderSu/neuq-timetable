@@ -23,7 +23,7 @@ test('schedule：考试换算成星期与分钟，课程按周次过滤', () => 
     { name: 'A', day: 2, start: 1, span: 2, weeks: [15, 16] },
     { name: 'B', day: 3, start: 1, span: 2, weeks: [3] }
   ];
-  const exams = [{ id: 'e1', name: '高数', date: '2026-12-15', start: '09:00', end: '11:00' }];
+  const exams = [{ id: 'e1', name: '高数', date: '2026-12-15', start: '09:00', end: '11:00', room: '工学馆A301', type: '期末考试' }];
   const r = S.schedule(courses, exams, 15, WEEK1, PERIODS, toMinutes);
   assert.equal(r.courses.length, 1);
   assert.equal(r.courses[0].name, 'A');
@@ -31,6 +31,8 @@ test('schedule：考试换算成星期与分钟，课程按周次过滤', () => 
   assert.equal(r.exams[0].day, 2);
   assert.equal(r.exams[0].s, 540);
   assert.equal(r.exams[0].e2, 660);
+  assert.equal(r.exams[0].room, '工学馆A301');   // 课表考试块要显示教室与类型
+  assert.equal(r.exams[0].type, '期末考试');
 });
 
 test('conflicts：考试与课程重叠才算，首尾相接不算', () => {

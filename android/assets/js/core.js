@@ -6,7 +6,8 @@
  * 在 CI 里几秒跑完，改一行就能得到反馈。
  *
  * 加载方式：index.html 在 </head> 前以 <script src="js/core.js"></script> 引入，
- * 全局挂 NEUQCore，并把 mergeBlocks / parseVer / cmpVer / isBetaVer 挂回旧名字，
+ * 全局挂 NEUQCore，并把 mergeBlocks / toMinutes / overlapsMinutes / parseVer / cmpVer /
+ * isBetaVer / pickRelease / targetGpa 挂回旧名字，
  * 原有调用点无需改动。
  */
 (function (root, factory) {
@@ -21,6 +22,8 @@
     root.parseVer = api.parseVer;
     root.cmpVer = api.cmpVer;
     root.isBetaVer = api.isBetaVer;
+    root.pickRelease = api.pickRelease;
+    root.targetGpa = api.targetGpa;
   }
 })(typeof self !== 'undefined' ? self : globalThis, function () {
   'use strict';

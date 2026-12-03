@@ -235,11 +235,11 @@ cd android && ./gradlew :app:testReleaseUnitTest :app:lintRelease   # 31 条 JVM
 
 lint 走基线：226 条存量告警被冻结，**新增告警会直接失败**；确实要更新基线时用 `tools/update-lint-baseline.sh`。
 
-CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.5.0-beta2` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
+CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.5.0-beta4` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
 
 ### 版本号规则
 
-`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。beta 版在 patch 位后再递增一位，保证覆盖安装时版本号单调（`6.4.2-beta3` → `60404`、`6.5.0-beta1` → `60501`、`6.5.0-beta2` → `60502`；正式版回到 `60500`）。升级时只改 `AndroidManifest.xml` 里这两个值。
+`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。beta 版在 patch 位后再递增一位，保证覆盖安装时版本号单调（`6.4.2-beta3` → `60404`、`6.5.0-beta1` → `60501`、`6.5.0-beta2` → `60502`、`6.5.0-beta3` → `60503`、`6.5.0-beta4` → `60504`；正式版回到 `60500`）。升级时只改 `AndroidManifest.xml` 里这两个值。
 
 数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [docs/依赖方向.md](docs/依赖方向.md)；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
 

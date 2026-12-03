@@ -82,6 +82,7 @@
       var d = ymdToDate(e.date);
       out.exams.push({
         id: e.id, name: e.name, date: e.date, start: e.start, end: e.end,
+        room: e.room || '', type: e.type || '',
         day: (d.getDay() === 0 ? 7 : d.getDay()),
         s: s,
         e2: Math.max(toMin(e.end) || 0, s + 1)

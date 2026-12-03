@@ -143,6 +143,8 @@ html[data-theme="dark"] .tg-form input{border-color:rgba(255,255,255,.16);backgr
 html[data-theme="dark"] .tg-res b{color:#9DBDFF}
 html[data-theme="dark"] .tg-res.bad b{color:#FF9AA6}
 .examblk .tc{opacity:.78;font-variant-numeric:tabular-nums}
+.examblk .rk{opacity:.94;font-weight:600;margin-top:1px}
+.examblk .tp{opacity:.7;font-size:10px}
 html[data-theme="dark"] .examblk{background:linear-gradient(150deg,#8E3745,#6E2A36)!important;color:#FFE6EA!important}
 html[data-theme="dark"] .examblk .tc{opacity:.92}
 #examConflict .cf-head{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#B23A48;margin-bottom:8px}
@@ -758,9 +760,9 @@ html[data-theme="dark"] .icobtn,html[data-theme="dark"] .termbtn{background:var(
 .card::before{content:"";position:absolute;left:18px;right:18px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.92),transparent);pointer-events:none;z-index:0}
 .card::after{display:none}
 .card>*{position:relative;z-index:1}
-.card.solid, .grade-card,.grade-list-card,.exam-hero,.exam-timeline,.query-card{background:var(--v5-solid)}
+.card.solid, .grade-card,.grade-list-card,.exam-hero,.exam-timeline,.query-card{background:var(--v5-card)}
 html[data-theme="dark"] .card{background:var(--v5-card);border-color:var(--v5-stroke);box-shadow:var(--v5-shadow)}
-html[data-theme="dark"] .card.solid,html[data-theme="dark"] .grade-card,html[data-theme="dark"] .grade-list-card,html[data-theme="dark"] .exam-hero,html[data-theme="dark"] .exam-timeline,html[data-theme="dark"] .query-card{background:var(--v5-solid)}
+html[data-theme="dark"] .card,html[data-theme="dark"] .card.solid,html[data-theme="dark"] .grade-card,html[data-theme="dark"] .grade-list-card,html[data-theme="dark"] .exam-hero,html[data-theme="dark"] .exam-timeline,html[data-theme="dark"] .query-card{background:var(--v5-card)}
 
 /* 按钮 */
 .btn{
@@ -912,7 +914,7 @@ html[data-theme="dark"] .pchip.on{background:linear-gradient(160deg,#eef4fc,#ccd
 html[data-theme="dark"] .pchip.on b{color:#0d1728}html[data-theme="dark"] .pchip.on span{color:rgba(13,23,40,.58)}
 
 /* 成绩 */
-.grade-card{background:var(--v5-solid);padding:16px}
+.grade-card{background:var(--v5-card);padding:16px}
 .grade-hero{display:flex;align-items:center;gap:14px}
 .gauge{width:82px;height:82px;flex:none;border-radius:50%;position:relative;display:flex;align-items:center;justify-content:center;background:conic-gradient(var(--v5-accent) var(--p,0%),rgba(36,91,214,.12) 0);box-shadow:0 0 0 1px var(--v5-stroke),0 10px 22px rgba(36,91,214,.13)}
 .gauge::after{content:"";position:absolute;inset:4px;border-radius:50%;background:var(--v5-solid);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
@@ -932,7 +934,7 @@ html[data-theme="dark"] .pchip.on b{color:#0d1728}html[data-theme="dark"] .pchip
 .dist-top b{font-size:10.5px;color:var(--v5-sub);font-variant-numeric:tabular-nums}
 .dist-bar{height:5px;border-radius:99px;background:rgba(36,91,214,.10);margin-top:4px;overflow:hidden}
 /* 学期绩点趋势 */
-.trend-head{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 2px}
+.trend-head{display:flex;align-items:baseline;justify-content:space-between;padding:2px 16px 2px}
 .trend-head b{font-size:13.5px;color:var(--v5-txt)}
 .trend-head small{font-size:10.5px;color:var(--v5-muted)}
 .trend-chart{padding:6px 10px 4px}
@@ -953,6 +955,10 @@ html[data-theme="dark"] .trend-t{fill:#8593A6}
 .me-stats b{display:block;font-size:17px;font-weight:700;color:var(--v5-txt);font-variant-numeric:tabular-nums;line-height:20px}
 .me-stats small{display:block;font-size:9.5px;color:var(--v5-muted);margin-top:3px}
 .foldhead{cursor:pointer;user-select:none}
+.foldhead small{display:inline-flex;align-items:center;gap:8px}
+.cfgrow input[type="range"]{flex:1;min-width:0;height:34px;accent-color:#2F63D6}
+.foldhead .foldbtn{font-style:normal;font-weight:650;font-size:11.5px;line-height:1;padding:6px 11px;border-radius:999px;background:rgba(47,99,214,.14);border:1px solid rgba(47,99,214,.28);color:#2F63D6}
+html[data-theme="dark"] .foldhead .foldbtn{background:rgba(127,166,245,.18);border-color:rgba(127,166,245,.34);color:#B9D2FF}
 .foldhead .chev{display:inline-block;font-style:normal;margin-left:4px;transition:transform .18s ease;transform:rotate(90deg)}
 .foldhead[aria-expanded="true"] .chev{transform:rotate(-90deg)}
 .foldbody{animation:fadeIn .18s ease}
@@ -972,7 +978,7 @@ html[data-theme="dark"] .trend-t{fill:#8593A6}
 .gterms::-webkit-scrollbar{display:none}
 .gterms .chip{flex:none;height:32px;min-height:32px;padding:0 13px;font-size:11px;line-height:30px}
 .gterms .chip.on{background:linear-gradient(160deg,#22314a,#111a2b);color:#fff;border-color:rgba(255,255,255,.2);box-shadow:0 5px 14px rgba(20,34,58,.18)}
-.grade-list-card{background:var(--v5-solid);padding:4px 14px 8px}
+.grade-list-card{background:var(--v5-card);padding:4px 14px 8px}
 .grade-term{display:flex;align-items:center;justify-content:space-between;padding:13px 0 6px;border-bottom:1px solid rgba(24,40,66,.06)}
 .grade-term:first-child{padding-top:6px}
 .grade-term b{font-size:11.5px;color:var(--v5-ink);font-weight:700;letter-spacing:.01em}
@@ -1381,7 +1387,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="trend-chart" id="gTrend"></div>
       </div>
       <div class="card grade-list-card" id="gList" style="padding:4px 14px 8px"></div>
-      <div class="gnote" id="gRule">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
+      <div class="gnote" id="gRule">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。</div>
     </div>
 
     <!-- 考试 -->
@@ -1470,7 +1476,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <button class="btn ghost sm" id="channelSet" style="margin-top:8px">声音 / 震动 / 悬浮通知</button>
         <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
       </div>
-      <div class="section-head page-section foldhead" id="foldBgHead" role="button" aria-expanded="false"><span>后台运行</span><small>提醒和组件更可靠<i class="chev">›</i></small></div>
+      <div class="section-head page-section foldhead" id="foldBgHead" role="button" aria-expanded="false"><span>后台运行</span><small>提醒和组件更可靠<b class="foldbtn">展开</b></small></div>
       <div class="foldbody" id="foldBg" style="display:none">
       <div class="card settings-card">
         <div class="setrow"><div class="sl"><b>电池优化</b><small id="batteryOptState">正在检查…</small></div></div>
@@ -1480,7 +1486,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="hint" style="margin-top:6px">「自启动」由各品牌自己的管家管理，入口不统一：小米在「自启动」，华为 / 荣耀在「应用启动管理」，OPPO / vivo 在「自启动管理」。默认会打开对应页面，找不到时退回本应用详情页。</div>
       </div>
       </div>
-      <div class="section-head page-section foldhead" id="foldLookHead" role="button" aria-expanded="false"><span>课表外观</span><small>显示与样式<i class="chev">›</i></small></div>
+      <div class="section-head page-section foldhead" id="foldLookHead" role="button" aria-expanded="false"><span>课表外观</span><small>显示与样式<b class="foldbtn">展开</b></small></div>
       <div class="foldbody" id="foldLook" style="display:none">
       <div class="card settings-card">
         <div class="setrow"><div class="sl"><b>显示周六</b></div><label class="sw"><input type="checkbox" id="cfgSat"><i></i></label></div>
@@ -1524,6 +1530,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="cfgrow"><label>背景图片</label><button class="btn ghost sm" id="cfgBgImgPick">选择图片</button><button class="btn ghost sm" id="cfgBgImgClear" style="margin-left:8px">清除</button></div>
         <input type="file" id="cfgBgImgFile" accept="image/*" style="display:none">
         <div class="cfgrow"><label>图片遮罩</label><input class="txt num" id="cfgBgMask" type="number" min="0" max="100" step="1" placeholder=""><span class="unit">%</span></div>
+        <div class="cfgrow"><label>卡片不透明度</label><input type="range" class="rng" id="cfgCardAlpha" min="20" max="100" step="2"><span class="unit" id="cfgCardAlphaVal">72%</span></div>
         <div class="cfgrow"><label>界面文字色</label><input class="txt" id="cfgUiText" type="text" placeholder="默认留空"><input class="cpick" id="cfgUiTextPick" type="color" value="#1A1A1A"></div>
         <div class="cfgrow"><label>表头/时间色</label><input class="txt" id="cfgTimeText" type="text" placeholder="默认留空"><input class="cpick" id="cfgTimeTextPick" type="color" value="#666666"></div>
         <button class="btn ghost sm" id="cfgReset" style="margin-top:10px">恢复默认外观</button>
@@ -1657,7 +1664,7 @@ const CFG_DEF={
   courseFont:10,headFont:12,showPeriodTime:true,timeInCell:false,placeInCell:true,teacherInCell:true,
   textCenterH:false,textCenterV:false,
   cellBorder:false,cellBorderColor:'#000000',cellBorderAlpha:100,cellBorderUseColor:false,cellBorderDashed:false,
-  bgMode:'default',bgColor:'#E9EFF8',bgImage:'',bgMask:35,
+  bgMode:'default',bgColor:'#E9EFF8',bgImage:'',bgMask:35,cardAlpha:72,
   uiTextColor:'',timeTextColor:'',
   courseTextMode:'auto',courseTextColor:'#1A1A1A',courseTextAlpha:100,courseTextMix:false
 };
@@ -1763,6 +1770,9 @@ function applyAppearance(){
   s.setProperty('--tt-cell-opacity', String(opacity));
   s.setProperty('--tt-nonweek-opacity', String(nonWeek));
   s.setProperty('--tt-course-font', font+'px');
+  /* 卡片不透明度：默认 72%（浅）/ 58%（深），与背景图配合才看得见底 */
+  const ca=clamp(CFG.cardAlpha==null?72:CFG.cardAlpha,20,100)/100;
+  s.setProperty('--v5-card', dark?('rgba(25,32,45,'+(ca*0.8).toFixed(3)+')'):('rgba(255,255,255,'+ca.toFixed(3)+')'));
   /* 网格辅助线：颜色必须和背景有对比，之前用 --block 几乎同色所以看不出来 */
   s.setProperty('--tt-grid-h', CFG.gridLines?(dark?'rgba(255,255,255,.17)':'rgba(0,0,0,.15)'):'transparent');
   s.setProperty('--tt-grid-v', CFG.gridLines?(dark?'rgba(255,255,255,.22)':'rgba(0,0,0,.18)'):'transparent');
@@ -2322,8 +2332,8 @@ function renderGrade() {
   const chip = $('#gCountChip'), gauge = $('#gGauge');
   const ruleEl = $('#gRule');
   if (ruleEl) ruleEl.textContent = gradeRule() === 'new'
-    ? '按《东秦教〔2025〕17号》计算（2025 级起）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制不纳入；缓考、通识选修、辅修/微专业/双学位不计入。数据只读教务。'
-    : '按《东秦教〔2019〕16号》计算（2019–2024 级）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制合格=3、不合格=0；缓考、文化素质类选修课、课外实践环节、辅修/双学位不计入。数据只读教务。';
+    ? '按《东秦教〔2025〕17号》计算（2025 级起）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制不纳入；缓考、通识选修、辅修/微专业/双学位不计入。'
+    : '按《东秦教〔2019〕16号》计算（2019–2024 级）：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算，两级分制合格=3、不合格=0；缓考、文化素质类选修课、课外实践环节、辅修/双学位不计入。';
   if (!g || !g.rows || !g.rows.length) {
     if (hero) hero.textContent = '—';
     if (sum) sum.textContent = '还没有成绩数据，登录后会自动读取';
@@ -2383,7 +2393,7 @@ function renderGrade() {
   if (chip) chip.textContent = graded.length + ' 门 · ' + (Math.round(cr * 10) / 10) + ' 学分';
   if (sum) sum.textContent = (rows.length - graded.length)
     ? '剔除 ' + (rows.length - graded.length) + ' 门 · ' + scale + '.0 制学分加权'
-    : scale + '.0 制学分加权 · 只读教务数据';
+    : scale + '.0 制学分加权';
 
   /* 学期绩点趋势：折线，Y 轴按数据区间自适应（留余量，避免全挤在一起） */
   const trendEl = $('#gTrend'), trendCard = $('#gTrendCard');
@@ -2724,8 +2734,12 @@ function buildTT(w){
       if(!colMap[ex.day]) return;
       const r0=x.s, r1=x.e;
       const span=Math.max(1,Math.min(13-r0,r1-r0+1));
+      let sub='<div class="tc">考试 '+(esc(ex.start||'')+(ex.end?'-'+esc(ex.end):''))+'</div>';
+      if(ex.room) sub+='<div class="tc rk">'+esc(roomShort(ex.room))+'</div>';
+      const tp=ex.type?String(ex.type).replace(/考试$/,'')||String(ex.type):'';
+      if(tp&&span>=2) sub+='<div class="tc tp">'+esc(tp)+'</div>';
       g+='<div class="blk examblk" style="grid-row:'+r0+' / span '+span+';grid-column:'+colMap[ex.day]+'">'+
-         '<div class="nm">'+esc(ex.name||'考试')+'</div><div class="tc">考试 '+(esc(ex.start||'')+(ex.end?'-'+esc(ex.end):''))+'</div></div>';
+         '<div class="nm">'+esc(ex.name||'考试')+'</div>'+sub+'</div>';
     });
   }
   return {dh:h, g:g, blocks:vis, hasDate:hasDate, mon:mon, todayI:todayI, days:days};
@@ -3223,8 +3237,28 @@ $('#gTarget').onclick=openTargetGpa;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.5.0-beta2';
+const APP_VER_FALLBACK='6.5.0-beta4';
 const CHANGELOG={
+  '6.5.0-beta4':{from:'6.5.0-beta3',groups:[
+    {t:'图标',items:[
+      '应用图标重做：深蓝渐变底 + 白色圆角卡与九宫格课表，左上蓝、中心橙、右下淡蓝三格作点缀；投影改成柔和外阴影',
+      '自适应图标同步换新（渐变 background + 新前景），桌面演示图与 docs/icon 源图一并更新'
+    ]},
+    {t:'文案',items:[
+      '成绩页去掉「只读教务」「只读教务数据」的重复说明，规则说明只保留计算口径'
+    ]}
+  ]},
+  '6.5.0-beta3':{from:'6.5.0-beta2',groups:[
+    {t:'修复',items:[
+      '「检查更新」不再报 pickRelease is not defined：core.js 重新把 pickRelease / targetGpa 挂回全局',
+      '「我的」页折叠分组现在能收起：改按 aria-expanded 判断展开态，右侧换成「展开 / 收起」胶囊按钮'
+    ]},
+    {t:'课表与成绩',items:[
+      '课表上的考试块补上教室与考试类型（期末 / 期中），按块高自动取舍行数',
+      '卡片默认不透明度统一到 72%（浅色）/ 58%（深色），跟成绩页趋势卡一致；外观设置新增「卡片不透明度」滑块（20–100%）',
+      '学期绩点趋势卡标题贴顶，去掉标题上方多余的 28px 空白'
+    ]}
+  ]},
   '6.5.0-beta2':{from:'6.5.0-beta1',groups:[
     {t:'解析与测试',items:[
       '把教务页面里 8 个纯字符串解析函数（课表网格、周次、考试表、空教室、实体解码）抽成独立模块 js/parse.js，页面只负责渲染',
@@ -4364,9 +4398,10 @@ function renderMe(){
     if(!h||!b||h._bound) return;
     h._bound=true;
     h.onclick=function(){
-      const open = (b.style.display==='none'||!b.style.display);
+      const open = h.getAttribute('aria-expanded')!=='true';
       b.style.display = open?'':'none';
       h.setAttribute('aria-expanded', open?'true':'false');
+      const lb=h.querySelector('.foldbtn'); if(lb) lb.textContent=open?'收起':'展开';
     };
   });
   const baks=listBaks();
@@ -4429,6 +4464,8 @@ function syncAppearanceUI(){
   set('#cfgTextAlpha',CFG.courseTextAlpha==null?100:CFG.courseTextAlpha);
   set('#cfgTextMix',CFG.courseTextMix);
   set('#cfgBgMode',CFG.bgMode||'default'); set('#cfgBgColor',CFG.bgColor);
+  const caEl=$('#cfgCardAlpha'); if(caEl){ caEl.value=clamp(CFG.cardAlpha==null?72:CFG.cardAlpha,20,100); }
+  const caVal=$('#cfgCardAlphaVal'); if(caVal){ caVal.textContent=(CFG.cardAlpha==null?72:CFG.cardAlpha)+'%'; }
   set('#cfgBgMask',CFG.bgMask); set('#cfgUiText',CFG.uiTextColor); set('#cfgTimeText',CFG.timeTextColor);
   const pick=(pid,hex)=>{ const p=$(pid); if(p && /^#[0-9a-fA-F]{6}$/.test(hex||'')) p.value=hex; };
   pick('#cfgBorderColorPick', (CFG.cellBorderColor||'').slice(0,7));
@@ -4592,6 +4629,7 @@ function bindAppearance(){
   onIn('#cfgTextAlpha',e=>{ CFG.courseTextAlpha=clamp(e.target.value,0,100); saveApply(); });
   on('#cfgTextMix',e=>{ CFG.courseTextMix=e.target.checked; saveApply(); });
   on('#cfgBgMode',e=>{ CFG.bgMode=e.target.value; saveApply(); });
+  on('#cfgCardAlpha','input',e=>{ CFG.cardAlpha=clamp(+e.target.value,20,100); const v=$('#cfgCardAlphaVal'); if(v) v.textContent=CFG.cardAlpha+'%'; saveApply(); });
   onIn('#cfgBgColor',e=>{ CFG.bgColor=e.target.value.trim(); saveApply(); });
   on('#cfgBgColorPick',e=>{ CFG.bgColor=e.target.value; const t=$('#cfgBgColor'); if(t) t.value=e.target.value; saveApply(); });
   onIn('#cfgBgMask',e=>{ CFG.bgMask=clamp(e.target.value,0,100); saveApply(); });
