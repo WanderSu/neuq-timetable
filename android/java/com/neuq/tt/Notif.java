@@ -147,8 +147,12 @@ public class Notif {
         int pf = PendingIntent.FLAG_UPDATE_CURRENT
             | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
         PendingIntent pi = PendingIntent.getActivity(c, 1000 + id, open, pf);
-        Notification.Builder b = Build.VERSION.SDK_INT >= 26
-            ? new Notification.Builder(c, channel) : new Notification.Builder(c);
+        Notification.Builder b;
+        if (Build.VERSION.SDK_INT >= 26) {
+            b = new Notification.Builder(c, channel);
+        } else {
+            b = new Notification.Builder(c);
+        }
         b.setSmallIcon(R.drawable.ic_stat_class)
             .setContentTitle(title)
             .setContentText(text)
@@ -180,7 +184,8 @@ public class Notif {
      * 汇总不带声音，否则会重复响铃。
      */
     private static void maybeSummary(Context c, String channel) {
-        if (Build.VERSION.SDK_INT < 23) return;
+        /* 汇总用渠道构造器（API 26 起才有）；低版本没有渠道，也就不需要折叠条。 */
+        if (Build.VERSION.SDK_INT < 26) return;
         ensureSummaryChannel(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
