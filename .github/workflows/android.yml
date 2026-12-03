@@ -18,7 +18,9 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '11'
+          # AGP 7.4.2 支持 JDK 17；setup-android 的 sdkmanager 要求 ≥17，
+          # 用 11 会在装 SDK 组件那一步直接失败。
+          java-version: '17'
 
       - uses: android-actions/setup-android@v3
       - name: Install SDK components
