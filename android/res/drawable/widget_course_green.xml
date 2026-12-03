@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 周课表 · 课程卡：6dp 小圆角 + 同色系 1dp 细描边，替代原来的 9dp 大圆角 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/widget_course_green" />
-    <corners android:radius="9dp" />
-    <stroke android:width="1dp" android:color="@color/widget_inset_line" />
+    <corners android:radius="6dp" />
+    <stroke android:width="1dp" android:color="@color/widget_course_line_green" />
 </shape>

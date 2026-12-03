@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- 周课表 · 空白格：完全透明，网格结构交给节次栏的竖线和卡片自身的留白 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_empty" />
-    <corners android:radius="9dp" />
+    <solid android:color="@android:color/transparent" />
 </shape>

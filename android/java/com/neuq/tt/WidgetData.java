@@ -375,14 +375,19 @@ class WidgetData {
     }
 
     static int courseBg(JSONObject it) {
+        return courseBg(it, false);
+    }
+
+    /** today=true 时返回今天列专用的描边版本，与同色系课程卡区分开。 */
+    static int courseBg(JSONObject it, boolean today) {
         if (it == null) return R.drawable.widget_course_none;
         switch (colorIndex(name(it))) {
-            case 0: return R.drawable.widget_course_blue;
-            case 1: return R.drawable.widget_course_green;
-            case 2: return R.drawable.widget_course_amber;
-            case 3: return R.drawable.widget_course_rose;
-            case 4: return R.drawable.widget_course_teal;
-            case 5: return R.drawable.widget_course_violet;
+            case 0: return today ? R.drawable.widget_course_blue_today : R.drawable.widget_course_blue;
+            case 1: return today ? R.drawable.widget_course_green_today : R.drawable.widget_course_green;
+            case 2: return today ? R.drawable.widget_course_amber_today : R.drawable.widget_course_amber;
+            case 3: return today ? R.drawable.widget_course_rose_today : R.drawable.widget_course_rose;
+            case 4: return today ? R.drawable.widget_course_teal_today : R.drawable.widget_course_teal;
+            case 5: return today ? R.drawable.widget_course_violet_today : R.drawable.widget_course_violet;
             default: return R.drawable.widget_course_none;
         }
     }

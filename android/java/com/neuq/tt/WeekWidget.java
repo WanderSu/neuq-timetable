@@ -95,26 +95,24 @@ public class WeekWidget extends AppWidgetProvider {
             o.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 200));
         if (w <= 0) w = 250;
         if (h <= 0) h = 200;
-        boolean compact = w < 250 || h < 190;
+        /* 未来三天那套紧凑视图已经删掉：小尺寸直接显示整周网格，不再按宽度换布局。 */
         boolean large = w >= 330 && h >= 300;
 
         WidgetData d = WidgetData.load(c);
         boolean ok = d.valid();
         int ti = ok ? d.todayIndex() : -1;
         boolean stale = ok && ti < 0;
-        int layout = compact ? R.layout.widget_week_compact
-            : (large ? R.layout.widget_week_large : R.layout.widget_week);
+        int layout = large ? R.layout.widget_week_large : R.layout.widget_week;
         WidgetTrace.add(c, "week.build", "id=" + id + " w=" + w + " h=" + h
-            + " compact=" + compact + " large=" + large + " valid=" + ok + " todayIndex=" + ti);
+            + " large=" + large + " valid=" + ok + " todayIndex=" + ti);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
 
         v.setTextViewText(R.id.widget_week_title, ok && !stale ? d.weekLabel() : "东秦课表");
         v.setTextViewText(R.id.widget_week_range,
             ok && !stale ? d.weekRange() : "打开 App 同步本周课表");
-        v.setTextViewText(R.id.widget_week_foot, foot(d, ok, stale, ti, compact, large));
+        v.setTextViewText(R.id.widget_week_foot, foot(d, ok, stale, ti, large));
 
-        if (compact) compact(c, v, d, ok, ti, stale, h);
-        else grid(c, v, d, ok, ti, stale, large);
+        grid(c, v, d, ok, ti, stale, large);
 
         Intent open = new Intent(c, MainActivity.class);
         open.setAction(Intent.ACTION_MAIN);
@@ -126,8 +124,7 @@ public class WeekWidget extends AppWidgetProvider {
         return v;
     }
 
-    private static String foot(WidgetData d, boolean ok, boolean stale, int ti,
-                               boolean compact, boolean large) {
+    private static String foot(WidgetData d, boolean ok, boolean stale, int ti, boolean large) {
         if (!ok || stale) return "";
         /* 从「周末几门」换成「本周还剩几门」：用户看组件最想知道的是还有多少课。 */
         int left = 0;
@@ -141,57 +138,6 @@ public class WeekWidget extends AppWidgetProvider {
             }
         }
         return "余 " + left + " 门 · " + WidgetData.hhmm();
-    }
-
-    private static void compact(Context c, RemoteViews v, WidgetData d, boolean ok,
-                                int ti, boolean stale, int h) {
-        int[] row = {R.id.widget_week_kr1, R.id.widget_week_kr2, R.id.widget_week_kr3};
-        int[] slot = {R.id.widget_week_ks1, R.id.widget_week_ks2, R.id.widget_week_ks3};
-        int[] day = {R.id.widget_week_kd1, R.id.widget_week_kd2, R.id.widget_week_kd3};
-        int[] date = {R.id.widget_week_kdate1, R.id.widget_week_kdate2, R.id.widget_week_kdate3};
-        int[] course = {R.id.widget_week_kc1, R.id.widget_week_kc2, R.id.widget_week_kc3};
-        int[] count = {R.id.widget_week_kcount1, R.id.widget_week_kcount2, R.id.widget_week_kcount3};
-        int start = ok ? (ti >= 0 ? ti : 0) : 0;
-        int rows = h < 150 ? 2 : 3;
-        if (start + rows > 7) rows = 7 - start;
-
-        for (int i = 0; i < row.length; i++) {
-            if (!ok || stale || i >= rows) {
-                v.setViewVisibility(row[i], View.GONE);
-                continue;
-            }
-            JSONObject dayObj = d.day(start + i);
-            if (dayObj == null) {
-                v.setViewVisibility(row[i], View.GONE);
-                continue;
-            }
-            v.setViewVisibility(row[i], View.VISIBLE);
-            String ymd = dayObj.optString("date", "");
-            boolean today = ymd.equals(d.today);
-            v.setTextViewText(day[i], today ? "今天" : WidgetData.weekday(start + i));
-            v.setInt(day[i], "setBackgroundResource",
-                today ? R.drawable.widget_day_today : R.drawable.widget_day);
-            v.setTextColor(day[i], c.getResources().getColor(
-                today ? R.color.widget_today_text : R.color.widget_title));
-            v.setTextViewText(date[i], WidgetData.md(ymd));
-
-            JSONArray items = dayObj.optJSONArray("items");
-            int n = items == null ? 0 : items.length();
-            if (n == 0) {
-                v.setTextViewText(slot[i], "暂无\n课程");
-                v.setTextViewText(course[i], "没有课");
-                v.setTextColor(course[i], c.getResources().getColor(R.color.widget_muted));
-                v.setTextViewText(count[i], "");
-            } else {
-                JSONObject it = items.optJSONObject(0);
-                String room = WidgetData.place(it);
-                v.setTextViewText(slot[i], WidgetData.periodText(it) + "\n" + WidgetData.clock(it.opt("s")));
-                v.setTextViewText(course[i], WidgetData.name(it)
-                    + (room.length() > 0 ? (" · " + room) : ""));
-                v.setTextColor(course[i], c.getResources().getColor(R.color.widget_text));
-                v.setTextViewText(count[i], n > 1 ? ("+" + (n - 1)) : "");
-            }
-        }
     }
 
     private static void grid(Context c, RemoteViews v, WidgetData d, boolean ok,
@@ -261,10 +207,10 @@ public class WeekWidget extends AppWidgetProvider {
             v.setInt(hd[col], "setBackgroundResource",
                 today ? R.drawable.widget_day_today : R.drawable.widget_day);
             v.setTextColor(hd[col], c.getResources().getColor(
-                today ? R.color.widget_today_text : R.color.widget_title));
+                today ? R.color.widget_week_accent : R.color.widget_muted));
             v.setTextViewText(dt[col], ok ? WidgetData.md(ymd) : "");
             v.setTextColor(dt[col], c.getResources().getColor(
-                today ? R.color.widget_title : R.color.widget_muted));
+                today ? R.color.widget_week_accent : R.color.widget_muted));
         }
 
         for (int s = 0; s < 6; s++) {
@@ -289,7 +235,7 @@ public class WeekWidget extends AppWidgetProvider {
                 if (room.length() > 0) text = text + "\n" + room;
                 if (extra[s][col] > 0) text = text + " +" + extra[s][col];
                 v.setTextViewText(id, text);
-                v.setInt(id, "setBackgroundResource", WidgetData.courseBg(it));
+                v.setInt(id, "setBackgroundResource", WidgetData.courseBg(it, todayCol));
                 v.setTextColor(id, c.getResources().getColor(R.color.widget_course_text));
             }
         }

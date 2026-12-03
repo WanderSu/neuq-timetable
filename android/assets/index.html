@@ -3404,7 +3404,7 @@ function showUpdateCard(tag,url,size,now,ch){
   box.innerHTML='<div style="margin-bottom:8px;line-height:1.6">发现'+kind+' <b>'+esc(tag)+'</b>（当前 '+esc(now)+'）'+
     (size?' · '+(size/1048576).toFixed(1)+' MB':'')+'</div>'+
     '<button class="btn" id="updGo" style="width:100%;padding:11px 0">下载并安装</button>'+
-    '<div class="hint" id="updTip" style="margin-top:6px">下载完成后会拉起系统安装器；首次需要允许「安装未知应用」。</div>';
+    '<div class="hint" id="updTip" style="margin-top:6px">下载完成后会拉起系统安装器；国内网络会自动走加速镜像，某个源失败会换下一个。</div>';
   out.appendChild(box);
   const go=$('#updGo'), tip=$('#updTip');
   go.onclick=()=>{
@@ -3414,6 +3414,11 @@ function showUpdateCard(tag,url,size,now,ch){
     try{ Neuq.installUpdate(url, tag); }catch(e){ go.disabled=false; go.textContent='下载并安装'; if(tip) tip.textContent='发起下载失败：'+(e.message||e); }
   };
 }
+/* 原生侧每换一个下载源就会回调一次，把当前源显示出来，用户能看出是在换镜像而不是卡住 */
+window.__updSource=(label)=>{
+  const tip=$('#updTip'); if(!tip) return;
+  tip.textContent='正在从 '+label+' 下载，失败会自动换下一个源…';
+};
 window.__updProgress=(got,total)=>{
   const go=$('#updGo'); if(!go) return;
   if(total>0){

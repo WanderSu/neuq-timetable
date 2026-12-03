@@ -30,4 +30,11 @@
     <color name="widget_grid_line">#140E2340</color>
     <color name="widget_cell_today">#1F3D7EFF</color>
     <color name="widget_today_line">#33223A66</color>
+    <color name="widget_course_line_blue">#86A9DA</color>
+    <color name="widget_course_line_green">#8DBFA3</color>
+    <color name="widget_course_line_amber">#DDBE85</color>
+    <color name="widget_course_line_rose">#DCA6B3</color>
+    <color name="widget_course_line_teal">#8FBFC5</color>
+    <color name="widget_course_line_violet">#B3A6D8</color>
+    <color name="widget_week_accent">#2F63D6</color>
 </resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 周课表 · 今天列里的课程卡：同样的底色，换成 1.6dp 品牌蓝描边，一眼区分“今天” -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <solid android:color="@color/widget_course_blue" />
+    <corners android:radius="6dp" />
+    <stroke android:width="1.6dp" android:color="@color/widget_week_accent" />
+</shape>

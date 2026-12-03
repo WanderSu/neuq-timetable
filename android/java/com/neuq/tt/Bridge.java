@@ -518,6 +518,18 @@ public class Bridge {
         });
     }
 
+    /**
+     * 国内直连 GitHub 经常被拖到几十 KB/s 甚至断连，这里按顺序试几个公开加速前缀：
+     * 前缀 + 原始 release 地址即可，不需要改写链接本身。任一源拿到完整文件就停止。
+     */
+    private static final String[] UP_SRC = {
+        "https://gh-proxy.com/",
+        "https://gh-proxy.org/",
+        "https://ghfast.top/",
+        ""                                   // 镜像全挂时回落到直连
+    };
+    private static final String[] UP_SRC_NAME = {"gh-proxy", "gh-proxy.org", "ghfast", "直连"};
+
     /** 下载新版本 APK 并交给系统安装器；进度/失败通过 window.__updProgress / __updFail 回传。 */
     @JavascriptInterface
     public void installUpdate(final String url, final String ver) {
@@ -527,57 +539,91 @@ public class Bridge {
         }
         pool.execute(new Runnable() {
             public void run() {
-                HttpURLConnection c = null;
-                File out = null;
+                Exception last = null;
+                File dir;
                 try {
                     /* 和分享图一样放在 export 目录，复用 ExportProvider 的只读授权，不用申请存储权限。 */
-                    File dir = ctx.getExternalFilesDir("export");
+                    dir = ctx.getExternalFilesDir("export");
                     if (dir == null) dir = ctx.getCacheDir();
                     if (dir == null) throw new java.io.IOException("没有可写目录");
                     if (!dir.exists()) dir.mkdirs();
-                    String name = "update-" + (ver == null ? "new" : ver.replaceAll("[^0-9A-Za-z._-]", "")) + ".apk";
-                    out = new File(dir, name);
-                    if (out.exists()) out.delete();
-
-                    c = (HttpURLConnection) new URL(url).openConnection();
-                    c.setConnectTimeout(15000);
-                    c.setReadTimeout(30000);
-                    c.setInstanceFollowRedirects(true);
-                    c.setRequestProperty("User-Agent", "neuq-tt-android");
-                    int code = c.getResponseCode();
-                    if (code < 200 || code >= 300) throw new java.io.IOException("HTTP " + code);
-                    long total = c.getContentLength();
-                    InputStream in = c.getInputStream();
-                    FileOutputStream fo = new FileOutputStream(out);
-                    byte[] buf = new byte[16384];
-                    long got = 0, last = 0;
-                    int n;
-                    while ((n = in.read(buf)) > 0) {
-                        fo.write(buf, 0, n);
-                        got += n;
-                        long t = System.currentTimeMillis();
-                        if (t - last > 250) {
-                            last = t;
-                            updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
-                        }
-                    }
-                    fo.flush();
-                    fo.close();
-                    in.close();
-                    updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
-                    if (total > 0 && got < total) throw new java.io.IOException("下载不完整");
-                    final File apk = out;
-                    ((Activity) ctx).runOnUiThread(new Runnable() {
-                        public void run() { installApk(apk); }
-                    });
-                } catch (final Exception e) {
-                    try { if (out != null && out.exists()) out.delete(); } catch (Exception ignored) {}
+                } catch (Exception e) {
                     updJs("window.__updFail&&window.__updFail(" + JSONObject.quote(msg(e)) + ")");
-                } finally {
-                    if (c != null) c.disconnect();
+                    return;
                 }
+
+                for (int i = 0; i < UP_SRC.length; i++) {
+                    String label = UP_SRC_NAME[i];
+                    String full = UP_SRC[i].length() == 0 ? url : (UP_SRC[i] + url);
+                    updJs("window.__updSource&&window.__updSource(" + JSONObject.quote(label) + ")");
+                    File out = null;
+                    try {
+                        out = downloadApk(full, dir, ver, label);
+                        final File apk = out;
+                        ((Activity) ctx).runOnUiThread(new Runnable() {
+                            public void run() { installApk(apk); }
+                        });
+                        return;
+                    } catch (Exception e) {
+                        last = e;
+                        try { if (out != null && out.exists()) out.delete(); } catch (Exception ignored) {}
+                        /* 换下一个源之前清掉进度，避免界面停在某个百分比 */
+                        updJs("window.__updProgress&&window.__updProgress(0,0)");
+                    }
+                }
+                updJs("window.__updFail&&window.__updFail("
+                    + JSONObject.quote("所有下载源都失败：" + msg(last)) + ")");
             }
         });
+    }
+
+    /** 从 full 地址拉完整 APK；大小对不上（镜像返回错误页/被截断）就当这个源失败。 */
+    private File downloadApk(String full, File dir, String ver, String label) throws Exception {
+        HttpURLConnection c = null;
+        File out = new File(dir, "update-" + (ver == null ? "new" : ver.replaceAll("[^0-9A-Za-z._-]", ""))
+            + "-" + label.replaceAll("[^0-9A-Za-z._-]", "") + ".apk");
+        if (out.exists()) out.delete();
+        FileOutputStream fo = null;
+        InputStream in = null;
+        try {
+            c = (HttpURLConnection) new URL(full).openConnection();
+            c.setConnectTimeout(10000);
+            c.setReadTimeout(20000);
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "neuq-tt-android");
+            int code = c.getResponseCode();
+            if (code < 200 || code >= 300) throw new java.io.IOException("HTTP " + code);
+            long total = c.getContentLength();
+            /* 镜像返回 HTML 错误页时也常是 200，先按长度挡掉明显不对的 */
+            if (total > 0 && total < 51200) throw new java.io.IOException("返回内容过小 " + total + "B");
+            in = c.getInputStream();
+            fo = new FileOutputStream(out);
+            byte[] buf = new byte[16384];
+            long got = 0, last = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                fo.write(buf, 0, n);
+                got += n;
+                long t = System.currentTimeMillis();
+                if (t - last > 250) {
+                    last = t;
+                    updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
+                }
+            }
+            fo.flush();
+            fo.close();
+            fo = null;
+            in.close();
+            in = null;
+            updJs("window.__updProgress&&window.__updProgress(" + got + "," + total + ")");
+            if (total > 0 && got < total) throw new java.io.IOException("下载不完整 " + got + "/" + total);
+            if (got < 51200) throw new java.io.IOException("文件过小 " + got + "B");
+            return out;
+        } finally {
+            try { if (fo != null) fo.close(); } catch (Exception ignored) {}
+            try { if (in != null) in.close(); } catch (Exception ignored) {}
+            if (c != null) c.disconnect();
+        }
     }
 
     private void updJs(final String code) {
