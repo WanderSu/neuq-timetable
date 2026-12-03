@@ -1,10 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 自适应图标底：与图标同一组深蓝渐变，圆形/方圆形裁切后都完整 -->
+<!-- 自适应图标底：与图标源文件同一组深蓝渐变（091B41 → 123877 → 2458B5），
+     85° 方向与 SVG 里的线性渐变一致，圆形/方圆形/方形裁切后都完整。 -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <gradient
-        android:angle="135"
-        android:startColor="#16348A"
-        android:centerColor="#2556C9"
-        android:endColor="#5890FF"
+        android:angle="326"
+        android:startColor="#091B41"
+        android:centerColor="#123877"
+        android:endColor="#2458B5"
         android:type="linear" />
 </shape>

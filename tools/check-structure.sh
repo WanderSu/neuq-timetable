@@ -63,6 +63,26 @@ else
   ok "index.html 行数 $lines（上限 5200）"
 fi
 
+# 7. 页面级卡片必须走同一个不透明度变量：谁偷偷写了一层实心色，「卡片不透明度」滑杆就漏一页
+#    （v6.5.0-beta3 就是这么漏的：考试页与我的页仍用 --v5-solid 的 93%）
+CARD_SEL='\.(card|grade-card|grade-list-card|exam-hero|exam-timeline|query-card|settings-card|info-card)'
+if grep -nE "$CARD_SEL[^{]*\{[^}]*background:var\(--v5-solid" assets/index.html >/dev/null; then
+  bad "有页面级卡片没用 --v5-card（卡片不透明度会不一致）：$(grep -nE "$CARD_SEL[^{]*\{[^}]*background:var\(--v5-solid" assets/index.html | cut -d: -f1 | tr '\n' ' ')"
+else
+  ok "页面级卡片统一走 --v5-card"
+fi
+
+# 8. 事件绑定必须两参：on(id, fn) / onIn(id, fn)。多写一个事件名会把字符串当回调，
+#    绑不上还不报错（v6.5.0-beta3 的「卡片不透明度」滑块就是这么静默失效的）。
+#    注释里出现这种写法是在讲这个坑，不算违规，所以先剔掉整行注释再判断。
+BAD_ON="on(In)?\('[^']+'\s*,\s*'(input|change|click)'"
+on_hits=$(grep -nE "$BAD_ON" assets/index.html | grep -vE '^[0-9]+:[[:space:]]*(/\*|\*|//)' || true)
+if [ -n "$on_hits" ]; then
+  bad "on()/onIn() 被当成三参调用（第二参是事件名），回调会绑不上：$(echo "$on_hits" | cut -d: -f1 | tr '\n' ' ')"
+else
+  ok "事件绑定均为两参（on/onIn 不做事件名分发）"
+fi
+
 if [ "$fail" -ne 0 ]; then
   echo "结构检查未通过"; exit 1
 fi

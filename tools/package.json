@@ -2,6 +2,6 @@
   "name": "neuq-timetable-tools",
   "private": true,
   "scripts": {
-    "test": "node --test \"test/*.test.js\""
+    "test": "node --test test/"
   }
 }

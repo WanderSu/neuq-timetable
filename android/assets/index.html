@@ -1000,11 +1000,14 @@ html[data-theme="dark"] .grade-term,html[data-theme="dark"] .grade-row{border-co
 html[data-theme="dark"] .gterms .chip.on{background:linear-gradient(160deg,#eef4fc,#ccdcf2);color:#0d1728;border-color:rgba(255,255,255,.6)}
 
 /* 考试 */
-.exam-hero{background:var(--v5-solid);padding:16px}
+/* 页面级卡片统一走 --v5-card：原来考试页与我的页用的是 --v5-solid（固定 93%），
+   比成绩页/空教室页的 72% 明显更实，而且「卡片不透明度」滑杆只改 --v5-card，
+   这两页就完全不受控。三处改回同一个变量后，四页卡片同值、滑杆也都能带动。 */
+.exam-hero{background:var(--v5-card);padding:16px}
 .exam-kicker{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:var(--v5-muted);letter-spacing:.02em}
 .exam-kicker>span:first-child{font-weight:650;color:var(--v5-sub)}
 .exam-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:13px}
-.exam-timeline{background:var(--v5-solid);padding:2px 14px 8px}
+.exam-timeline{background:var(--v5-card);padding:2px 14px 8px}
 .exam-group-label{font-size:10.5px;color:var(--v5-muted);font-weight:650;letter-spacing:.05em;padding:12px 0 5px;display:flex;justify-content:space-between}
 .exam-item{display:flex;align-items:flex-start;gap:11px;padding:10px 0;border-top:1px solid rgba(24,40,66,.055);cursor:pointer}
 .exam-item:first-of-type{border-top:0}
@@ -1036,7 +1039,7 @@ html[data-theme="dark"] .exam-date span{color:rgba(13,23,40,.58)}
 .profile-main{flex:1;min-width:0}
 .profile-main b{display:block;font-size:17px;font-weight:700;color:var(--v5-ink);letter-spacing:-.2px;line-height:1.2}
 .profile-main small{display:block;font-size:10.5px;color:var(--v5-muted);margin-top:3px;font-variant-numeric:tabular-nums}
-.info-card,.settings-card{background:var(--v5-solid);padding:10px 14px}
+.info-card,.settings-card{background:var(--v5-card);padding:10px 14px}
 .settings-card{padding:10px 14px}
 .settings-card .setrow{padding:10px 0;border-bottom:1px solid rgba(24,40,66,.055)}
 .settings-card .setrow:last-child{border-bottom:0}
@@ -3237,8 +3240,31 @@ $('#gTarget').onclick=openTargetGpa;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.5.0-beta4';
+const APP_VER_FALLBACK='6.5.0';
 const CHANGELOG={
+  '6.5.0':{from:'6.4.2',groups:[
+    {t:'日程与考试',items:[
+      '课程与考试换算到同一套坐标（周次 + 星期 + 起止分钟）：开考周把考试按节次画进课表，被盖住的课块自动裁到不重叠的一段，考试块带教室与类型',
+      '考试页顶部新增冲突提示：这场考试与哪些课、或与另一场考试重叠都列出来；首尾相接（9:35 下课 / 9:35 开考）不算冲突'
+    ]},
+    {t:'小组件',items:[
+      '今日 / 周课表 / 考试三种组件的填充逻辑只留一份，桌面组件与预览页画的是同一份代码',
+      '「我的 → 桌面小组件」新增「预览小组件样式」：用真实布局灌当前快照，加到桌面之前先看效果'
+    ]},
+    {t:'成绩与我的',items:[
+      '成绩页新增学期绩点折线与「目标绩点反推」：填入目标平均分与还要修的学分，算出剩余学分需要多高的平均绩点；达不到时直接说「全满分也只能到多少」',
+      '「我的」页顶部改四格数据条，课表外观与后台运行收进可折叠分组；换学号会先备份旧数据再切换，可随时恢复'
+    ]},
+    {t:'外观与图标',items:[
+      '卡片不透明度真正统一：考试页与我的页原来用固定的 93% 实心色，比成绩页 / 空教室页更实；现在四页卡片都跟「卡片不透明度」滑块（默认 72% 浅 / 58% 深）',
+      '修好「卡片不透明度」滑块拖动无效：事件绑定把字符串当成了回调，滑杆一直没接上，卡片只能停在默认值',
+      '新应用图标：深蓝渐变底 + 四块错落课块，含自适应图标与 Android 13 主题图标（单色，跟随系统壁纸配色）'
+    ]},
+    {t:'工程',items:[
+      '教务解析、日程换算、图表分别抽成 js/parse.js、js/schedule.js、js/chart.js，纯函数都有 node --test 覆盖',
+      '结构护栏 tools/check-structure.sh 增补两条：页面级卡片必须走同一个不透明度变量、事件绑定不许写错参数（这两条正是本次两个 bug 的成因）'
+    ]}
+  ]},
   '6.5.0-beta4':{from:'6.5.0-beta3',groups:[
     {t:'图标',items:[
       '应用图标重做：深蓝渐变底 + 白色圆角卡与九宫格课表，左上蓝、中心橙、右下淡蓝三格作点缀；投影改成柔和外阴影',
@@ -4629,7 +4655,10 @@ function bindAppearance(){
   onIn('#cfgTextAlpha',e=>{ CFG.courseTextAlpha=clamp(e.target.value,0,100); saveApply(); });
   on('#cfgTextMix',e=>{ CFG.courseTextMix=e.target.checked; saveApply(); });
   on('#cfgBgMode',e=>{ CFG.bgMode=e.target.value; saveApply(); });
-  on('#cfgCardAlpha','input',e=>{ CFG.cardAlpha=clamp(+e.target.value,20,100); const v=$('#cfgCardAlphaVal'); if(v) v.textContent=CFG.cardAlpha+'%'; saveApply(); });
+  /* 这里原来写成 on('#cfgCardAlpha','input',fn)，但 on 只收 (id, fn) 两个参数，
+     第三个参数被丢掉、fn 位置收到的其实是字符串 'input'，于是 el.onchange 被赋成一个字符串——
+     滑杆怎么拖都不会触发，卡片不透明度等于永远停在默认值。改用 onIn（input 事件，拖动即生效）。 */
+  onIn('#cfgCardAlpha',e=>{ CFG.cardAlpha=clamp(+e.target.value,20,100); const v=$('#cfgCardAlphaVal'); if(v) v.textContent=CFG.cardAlpha+'%'; saveApply(); });
   onIn('#cfgBgColor',e=>{ CFG.bgColor=e.target.value.trim(); saveApply(); });
   on('#cfgBgColorPick',e=>{ CFG.bgColor=e.target.value; const t=$('#cfgBgColor'); if(t) t.value=e.target.value; saveApply(); });
   onIn('#cfgBgMask',e=>{ CFG.bgMask=clamp(e.target.value,0,100); saveApply(); });

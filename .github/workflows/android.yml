@@ -2,7 +2,7 @@ name: Android CI
 
 # 打 tag 出包并挂到 Release。
 # 也可以手动触发：Actions → Android CI → Run workflow，在 release_tag 里填版本号
-# （例如 v6.4.2-beta3），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
+# （例如 v6.5.0），就会把这次的 APK 挂到同名 Release；留空则只产出 artifact。
 on:
   push:
     tags: ['v*']
