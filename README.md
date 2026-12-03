@@ -37,7 +37,7 @@
 - **导出**：课表可导出 ICS 日历，或分享本周长图。
 - **手动调整**：补课、调课、停课、整天停课、隐藏课程都可以在本机改，也可以把某一天的全部课程整体移到别的星期。
 - **外观**：可隐藏周六/周日、显示非本周课程、显示网格辅助线；调整格子高度与圆角、格子与文字的透明度、背景纯色或图片、界面文字颜色，关闭节数栏时间后节数居中。
-- **更新**：在「我的」里手动检查 GitHub 最新版本，发现更新可直接下载并拉起系统安装器（不自动联网、不后台下载）。
+- **更新**：在「我的」里手动检查 GitHub 最新版本，可切换「正式版 / 测试版」两个通道；发现更新可下载并拉起系统安装器（不自动联网、不后台下载）。国内网络会自动走加速镜像，某个源失败会换下一个。
 
 ## 安装
 
@@ -69,7 +69,7 @@
 | 网络 | 登录教务、同步课表/成绩/考试、查询空教室、手动检查更新 |
 | 通知 | 上课提醒、考试提醒 |
 | 开机自启 | 重启后恢复上课提醒和考试提醒 |
-| 精确闹钟 | 尽量准时提醒；没有授权时会退化为非精确提醒 |
+| 精确闹钟 | 尽量准时提醒。Android 13 起声明了 `USE_EXACT_ALARM`，安装即授予；Android 12 需要手动开启，未授权时退化为非精确提醒 |
 | 震动 | 通知提醒 |
 | 安装未知应用（可选） | 仅在「检查更新」下载完新版本后拉起系统安装器时使用 |
 | 忽略电池优化（可选） | 用户主动申请后，用于减少后台提醒延迟和桌面组件刷新受限的情况 |
@@ -79,8 +79,8 @@ App 不读取通讯录、相册、位置或短信。
 ## 桌面组件
 
 - **今日课表**：一行标题（学期·周次 + 日期）加当天课程列表，课程可上下滑动；正在上课的课程加浅底并标「正在上课」。2×2 用紧凑列表，仍可滑动看完整课程；只有连一行都放不下时才退回单卡（当前课/下一节）。
-- **今明两天课表**：「今天」「明天」两个分组共用一个可滑动列表，某天没课时显示「没有课」。
-- **周课表**：显示一周课程分布，突出今天；窄尺寸会退化成 3 天议程。
+- **今明两天课表**：「今天」「明天」两个分组共用一个可滑动列表，某天没课时显示「没有课」；支持 2×2，课程可上下滑动。
+- **周课表**：显示一周课程分布，今天整列做成竖带、表头是蓝色胶囊；尺寸下限已提到 240×200dp，不再退化成三天议程。
 - **考试倒计时**（2×2）：显示离最近一场考试还有多久，含考试名、日期时间和教室；剩余天数按自然日算（今天 20:00 看 12/4 的考试是 3 天），当天才显示小时/分钟；圆环在 1–7 天按 7 天计、最后一天按 24 小时计。
 
 添加方法：长按桌面空白处 → 选择“小部件/组件” → 找到“东秦课表” → 拖动到桌面。不同品牌的桌面组件入口名称可能不同。
@@ -116,27 +116,43 @@ v6.0 已把手动补课、隐藏课程和手动考试按学期隔离；切换学
 声音、震动、横幅由通知渠道决定，光授权通知权限不会有声音。打开「我的 → 通知设置」，看诊断里是否提示「渠道不是高优先级」「声音被关」「震动被关」或「勿扰模式」；点「声音 / 震动 / 悬浮通知」直接进该渠道的系统设置调回高优先级。若渠道已是高优先级仍无横幅，多半是 ROM 层关掉了「悬浮通知 / 通知横幅」（小米的悬浮通知、华为的横幅、OPPO / vivo 的横幅提醒），在同一页面打开即可。
 
 **怎么更新到新版本？**
-在「我的」里点「检查更新」，只会访问 GitHub 最新 release 的版本号，不自动下载。发现新版本后可点「下载并安装」，App 会显示下载进度，完成后拉起系统安装器；第一次需要在系统里允许本 App「安装未知应用」。覆盖安装不会丢课表和设置。
+在「我的」里点「检查更新」，只会访问 GitHub 最新 release 的版本号，不自动下载。上方可以切「正式版 / 测试版」：正式版只认非预发布，测试版认 Pre-release 或版本号带 `beta` 的发布；测试版能用同号的更高序号（`beta2` 比 `beta1` 新）。发现新版本后可点「下载并安装」，App 会显示下载进度，完成后拉起系统安装器；第一次需要在系统里允许本 App「安装未知应用」。覆盖安装不会丢课表和设置。
 
 **通知不准时 / 桌面组件不刷新？**
 检查系统是否允许 App 使用精确闹钟/自启动；被系统限制时会延迟。不同品牌的省电策略影响较大。可在“我的 → 后台运行”里申请取消电池优化，或点“打开自启动 / 后台运行管理”跳到对应厂商设置；授权后可减少后台限制。需要更准时可在同一页打开「系统闹钟方式」，按系统闹钟排程（状态栏会出现闹钟图标）。
 
 ## 技术说明
 
-工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在同一个 HTML 里。不使用 Gradle、AndroidX、Compose 或 Material 3。
+工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在 `assets/index.html` 里。纯逻辑（连堂合并、版本比较、更新通道分流、桥方法清单）抽在 `assets/js/core.js`，可以直接用 `node --test` 跑，不必进 Android 环境。
+
+构建用 Gradle（AGP 8.6.1 + Gradle 8.7，需要 **JDK 17**）；`android/build.sh` 保留为没装 Gradle 时的兜底。不使用 AndroidX、Compose 或 Material 3。
 
 ### 目录
 
 ```text
 android/
   AndroidManifest.xml
-  build.sh              # aapt2 → ecj → d8 → zipalign → apksigner
-  assets/index.html     # 单文件 H5：界面、业务、本地数据
-  java/com/neuq/tt/     # 20 个类：壳、网络桥、凭据、提醒、组件、导出
-  res/                  # 主题、组件布局、XML 规则、图标
-tools/ecj.jar           # 构建依赖（仅构建期使用）
-release/                # 各版本发布说明
-buildenv/  artifacts/   # 本地 SDK 与签名、构建产物（均在 .gitignore 内）
+  build.gradle.kts            # 根构建脚本（AGP 版本）
+  settings.gradle.kts
+  gradle/wrapper/             # Gradle 8.7 wrapper
+  build.sh                    # aapt2 → ecj → d8 → zipalign → apksigner（兜底）
+  app/build.gradle.kts        # 模块配置：源集指回 ../java、../res、../assets
+  app/lint-baseline.xml       # 存量 lint 告警的基线（226 条）
+  app/src/test/java/          # JVM 单测（31 条）
+  assets/index.html           # 单文件 H5：界面、业务、本地数据
+  assets/js/core.js           # 纯函数：连堂合并、版本比较、通道分流、桥契约
+  java/com/neuq/tt/           # 22 个类：壳、网络桥、凭据、提醒、组件、导出
+  res/                        # 主题、组件布局、XML 规则、图标
+tools/
+  ecj.jar                     # build.sh 的编译依赖
+  test/                       # JS 单测（22 条）
+  check-structure.sh          # 依赖方向检查（6 条）
+  update-lint-baseline.sh     # 重新冻结 lint 基线
+docs/
+  回归矩阵.md                 # 发版前的真机验证清单
+  依赖方向.md                 # 允许/禁止的调用方向
+  screenshots/                # README 用的界面截图
+release/                      # 各版本发布说明
 ```
 
 ### 运行架构
@@ -145,31 +161,33 @@ buildenv/  artifacts/   # 本地 SDK 与签名、构建产物（均在 .gitignor
 MainActivity
   ├─ LocalServer          127.0.0.1 静态资源服务（8791–8795，全占用则用临时端口）
   ├─ WebView              H5 界面；只用 addJavascriptInterface 暴露 Bridge
-  ├─ Bridge               登录/教务请求、Cookie、密码、导出、组件刷新、更新下载与安装
+  ├─ Bridge               登录/教务请求、Cookie、密码、导出、组件刷新、更新下载与安装（37 个桥方法）
   ├─ SecureStore          Keystore RSA 包装 AES-128，AES-GCM 密文
   ├─ CookieJar            Domain/Path/Expires/Secure/HttpOnly/HostOnly
-  ├─ Reminders / ReminderReceiver / ExamReminders / BootReceiver
+  ├─ Reminders / ReminderReceiver / ExamReminders
+  ├─ Reschedule / BootReceiver            开机与改时区后的统一重排入口
   ├─ Notif                通知渠道（高优先级声音/震动/横幅）与折叠汇总
   ├─ TodayWidget / DaysWidget / WeekWidget / ExamWidget + 两个 RemoteViews Service
-  └─ ExportProvider / PowerSettings / WidgetData / WidgetTrace
+  └─ ExportProvider / PowerSettings / WidgetData / WidgetTrace / BridgeContract
 ```
 
-### 模块职责
+### 模块职责（22 个类）
 
 | 类 | 责任 |
 |---|---|
 | `MainActivity` | WebView 初始化与缓存策略、只允许本机页面留在应用内、窗口安全区、`<input type=file>` 回调 |
-| `LocalServer` | `127.0.0.1` 静态资源服务与端口兜底 |
+| `LocalServer` | `127.0.0.1` 静态资源服务、端口兜底、按扩展名回 `Content-Type` |
 | `Bridge` | JS 桥：CAS/EAMS 请求与重定向、Cookie、密码、导出、组件刷新、渠道设置、更新下载安装 |
+| `BridgeContract` | 37 个桥方法的名字清单，与反射单测、JS 侧清单互相校验 |
 | `SecureStore` | Android Keystore RSA + AES-GCM 凭据加密 |
 | `CookieJar` | Cookie 属性解析、过滤、持久化与旧格式迁移 |
 | `Reminders` / `ReminderReceiver` | 上课提醒：精确闹钟或 `setAlarmClock`，排程状态与触发日志 |
 | `ExamReminders` | 考试提醒排程 |
-| `BootReceiver` | 开机 / 覆盖安装 / 改时间 / 改时区 / 精确闹钟授权变化后重排 |
+| `Reschedule` / `BootReceiver` | 把开机、覆盖安装、改时间、改时区的重排收成一条入口，单步失败不拖累后续 |
 | `Notif` | 通知渠道、声音震动、同组折叠汇总、发不出去时留痕 |
 | `TodayWidget` / `DaysWidget` / `WeekWidget` / `ExamWidget` | 桌面组件（今日 / 今明 / 周课表 / 考试倒计时） |
 | `TodayWidgetService` / `DaysWidgetService` | 组件列表数据源（集合型 RemoteViews） |
-| `WidgetData` / `WidgetTrace` | 组件快照与诊断日志 |
+| `WidgetData` / `WidgetTrace` | 组件快照与时间换算、诊断日志 |
 | `ExportProvider` | 导出文件与更新 APK 的只读授权 |
 | `PowerSettings` | 电池优化状态/申请、各厂商自启动与后台管理页跳转 |
 
@@ -177,24 +195,43 @@ MainActivity
 
 - 业务请求由原生 `HttpURLConnection` 执行，避开 H5 CORS 与 WebView Cookie 限制；307/308 保留方法与正文。
 - 明文例外只在 `network_security_config.xml` 里按域名开放；WebView 只加载本机页面，外部链接交给系统浏览器，`file://` / `content://` 访问与混合内容放行均关闭。
+- 本地资源服务按扩展名回 `Content-Type`——回错会让 `<script src>` 被 WebView 拒绝执行，表现是「页面能打开但所有 JS 不跑」。
 - 通知的声音、震动、横幅由**渠道**决定，渠道创建后应用改不动，所以渠道 id 带版本号重建（`class_reminder_v2` / `exam_reminder_v2`），并删除旧渠道。
 - 与「还剩几天」有关的时间一律按**自然日**计算，不用「毫秒 ÷ 24h」整除推断。
+- `targetSdk 35` 起系统强制 edge-to-edge：窗口内容铺满整屏，状态栏/导航栏高度与输入法高度由原生读取 `systemBars + ime + displayCutout` 换算成 dp，经 `window.__neuqSafeArea(...)` 推给页面自己避让。
+- 更新镜像前缀与仓库地址写在 `BuildConfig`（`-PupdateMirrors` / `-PupdateRepo` 可覆盖），Java 与 JS 不再各存一份。
 - `localStorage`：`neuq_app_v1`（课表、成绩、考试、手动修改、按学期隔离）、`neuq_cfg_v1`（外观与提醒配置）；密码只进 `SecureStore`，不写明文。
 
-### 构建
-
-构建需要 Android SDK（build-tools 与 platform 35）、JDK 和 `tools/ecj.jar`；签名材料只在本地 `buildenv/`，不进入仓库。`build.sh` 在 Linux / macOS / WSL 与 Windows 的 Git Bash 下都能直接跑（Windows 上自动选用 build-tools 里的 `.exe` / `.bat`，并把路径转成原生程序认得的 `C:/…`）。
+### 构建与测试
 
 ```bash
-# 在仓库根目录执行
-export ANDROID_SDK_ROOT="$PWD/buildenv/sdk"        # 本地 SDK，已在 .gitignore 里
-KEYSTORE="$PWD/buildenv/keystore/debug.jks" KS_PASS=你的口令 \
-  VERSION_CODE=60401 VERSION_NAME=6.4.1 bash android/build.sh
+# 出包（需要 JDK 17）
+cd android
+echo "sdk.dir=$HOME/Library/Android/sdk" > local.properties
+KS_PATH=/abs/path/debug.jks ./gradlew :app:assembleRelease
+
+# 兜底路径（没装 Gradle / 想用 ecj 那套）
+ANDROID_SDK_ROOT=/path/to/sdk ./android/build.sh
 ```
 
-> 版本号规则：`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。升级时只改这两个值，不要单独维护一套序号。
+签名材料只在本地 `buildenv/keystore/debug.jks`（或 `KS_PATH`），不进入仓库。版本号仍由 `AndroidManifest.xml` 提供，Gradle 不重复定义。
 
-数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)。
+```bash
+# 三道检查，都不需要真机
+npm --prefix tools test                  # 22 条 JS 纯函数
+./tools/check-structure.sh               # 6 条依赖方向
+cd android && ./gradlew :app:testReleaseUnitTest :app:lintRelease   # 31 条 JVM 单测 + 静态检查
+```
+
+lint 走基线：226 条存量告警被冻结，**新增告警会直接失败**；确实要更新基线时用 `tools/update-lint-baseline.sh`。
+
+CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.4.2-beta3` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
+
+### 版本号规则
+
+`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。升级时只改 `AndroidManifest.xml` 里这两个值。
+
+数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [docs/依赖方向.md](docs/依赖方向.md)；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
 
 ## 免责声明
 
@@ -212,3 +249,5 @@ KEYSTORE="$PWD/buildenv/keystore/debug.jks" KS_PASS=你的口令 \
 ## 第三方组件
 
 - `tools/ecj.jar`：Eclipse Compiler for Java，版本 `3.26.0.v20210609-0549`（`org.eclipse.jdt.core.compiler.batch`），来源 [Eclipse.org / Eclipse JDT](https://www.eclipse.org/jdt/)；仅用于构建，遵循 Eclipse Public License 2.0（[EPL-2.0](https://www.eclipse.org/legal/epl-2.0/)），不受本项目 MIT 许可覆盖。
+
+> （注：部分内容由豆包 AI 生成）
