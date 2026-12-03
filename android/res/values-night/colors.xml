@@ -37,4 +37,5 @@
     <color name="widget_course_line_teal">#527C84</color>
     <color name="widget_course_line_violet">#6E62A0</color>
     <color name="widget_week_accent">#7FA8FF</color>
+    <color name="pv_bg">#0B1018</color>
 </resources>

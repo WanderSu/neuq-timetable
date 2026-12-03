@@ -124,7 +124,7 @@ v6.0 已把手动补课、隐藏课程和手动考试按学期隔离；切换学
 
 ## 技术说明
 
-工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在 `assets/index.html` 里。纯逻辑抽在 `assets/js/`：`core.js`（连堂合并、版本比较、更新通道分流、桥方法清单）、`schedule.js`（课程与考试展开成同一套「周次 + 星期 + 起止分钟」坐标、冲突判断、考试压盖时的课块裁切）、`chart.js`（GPA 趋势折线）。三者都可以直接用 `node --test` 跑，不必进 Android 环境。
+工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在 `assets/index.html` 里。纯逻辑抽在 `assets/js/`：`core.js`（连堂合并、版本比较、更新通道分流、桥方法清单）、`schedule.js`（课程与考试展开成同一套「周次 + 星期 + 起止分钟」坐标、冲突判断、考试压盖时的课块裁切）、`chart.js`（GPA 趋势折线）、`parse.js`（教务页面解析：课表网格、周次、考试表、空教室）。这几个都可以直接用 `node --test` 跑，不必进 Android 环境。
 
 构建用 Gradle（AGP 8.6.1 + Gradle 8.7，需要 **JDK 17**）；`android/build.sh` 保留为没装 Gradle 时的兜底。不使用 AndroidX、Compose 或 Material 3。
 
@@ -143,12 +143,13 @@ android/
   assets/index.html           # 单文件 H5：界面、业务、本地数据
   assets/js/core.js           # 纯函数：连堂合并、版本比较、通道分流、桥契约
   assets/js/schedule.js       # 纯函数：统一日程模型、冲突判断、考试压盖裁切
-  assets/js/chart.js          # 纯函数：GPA 趋势折线 SVG
+  assets/js/chart.js          # 纯函数：GPA 趋势折线
+  assets/js/parse.js          # 纯函数：教务页面解析（课表/周次/考试/空教室） SVG
   java/com/neuq/tt/           # 25 个类：壳、网络桥、凭据、提醒、组件、导出
-  res/                        # 主题、组件布局、XML 规则、图标
+  res/                        # 主题、组件布局、XML 规则、图标（含 mipmap-anydpi-v26 自适应图标）
 tools/
   ecj.jar                     # build.sh 的编译依赖
-  test/                       # JS 单测（33 条）
+  test/                       # JS 单测（46 条）
   check-structure.sh          # 依赖方向检查（6 条）
   update-lint-baseline.sh     # 重新冻结 lint 基线
 docs/
@@ -227,18 +228,18 @@ ANDROID_SDK_ROOT=/path/to/sdk ./android/build.sh
 
 ```bash
 # 三道检查，都不需要真机
-npm --prefix tools test                  # 33 条 JS 纯函数
+npm --prefix tools test                  # 46 条 JS 纯函数
 ./tools/check-structure.sh               # 6 条依赖方向
 cd android && ./gradlew :app:testReleaseUnitTest :app:lintRelease   # 31 条 JVM 单测 + 静态检查
 ```
 
 lint 走基线：226 条存量告警被冻结，**新增告警会直接失败**；确实要更新基线时用 `tools/update-lint-baseline.sh`。
 
-CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.5.0-beta1` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
+CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.5.0-beta2` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
 
 ### 版本号规则
 
-`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。beta 版在 patch 位后再递增一位，保证覆盖安装时版本号单调（`6.4.2-beta3` → `60404`、`6.5.0-beta1` → `60501`；正式版回到 `60500`）。升级时只改 `AndroidManifest.xml` 里这两个值。
+`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。beta 版在 patch 位后再递增一位，保证覆盖安装时版本号单调（`6.4.2-beta3` → `60404`、`6.5.0-beta1` → `60501`、`6.5.0-beta2` → `60502`；正式版回到 `60500`）。升级时只改 `AndroidManifest.xml` 里这两个值。
 
 数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [docs/依赖方向.md](docs/依赖方向.md)；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
 

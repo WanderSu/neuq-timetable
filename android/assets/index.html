@@ -130,7 +130,19 @@ button{color:var(--title)}
   -webkit-box-orient:vertical;overflow:hidden;margin-top:1px;opacity:.88}
 .blk .tm{font-variant-numeric:tabular-nums;-webkit-line-clamp:1}
 .examblk{background:linear-gradient(150deg,#E4788C,#D2556E)!important;border-left:3px solid #9E2A3C!important;color:#FFF8F9!important;z-index:3;box-shadow:0 2px 6px rgba(176,64,80,.16)}
-.examblk .nm{font-weight:700;letter-spacing:-.2px}  .examblk .tc{opacity:.78;font-variant-numeric:tabular-nums}
+.examblk .nm{font-weight:700;letter-spacing:-.2px}
+.tg-form{display:flex;gap:10px;margin:12px 0 14px}
+.tg-form label{flex:1;min-width:0;display:block;margin:0;font-size:12px;color:var(--muted)}
+.tg-form input{display:block;width:100%;box-sizing:border-box;height:40px;margin-top:7px;border-radius:10px;border:1px solid rgba(0,0,0,.14);background:rgba(0,0,0,.035);color:var(--text);padding:0 12px;font-size:15px;font-variant-numeric:tabular-nums}
+.tg-res{margin-top:0;padding:12px 14px;border-radius:12px;background:rgba(47,99,214,.08);border:1px solid rgba(47,99,214,.18)}
+.tg-res b{display:block;font-size:15px;color:#2F63D6}
+.tg-res small{display:block;margin-top:4px;font-size:12px;color:var(--muted);line-height:1.5}
+.tg-res.bad{background:rgba(192,80,94,.08);border-color:rgba(192,80,94,.2)}
+.tg-res.bad b{color:#B03A4A}
+html[data-theme="dark"] .tg-form input{border-color:rgba(255,255,255,.16);background:rgba(255,255,255,.06)}
+html[data-theme="dark"] .tg-res b{color:#9DBDFF}
+html[data-theme="dark"] .tg-res.bad b{color:#FF9AA6}
+.examblk .tc{opacity:.78;font-variant-numeric:tabular-nums}
 html[data-theme="dark"] .examblk{background:linear-gradient(150deg,#8E3745,#6E2A36)!important;color:#FFE6EA!important}
 html[data-theme="dark"] .examblk .tc{opacity:.92}
 #examConflict .cf-head{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#B23A48;margin-bottom:8px}
@@ -930,6 +942,11 @@ html[data-theme="dark"] .pchip.on b{color:#0d1728}html[data-theme="dark"] .pchip
 .trend-dot{fill:#2F63D6}
 .trend-v{font-size:11px;font-weight:650;fill:#22354A;text-anchor:middle}
 .trend-t{font-size:9px;fill:#6E7A8A;text-anchor:middle}
+html[data-theme="dark"] .trend-axis{stroke:rgba(255,255,255,.12)}
+html[data-theme="dark"] .trend-line{stroke:#7FA6F5}
+html[data-theme="dark"] .trend-dot{fill:#7FA6F5}
+html[data-theme="dark"] .trend-v{fill:#D7E1EF}
+html[data-theme="dark"] .trend-t{fill:#8593A6}
 /* 我的页：数据摘要 + 折叠分组 */
 .me-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:10px;padding:12px 6px}
 .me-stats>div{text-align:center}
@@ -1241,6 +1258,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
 .news li::marker{color:var(--muted)}
 </style>
 <script src="js/core.js"></script>
+<script src="js/parse.js"></script>
 <script src="js/schedule.js"></script>
 <script src="js/chart.js"></script>
 </head>
@@ -1356,6 +1374,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         </div>
         <div class="grade-dist" id="gDist"></div>
         <div class="chips gterms" id="gTerms"></div>
+        <button class="btn ghost sm" id="gTarget" style="margin-top:10px;width:100%">目标绩点反推</button>
       </div>
       <div class="card" id="gTrendCard" style="padding-bottom:2px;display:none">
         <div class="trend-head"><b>学期绩点趋势</b><small id="gTrendTip">按学期加权 · 5.0 制</small></div>
@@ -2352,6 +2371,7 @@ function renderGrade() {
   const termGpa = gpW ? (gpCr / gpW) : null;
   const official = scheme === 'old' && !gFilter ? parseFloat(g.gpa) : null;
   const overallGpa = official && !isNaN(official) ? official : termGpa;
+  window.__gpaCtx = { c: gpW, p: gpCr, cur: termGpa, scale: scale };
   const avg = scoreW ? (avgW / scoreW) : null;
   const label = $('#gGpaLabel');
   if (label) label.textContent = (gFilter ? '当前学期平均学分绩点' : '总平均学分绩点') + ' · ' + scale + '.0 制';
@@ -2451,125 +2471,6 @@ function showChanges(items){
     [{t:'知道了',c:'ghost',fn:()=>closeSheet()}]);
 }
 
-function parseGrid(html){
-  const pos=[]; let re=/new TaskActivity\(/g, m;
-  while((m=re.exec(html))) pos.push(m.index);
-  const acts=[];
-  for(let k=0;k<pos.length;k++){
-    const s=pos[k], e=(k+1<pos.length)?pos[k+1]:html.length;
-    const pre=html.slice(Math.max(0,s-900),s);
-    const cns=[...pre.matchAll(/var courseName = '([^']*)'/g)];
-    const name=cns.length?cns[cns.length-1][1]:'';
-    const tls=[...pre.matchAll(/var teachers = (\[.*?\]);/g)];
-    const rawT=tls.length?tls[tls.length-1][1]:'';
-    const recs=[...rawT.matchAll(/\{[^{}]*\}/g)].map(x=>{
-      const o=x[0];
-      return {name:(o.match(/name\s*:\s*["']([^"']+)["']/)||[])[1]||'',
-              id:((o.match(/id\s*:\s*["']?([^,}"']+)["']?/)||[])[1]||'').replace(/["']/g,'')};
-    }).filter(x=>x.name);
-    const teachers=recs.length?recs.map(x=>x.name):[...rawT.matchAll(/name\s*:\s*["']([^"']+)["']/g)].map(x=>x[1]);
-    /* 关键：教务的 teachers 是整门课的教师池，可能同时含汪应玲和于驰；
-       actTeachers 才是这条 TaskActivity 实际安排的教师。 */
-    const ats=[...pre.matchAll(/var actTeachers = (\[[^;]*\]);/g)];
-    const rawA=ats.length?ats[ats.length-1][1]:'';
-    const actNames=[...rawA.matchAll(/name\s*:\s*["']([^"']+)["']/g)].map(x=>x[1]);
-    const line=html.slice(s,e);
-    const code=(line.match(/\+"\(([^)]+)\)"/)||line.match(/"([^"]*)"\)/)||[])[1]||'';
-    const place=(line.match(/"([^"]*\((?:学校本部|新校区|北戴河校区)\))"/)||[])[1]||'';
-    const mask=(line.match(/"([01]{20,})"/)||[])[1]||'';
-    const idx=[...line.matchAll(/index\s*=\s*(\d+)\*unitCount\+(\d+)/g)].map(x=>[+x[1],+x[2]]);
-    if(!idx.length||!name) continue;
-    const cancelled=/停课/.test(place);
-    const weeks=[]; for(let i=1;i<mask.length;i++) if(mask[i]==='1') weeks.push(i);
-    if(!weeks.length) continue;
-    let teacher=(actNames.length?actNames:teachers).join('、');
-    const tRef=[...line.matchAll(/teachers\[(\d+)\]/g)].map(x=>+x[1]).filter(i=>recs[i]);
-    if(tRef.length) teacher=[...new Set(tRef.map(i=>recs[i].name))].join('、');
-    acts.push({
-      name, code, teacher,
-      place:place.replace(/\((学校本部|新校区|北戴河校区)\)/,''),
-      campus:(place.match(/\((学校本部|新校区|北戴河校区)\)/)||[])[1]||'',
-      day:idx[0][0]+1, start:Math.min(...idx.map(x=>x[1]))+1, span:idx.length, weeks,
-      cancelled
-    });
-  }
-  /* 停课记录与正常课次分开发：从同一天正常课次扣掉停课周，并保留灰色标记。 */
-  const cancels=acts.filter(a=>a.cancelled);
-  const normals=acts.filter(a=>!a.cancelled);
-  if(cancels.length){
-    cancels.forEach(c=>{
-      const hit=normals.filter(a=>a.name===c.name&&a.code===c.code&&a.day===c.day&&
-        a.start<=c.start+c.span-1&&c.start<=a.start+a.span-1);
-      hit.forEach(a=>{ a.weeks=a.weeks.filter(w=>!c.weeks.includes(w)); });
-      if(hit[0]&&hit[0].place) c.place=hit[0].place;
-    });
-  }
-  const merged=normals.filter(a=>a.weeks.length).concat(cancels);
-  acts.length=0; merged.forEach(a=>acts.push(a));
-  /* 网格单元格的 title 里有「课程(代码) (教师) / (周次,教室(校区))」，
-     用它按 代码+教室+周次重叠 校正每条课次的教师。 */
-  const details=parseTitleDetails(html);
-  if(details.length){
-    const rn=x=>(x||'').replace(/[()（）\s]/g,'').replace(/学校本部|新校区|北戴河校区/g,'');
-    acts.forEach(a=>{
-      const nm=x=>(x||'').replace(/[（(][^)）]*[)）]/g,'').trim();
-      const cands=details.filter(d=>{
-        if(d.code&&a.code&&d.code===a.code) return true;
-        return d.name&&(a.name===d.name||nm(a.name)===nm(d.name));
-      });
-      if(!cands.length) return;
-      let best=null, bs=-1;
-      cands.forEach(d=>{
-        const sameRoom=rn(d.place)&&rn(d.place)===rn(a.place);
-        const ov=d.weeks.filter(w=>a.weeks.includes(w)).length;
-        const score=(sameRoom?1000:0)+ov*10+(d.weeks.length===a.weeks.length?5:0);
-        if((sameRoom||cands.length===1)&&score>bs){bs=score;best=d;}
-      });
-      if(best&&(!rn(best.place)||rn(best.place)===rn(a.place)||cands.length===1)) a.teacher=best.teacher;
-    });
-  }
-  return acts;
-}
-function decodeEnt(x){
-  return (x||'').replace(/&nbsp;/g,' ').replace(/&#10;|&#xA;|&lt;br&gt;/gi,'\n')
-    .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>')
-    .replace(/&quot;/g,'"').replace(/&#39;/g,"'");
-}
-function parseTitleDetails(html){
-  const out=[];
-  const add=(head,tail)=>{
-    const weeks=parseWeeks(tail[1]);
-    if(!weeks.length) return;
-    let rest=tail[2].trim();
-    let place='', campus='';
-    const pm=rest.match(/^(.+?\((学校本部|新校区|北戴河校区)\))\)?$/);
-    if(pm){ place=pm[1]; campus=pm[2]; }
-    else { place=rest.replace(/\)+$/,'').trim(); }
-    place=place.replace(/\((学校本部|新校区|北戴河校区)\)/,'').trim();
-    const one={name:head[1].trim(),code:head[2],teacher:head[3].trim(),weeks,place,campus};
-    if(!out.some(x=>x.code===one.code&&x.teacher===one.teacher&&x.place===one.place&&x.weeks.join()===one.weeks.join())) out.push(one);
-  };
-  const eat=raw=>{
-    let txt=decodeEnt(raw).replace(/<br\s*\/?>/gi,'\n').replace(/\\n/g,'\n')
-      .replace(/（/g,'(').replace(/）/g,')').replace(/[;；]/g,'\n');
-    let pending=null;
-    txt.split(/\r?\n/).forEach(line=>{
-      line=line.trim(); if(!line) return;
-      const hm=line.match(/^(.+?)\s*\(([0-9]{6,}(?:\.\d+)?)\)\s*\(([^()]+)\)\s*$/);
-      if(hm){ pending=hm; return; }
-      if(!pending) return;
-      const tm=line.match(/^\(([0-9][0-9\-~－,，、单双\s]*)\s*,\s*(.*)$/);
-      if(!tm) return;
-      add(pending,tm); pending=null;
-    });
-  };
-  const re=/\b(?:title|data-title|original-title)="([^"]*)"/g;
-  let m; while((m=re.exec(html))){ if(/\([0-9]{6,}(?:\.\d+)?\)/.test(m[1])) eat(m[1]); }
-  const visible=html.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<style[\s\S]*?<\/style>/gi,'')
-    .replace(/<br\s*\/?>/gi,'\n').replace(/<[^>]+>/g,'\n');
-  eat(visible);
-  return out;
-}
 
 async function syncAll(sid,pwd,onStep){
   onStep&&onStep('正在登录统一认证…',.12);
@@ -3270,19 +3171,6 @@ function editCourse(a){
   }
   bind();
 }
-function parseWeeks(s){
-  const out=new Set();
-  const toks=(s||'').replace(/，/g,',').replace(/[、；;]/g,',').split(/[,\s]+/).filter(Boolean);
-  toks.forEach(t=>{
-    const nums=(t.match(/\d+/g)||[]).map(Number);
-    if(!nums.length) return;
-    const parity=/单/.test(t)?1:(/双/.test(t)?0:null);
-    if(nums.length>=2){
-      for(let i=nums[0];i<=nums[1];i++) if(parity===null||i%2===parity) out.add(i);
-    }else if(parity===null||nums[0]%2===parity) out.add(nums[0]);
-  });
-  return [...out].sort((a,b)=>a-b);
-}
 
 /* ============ Sheet 组件 ============ */
 function showSheet(title,html,actions,noClose){
@@ -3301,10 +3189,56 @@ function sheet(title,html,actions){showSheet(title,html,actions)}
 function closeSheet(){ $('#mask').classList.remove('on'); $('#sheet').classList.remove('on'); }
 $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
+/* 目标绩点反推：已修部分固定，算「剩下这些学分平均要多少」 */
+function openTargetGpa(){
+  const ctx=window.__gpaCtx;
+  if(!ctx||!ctx.c){ toast('还没有可用的成绩数据'); return; }
+  const sc=ctx.scale;
+  const guess=ctx.cur==null?3.8:Math.min(sc,Math.round((ctx.cur+0.15)*100)/100);
+  sheet('目标绩点反推',
+    '<div class="hint">已纳入 <b>'+ctx.c.toFixed(1)+'</b> 学分，当前总平均 <b>'+(ctx.cur==null?'—':ctx.cur.toFixed(2))+'</b>（'+sc+'.0 制）。</div>'+
+    '<div class="tg-form">'+
+      '<label>目标总平均绩点<input id="tgT" type="number" step="0.01" min="0" max="'+sc+'" value="'+guess.toFixed(2)+'"></label>'+
+      '<label>还要修多少学分<input id="tgE" type="number" step="0.5" min="0" value="20"></label>'+
+    '</div>'+
+    '<div id="tgOut"></div>',
+    [{t:'计算',c:'',fn:calcTarget},{t:'关闭',c:'ghost',fn:closeSheet}]);
+  calcTarget();
+}
+function calcTarget(){
+  const ctx=window.__gpaCtx, out=$('#tgOut');
+  if(!ctx||!out) return;
+  const t=parseFloat($('#tgT').value), e=parseFloat($('#tgE').value);
+  if(!(e>0)||!isFinite(t)){ out.innerHTML='<div class="hint">填一个大于 0 的剩余学分和一个目标绩点</div>'; return; }
+  const r=NEUQCore.targetGpa(ctx.c,ctx.p,e,t,ctx.scale);
+  const f=x=>(Math.round(x*100)/100).toFixed(2);
+  if(r.reachable&&r.raise)
+    out.innerHTML='<div class="tg-res ok"><b>剩余 '+e+' 学分平均要 '+f(r.need)+'</b><small>比现在高 '+f(r.need-(r.current||0))+'，按 '+ctx.scale+'.0 制还有余量。</small></div>';
+  else if(r.reachable&&!r.raise)
+    out.innerHTML='<div class="tg-res ok"><b>已经够 '+f(t)+'</b><small>剩余 '+e+' 学分保持 '+f(r.need)+' 以上就行，不必刻意拉分。</small></div>';
+  else
+    out.innerHTML='<div class="tg-res bad"><b>这个目标达不到</b><small>剩余 '+e+' 学分就算全拿 '+ctx.scale+'.0，总平均最高也只有 '+f(r.ceiling)+'。</small></div>';
+}
+$('#gTarget').onclick=openTargetGpa;
+
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.5.0-beta1';
+const APP_VER_FALLBACK='6.5.0-beta2';
 const CHANGELOG={
+  '6.5.0-beta2':{from:'6.5.0-beta1',groups:[
+    {t:'解析与测试',items:[
+      '把教务页面里 8 个纯字符串解析函数（课表网格、周次、考试表、空教室、实体解码）抽成独立模块 js/parse.js，页面只负责渲染',
+      '新增 10 条解析单测：课程名/代码/教室/校区/节次合并、全角冒号时段、未安排地点、线上与户外场地过滤，node --test 共 43 条'
+    ]},
+    {t:'成绩',items:[
+      '成绩页新增「目标绩点反推」：输入目标总平均与还要修的学分，算出剩余学分需要多少平均绩点；达不到时给出「全满分也只能到多少」',
+      '反推逻辑抽成纯函数 targetGpa，配 3 条单测'
+    ]},
+    {t:'外观与图标',items:[
+      '深色模式收尾：绩点趋势折线、目标绩点结果卡、小组件预览页底色全部跟随系统深浅',
+      '重做应用图标：深蓝渐变底 + 白课表卡与三条课程块，并提供自适应图标（mipmap-anydpi-v26），圆形与方圆形桌面上都不掉角'
+    ]}
+  ]},
   '6.5.0-beta1':{from:'6.4.2-beta3',groups:[
     {t:'日程与考试',items:[
       '课程和考试落成同一个模型（周次 + 星期 + 起止分钟），课表里把考试按节次画成红块，与考试同段的课块自动裁到不重叠的一段',
@@ -3587,40 +3521,12 @@ function pick(title,opts,curCb,cb){
 function closePick(){ $('#pmask').classList.remove('on'); $('#pick').classList.remove('on'); }
 
 /* ============ 教务期末考试 ============ */
-function stripHtml(x){return decodeEnt((x||'').replace(/<[^>]*>/g,' ')).replace(/\s+/g,' ').trim();}
-function parseExamBatches(html){
-  const block=(html.match(/<select[^>]*name="examBatch.id"[^>]*>([\s\S]*?)<\/select>/i)||[])[1]||'';
-  return [...block.matchAll(/<option[^>]*value="([^"]+)"[^>]*>([\s\S]*?)<\/option>/gi)]
-    .map(m=>({id:m[1],name:stripHtml(m[2])}));
-}
 function pickExamBatch(list){
   const term=(DB.base&&(DB.base.semName||DB.base.term))||'';
   const year=(term.match(/(\d{4})/)||[])[1]||'';
   const season=/春/.test(term)?'春':'秋';
   return list.find(b=>/期末/.test(b.name)&&(!year||b.name.includes(year))&&b.name.includes(season))
     || list.find(b=>/期末/.test(b.name)) || list[0];
-}
-function parseExamTable(html){
-  const tables=[...html.matchAll(/<table[^>]*>[\s\S]*?<\/table>/gi)].map(m=>m[0]);
-  const t=tables.find(x=>/考试日期/.test(x)&&/课程名称/.test(x));
-  if(!t) return [];
-  const body=(t.match(/<tbody[^>]*>([\s\S]*?)<\/tbody>/i)||[])[1]||'';
-  const out=[];
-  for(const rm of body.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)){
-    const cs=[...rm[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/gi)].map(x=>stripHtml(x[1]));
-    if(cs.length<8) continue;
-    const code=cs[0], name=cs[1], kind=cs[2], date=(cs[3].match(/\d{4}-\d{2}-\d{2}/)||[])[0];
-    const tm=(cs[4].replace(/[：]/g,':').match(/(\d{1,2}:\d{2})\s*[~\-–至]\s*(\d{1,2}:\d{2})/)||[]);
-    if(!name||!date||!tm.length) continue;
-    const pad=x=>(x.length===4?'0'+x:x);
-    const start=pad(tm[1]), end=pad(tm[2]);
-    const room=cs[5]==='地点未安排'?'':cs[5];
-    const seat=cs[6]==='地点未安排'?'':cs[6];
-    const status=cs[7]||'';
-    const note=[cs[8],room?'':'地点未安排',status&&status!=='正常'?status:'',seat?'座位 '+seat:''].filter(Boolean).join('；');
-    out.push({id:'jw-'+code+'-'+date+'-'+start,name,date,start,end,room,type:/期末/.test(kind)?'期末':(kind||'考试'),note,src:'jw'});
-  }
-  return out;
 }
 async function fetchExams(){
   const first=await authedReq(()=>get(EAMS+'stdExamTable.action'));
@@ -4133,11 +4039,6 @@ $('#vFree').addEventListener('click',e=>{
 $('#freeReload').onclick=()=>{queryRooms(true)};
 $('#freeQuery').onclick=()=>{queryRooms(true)};
 
-function parseRoomRows(body){
-  return [...body.matchAll(/<tr>\s*<td>(\d+)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>([^<]*)<\/td>\s*<td>\s*(\d*)\s*<\/td>/g)]
-    .map(m=>({name:m[2].trim(),building:m[3].trim(),campus:m[4].trim(),type:m[5].trim(),cap:+m[6]}))
-    .filter(r=>r.name&&r.building&&!/平台|钉钉|超星|Zoom|腾讯会议/i.test(r.name)&&!/^户外|篮球场|体育场|操场|绿地/.test(r.name));
-}
 async function fetchRoomRange(a,b){
   const data={'classroom.type.id':'','classroom.campus.id':'','classroom.building.id':'','seats':'','classroom.name':'',
     'cycleTime.cycleType':'1','cycleTime.cycleCount':'1','cycleTime.dateBegin':F.date,'cycleTime.dateEnd':F.date,

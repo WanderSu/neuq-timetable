@@ -37,4 +37,6 @@
     <color name="widget_course_line_teal">#8FBFC5</color>
     <color name="widget_course_line_violet">#B3A6D8</color>
     <color name="widget_week_accent">#2F63D6</color>
+    <!-- 小组件预览页整页底色：深色跟随 values-night -->
+    <color name="pv_bg">#F1F4F9</color>
 </resources>

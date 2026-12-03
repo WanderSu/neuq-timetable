@@ -201,7 +201,28 @@
     return a.s < b.e && b.s < a.e;
   }
 
+  /**
+   * 目标绩点反推：已修 C 学分、绩点积分 P，再修 E 学分要达到 target，
+   * 剩余这些学分平均需要多少绩点；以及「就算全拿满分」能到多少。
+   * 只是线性外推，不含重修覆盖与政策变化。
+   */
+  function targetGpa(credits, points, extra, target, scale) {
+    var c = +credits || 0, p = +points || 0, e = +extra || 0;
+    var t = +target, sc = +scale || 5;
+    if (e <= 0 || !isFinite(t)) return null;
+    var total = c + e;
+    var need = (t * total - p) / e;
+    return {
+      need: need,
+      reachable: need <= sc + 1e-9,
+      ceiling: total > 0 ? (p + e * sc) / total : null,
+      current: c > 0 ? p / c : null,
+      raise: c > 0 ? need > p / c : true
+    };
+  }
+
   return {
+    targetGpa: targetGpa,
     toMinutes: toMinutes,
     overlapsMinutes: overlapsMinutes,
     ownerTag: ownerTag,
