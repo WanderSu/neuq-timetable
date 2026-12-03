@@ -4,9 +4,9 @@
 
 - 版本：versionCode **60505** / versionName **6.5.0**
 - 安装包：`neuq-timetable-v6.5.0.apk`
-- SHA-256：`__SHA__`
+- SHA-256：`5f2677ee3b7340879abb0bf6e58218c736b9dfb619ef77bea50caaae89e2d796`
 - 签名证书 SHA-256：`1A:33:28:E4:…:D3:58`（与 6.4.1 / 6.4.2 系列同一把 keystore，可直接覆盖安装）
-- 大小：__SIZE__ 字节
+- 大小：339,511 字节
 
 ---
 
