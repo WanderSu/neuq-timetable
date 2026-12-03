@@ -155,30 +155,35 @@ public class ExamWidget extends AppWidgetProvider {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_exam);
         Next n = nextExam(c);
 
-        if (!n.ok) {
-            v.setTextViewText(R.id.exam_name, "考试倒计时");
-            v.setTextViewText(R.id.exam_num, "—");
-            v.setTextViewText(R.id.exam_unit, "");
-            v.setTextViewText(R.id.exam_when, "暂无待考安排");
-            v.setTextViewText(R.id.exam_room, "");
-            v.setImageViewBitmap(R.id.exam_ring, ring(c, 0f, false));
-        } else {
-            v.setTextViewText(R.id.exam_name, n.name);
-            float pct = progress(n.remainMs);
-            boolean urgent = n.remainMs < HOUR;
-            v.setImageViewBitmap(R.id.exam_ring, ring(c, pct, urgent));
-            /* ≥1 天按自然日显示（12/1 20:00 看 12/4 19:00 是 3 天），当天才退回小时/分钟。 */
-            v.setTextViewText(R.id.exam_num, n.days >= 1 ? String.valueOf(n.days) : number(n.remainMs));
-            v.setTextViewText(R.id.exam_unit, n.days >= 1 ? "天" : unit(n.remainMs));
-            v.setTextViewText(R.id.exam_when, n.when);
-            v.setTextViewText(R.id.exam_room, n.room);
-        }
+        fill(new Painter.Rv(v), c, n);
 
         PendingIntent open = TodayWidgetService.openApp(c);
         v.setOnClickPendingIntent(R.id.exam_root, open);
         v.setOnClickPendingIntent(R.id.exam_ring, open);
         WidgetTrace.add(c, "exam.build", n.ok ? ("remain=" + n.remainMs / 60000 + "min") : "none");
         return v;
+    }
+
+    /** 倒计时内容：桌面组件与设置页预览共用这一份，预览里看到的数字和桌面上是同一个。 */
+    static void fill(Painter v, Context c, Next n) {
+        if (!n.ok) {
+            v.text(R.id.exam_name, "考试倒计时");
+            v.text(R.id.exam_num, "—");
+            v.text(R.id.exam_unit, "");
+            v.text(R.id.exam_when, "暂无待考安排");
+            v.text(R.id.exam_room, "");
+            v.img(R.id.exam_ring, ring(c, 0f, false));
+            return;
+        }
+        v.text(R.id.exam_name, n.name);
+        float pct = progress(n.remainMs);
+        boolean urgent = n.remainMs < HOUR;
+        v.img(R.id.exam_ring, ring(c, pct, urgent));
+        /* ≥1 天按自然日显示（12/1 20:00 看 12/4 19:00 是 3 天），当天才退回小时/分钟。 */
+        v.text(R.id.exam_num, n.days >= 1 ? String.valueOf(n.days) : number(n.remainMs));
+        v.text(R.id.exam_unit, n.days >= 1 ? "天" : unit(n.remainMs));
+        v.text(R.id.exam_when, n.when);
+        v.text(R.id.exam_room, n.room);
     }
 
     /**

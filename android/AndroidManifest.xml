@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.neuq.tt" android:versionCode="60404" android:versionName="6.4.2-beta3">
+    package="com.neuq.tt" android:versionCode="60501" android:versionName="6.5.0-beta1">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -32,6 +32,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity android:name=".WidgetPreviewActivity" android:exported="false"
+            android:label="小组件预览"
+            android:configChanges="orientation|screenSize|uiMode" />
 
         <receiver android:name=".ReminderReceiver" android:exported="false" />
 

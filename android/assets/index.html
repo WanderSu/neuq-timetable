@@ -129,6 +129,14 @@ button{color:var(--title)}
   white-space:normal;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;
   -webkit-box-orient:vertical;overflow:hidden;margin-top:1px;opacity:.88}
 .blk .tm{font-variant-numeric:tabular-nums;-webkit-line-clamp:1}
+.examblk{background:linear-gradient(150deg,#E4788C,#D2556E)!important;border-left:3px solid #9E2A3C!important;color:#FFF8F9!important;z-index:3;box-shadow:0 2px 6px rgba(176,64,80,.16)}
+.examblk .nm{font-weight:700;letter-spacing:-.2px}  .examblk .tc{opacity:.78;font-variant-numeric:tabular-nums}
+html[data-theme="dark"] .examblk{background:linear-gradient(150deg,#8E3745,#6E2A36)!important;color:#FFE6EA!important}
+html[data-theme="dark"] .examblk .tc{opacity:.92}
+#examConflict .cf-head{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:650;color:#B23A48;margin-bottom:8px}
+#examConflict .cf-row{display:flex;gap:8px;padding:8px 0;border-top:1px solid rgba(0,0,0,.05);font-size:12.5px;line-height:1.5}
+#examConflict .cf-row b{flex:none;font-weight:650}  #examConflict .cf-row span{color:var(--muted,#6E7A8A)}
+html[data-theme="dark"] #examConflict .cf-head{color:#FF9AA6}
 .blk .rm{display:none}
 .blk.s1{padding:3px 2px 2px}
 .blk.s1 .nm{font-size:calc(var(--tt-course-font,10px) - .5px);-webkit-line-clamp:2;line-height:1.14}
@@ -911,6 +919,37 @@ html[data-theme="dark"] .pchip.on b{color:#0d1728}html[data-theme="dark"] .pchip
 .dist-top{display:flex;align-items:baseline;justify-content:space-between;gap:4px;font-size:9.5px;color:var(--v5-muted)}
 .dist-top b{font-size:10.5px;color:var(--v5-sub);font-variant-numeric:tabular-nums}
 .dist-bar{height:5px;border-radius:99px;background:rgba(36,91,214,.10);margin-top:4px;overflow:hidden}
+/* 学期绩点趋势 */
+.trend-head{display:flex;align-items:baseline;justify-content:space-between;padding:14px 16px 2px}
+.trend-head b{font-size:13.5px;color:var(--v5-txt)}
+.trend-head small{font-size:10.5px;color:var(--v5-muted)}
+.trend-chart{padding:6px 10px 4px}
+.trend-chart svg{width:100%;height:auto;display:block}
+.trend-axis{stroke:rgba(14,35,64,.10);stroke-width:1}
+.trend-line{fill:none;stroke:#2F63D6;stroke-width:2;stroke-linejoin:round}
+.trend-dot{fill:#2F63D6}
+.trend-v{font-size:11px;font-weight:650;fill:#22354A;text-anchor:middle}
+.trend-t{font-size:9px;fill:#6E7A8A;text-anchor:middle}
+/* 我的页：数据摘要 + 折叠分组 */
+.me-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:2px;margin-top:10px;padding:12px 6px}
+.me-stats>div{text-align:center}
+.me-stats b{display:block;font-size:17px;font-weight:700;color:var(--v5-txt);font-variant-numeric:tabular-nums;line-height:20px}
+.me-stats small{display:block;font-size:9.5px;color:var(--v5-muted);margin-top:3px}
+.foldhead{cursor:pointer;user-select:none}
+.foldhead .chev{display:inline-block;font-style:normal;margin-left:4px;transition:transform .18s ease;transform:rotate(90deg)}
+.foldhead[aria-expanded="true"] .chev{transform:rotate(-90deg)}
+.foldbody{animation:fadeIn .18s ease}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-2px)}to{opacity:1;transform:none}}
+
+.trend-bars{display:flex;align-items:flex-end;gap:10px;padding:10px 16px 14px}
+.trend-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:5px}
+.trend-val{font-size:11.5px;font-weight:650;color:var(--v5-sub);font-variant-numeric:tabular-nums}
+.trend-col.on .trend-val{color:#245BD6}
+.trend-track{width:100%;height:74px;display:flex;align-items:flex-end}
+.trend-fill{width:100%;border-radius:6px 6px 3px 3px;background:linear-gradient(180deg,rgba(47,99,214,.9),rgba(47,99,214,.55));min-height:6px}
+.trend-col.on .trend-fill{background:linear-gradient(180deg,#2F63D6,#6B93E4)}
+.trend-cap{font-size:9.5px;color:var(--v5-muted);text-align:center;line-height:12px;white-space:nowrap}
+.trend-col.on .trend-cap{color:var(--v5-sub);font-weight:600}
 .dist-bar i{display:block;height:100%;border-radius:99px;background:var(--v5-accent);transition:width .35s ease}
 .gterms{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;margin-top:13px;padding-bottom:2px;scrollbar-width:none}
 .gterms::-webkit-scrollbar{display:none}
@@ -1202,6 +1241,8 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
 .news li::marker{color:var(--muted)}
 </style>
 <script src="js/core.js"></script>
+<script src="js/schedule.js"></script>
+<script src="js/chart.js"></script>
 </head>
 <body>
 
@@ -1316,6 +1357,10 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="grade-dist" id="gDist"></div>
         <div class="chips gterms" id="gTerms"></div>
       </div>
+      <div class="card" id="gTrendCard" style="padding-bottom:2px;display:none">
+        <div class="trend-head"><b>学期绩点趋势</b><small id="gTrendTip">按学期加权 · 5.0 制</small></div>
+        <div class="trend-chart" id="gTrend"></div>
+      </div>
       <div class="card grade-list-card" id="gList" style="padding:4px 14px 8px"></div>
       <div class="gnote" id="gRule">按《东秦教〔2025〕17号》计算：百分制 Y=X/10−5（60–100），五级制按 95/85/75/65/0 折算；缓考、两级分制、通识选修、辅修/微专业/双学位不计入。数据只读教务。</div>
     </div>
@@ -1326,6 +1371,7 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div><h1>考试</h1><p>期末考试自动同步，期中与随堂手动记录</p></div>
         <span class="page-chip" id="examCountChip">—</span>
       </div>
+      <div id="examConflict" class="card" style="display:none"></div>
       <div class="card exam-hero">
         <div class="exam-kicker"><span>下一场</span><span id="examNextBadge"></span></div>
         <div id="examNext"><div class="empty">还没有考试安排<br>期中、随堂考试老师通知后手动加进来</div></div>
@@ -1353,6 +1399,12 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
           <small id="meSid">—</small>
         </div>
         <span class="badge info">本机</span>
+      </div>
+      <div class="card me-stats">
+        <div><b id="msStd">—</b><small>课表条目</small></div>
+        <div><b id="msCourse">—</b><small>门课</small></div>
+        <div><b id="msExam">—</b><small>考试</small></div>
+        <div><b id="msGrade">—</b><small>成绩</small></div>
       </div>
       <div class="section-head page-section"><span>账号与同步</span><small id="meSyncShort">—</small></div>
       <div class="card info-card">
@@ -1399,7 +1451,8 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <button class="btn ghost sm" id="channelSet" style="margin-top:8px">声音 / 震动 / 悬浮通知</button>
         <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
       </div>
-      <div class="section-head page-section"><span>后台运行</span><small>提醒和组件更可靠</small></div>
+      <div class="section-head page-section foldhead" id="foldBgHead" role="button" aria-expanded="false"><span>后台运行</span><small>提醒和组件更可靠<i class="chev">›</i></small></div>
+      <div class="foldbody" id="foldBg" style="display:none">
       <div class="card settings-card">
         <div class="setrow"><div class="sl"><b>电池优化</b><small id="batteryOptState">正在检查…</small></div></div>
         <div class="hint" id="batteryOptHint">系统限制后台运行会让提醒延迟、桌面小组件更新不及时。</div>
@@ -1407,12 +1460,15 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <button class="btn ghost sm" id="autostartBtn" style="margin-top:8px">打开自启动 / 后台运行管理</button>
         <div class="hint" style="margin-top:6px">「自启动」由各品牌自己的管家管理，入口不统一：小米在「自启动」，华为 / 荣耀在「应用启动管理」，OPPO / vivo 在「自启动管理」。默认会打开对应页面，找不到时退回本应用详情页。</div>
       </div>
-      <div class="section-head page-section"><span>课表外观</span><small>显示与样式</small></div>
+      </div>
+      <div class="section-head page-section foldhead" id="foldLookHead" role="button" aria-expanded="false"><span>课表外观</span><small>显示与样式<i class="chev">›</i></small></div>
+      <div class="foldbody" id="foldLook" style="display:none">
       <div class="card settings-card">
         <div class="setrow"><div class="sl"><b>显示周六</b></div><label class="sw"><input type="checkbox" id="cfgSat"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>显示周日</b></div><label class="sw"><input type="checkbox" id="cfgSun"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>显示非本周课程</b><small>非本周课程会变淡并标注</small></div><label class="sw"><input type="checkbox" id="cfgNonWeek"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>网格辅助线</b></div><label class="sw"><input type="checkbox" id="cfgGrid"><i></i></label></div>
+        <div class="setrow"><div class="sl"><b>课表显示考试</b><small>有考试的节次叠加红色块</small></div><label class="sw"><input type="checkbox" id="cfgShowExams"><i></i></label></div>
         <div class="cfgrow"><label>格子高度</label><input class="txt num" id="cfgCellH" type="number" min="30" max="72" step="1" placeholder=""><span class="unit">30–72 dp</span></div>
 
       </div>
@@ -1453,10 +1509,12 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="cfgrow"><label>表头/时间色</label><input class="txt" id="cfgTimeText" type="text" placeholder="默认留空"><input class="cpick" id="cfgTimeTextPick" type="color" value="#666666"></div>
         <button class="btn ghost sm" id="cfgReset" style="margin-top:10px">恢复默认外观</button>
       </div>
+      </div>
       <div class="section-head page-section"><span>桌面与导出</span><small>离开 App 也能用</small></div>
       <div class="card settings-card">
         <div class="setrow" id="widgetDevTrigger"><div class="sl"><b>桌面小组件</b><small>4×2 今日课程 · 4×2 今明两天 · 4×4 本周课程 · 2×2 考试倒计时</small></div></div>
         <div class="hint">长按桌面空白 → 小组件 → 找到「东秦课表」，可添加「今日课程」或「本周课程」。内容随课表和上课进度自动更新。</div>
+        <button class="btn ghost sm" id="widgetPreview" style="margin-top:8px">预览小组件样式</button>
         <button class="btn ghost sm" id="widgetNow" style="margin-top:8px">立即刷新小组件</button>
         <button class="btn ghost sm" id="widgetRestore" style="margin-top:8px">恢复课表组件</button>
         <!-- 开发者排障入口：默认隐藏，长按「桌面小组件」标题 1.2 秒显示/隐藏 -->
@@ -1473,6 +1531,10 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
       </div>
       <div class="section-head page-section"><span>数据与账号</span><small>只存本机</small></div>
       <div class="card settings-card">
+        <div id="bakRow" style="display:none;margin-bottom:10px">
+          <div class="setrow"><div class="sl"><b>上一账号的备份</b><small id="bakWho">—</small></div></div>
+          <button class="btn ghost sm" id="restoreBak">恢复到这台设备</button>
+        </div>
         <button class="btn sm" id="resync" style="margin-bottom:8px">重新导入课表</button>
         <button class="btn ghost sm" id="toLogin" style="margin-bottom:8px">退出登录（保留课表）</button>
         <button class="btn ghost sm" id="clearCache" style="margin-bottom:8px">仅清除缓存</button>
@@ -1571,7 +1633,7 @@ const CFG_KEY='neuq_cfg_v1';
 const CFG_DEF={
   theme:'auto',remind:false,lead:10,alarmClock:false,
   /* 课表外观 */
-  showSat:true,showSun:true,showNonWeek:false,gridLines:true,
+  showSat:true,showSun:true,showNonWeek:false,gridLines:true,showExams:true,
   cellH:46,cellRadius:5,cellOpacity:100,nonWeekOpacity:45,
   courseFont:10,headFont:12,showPeriodTime:true,timeInCell:false,placeInCell:true,teacherInCell:true,
   textCenterH:false,textCenterV:false,
@@ -2303,6 +2365,27 @@ function renderGrade() {
     ? '剔除 ' + (rows.length - graded.length) + ' 门 · ' + scale + '.0 制学分加权'
     : scale + '.0 制学分加权 · 只读教务数据';
 
+  /* 学期绩点趋势：折线，Y 轴按数据区间自适应（留余量，避免全挤在一起） */
+  const trendEl = $('#gTrend'), trendCard = $('#gTrendCard');
+  if (trendEl && trendCard) {
+    const allTerms = [...new Set((g.rows || []).map(r => r.term))].slice()
+      .sort((x, y) => ts.indexOf(y) - ts.indexOf(x));   /* ts 是新→旧，反转成旧→新 */
+    if (allTerms.length < 2) { trendCard.style.display = 'none'; }
+    else {
+      trendCard.style.display = '';
+      const tip = $('#gTrendTip'); if (tip) tip.textContent = '按学期加权 · ' + scale + '.0 制';
+      const items = allTerms.map(t => {
+        const rs = (g.rows || []).filter(r => r.term === t);
+        const gr = rs.filter(r => !gradeExcluded(r) && courseGp(r) !== null);
+        const gpW = gr.reduce((acc, r) => { const c = parseFloat(r.credit) || 0; return acc + ((c && courseGp(r) !== null) ? c : 0); }, 0);
+        const gpCr = gr.reduce((acc, r) => { const c = parseFloat(r.credit) || 0, gp = courseGp(r); return acc + ((c && gp !== null) ? c * gp : 0); }, 0);
+        return { t, v: gpW ? gpCr / gpW : null, n: gr.length };
+      });
+      trendEl.innerHTML = NEUQChart.trendSVG(items, scale, esc);
+
+    }
+  }
+
   const bands = [
     { l: '90+', n: graded.filter(r => { const v = gradeNum(r); return v !== null && v >= 90; }).length },
     { l: '80-89', n: graded.filter(r => { const v = gradeNum(r); return v !== null && v >= 80 && v < 90; }).length },
@@ -2656,6 +2739,10 @@ function ttDays(){
   return days.length?days:[1,2,3,4,5];
 }
 function ttColMap(days){ const m={}; days.forEach((d,i)=>m[d]=i+2); return m; }
+/* ── 统一日程模型：换算与冲突判断都在 assets/js/schedule.js（纯函数，node --test 覆盖），这里只绑参数 ── */
+function slotOfMin(m){ return NEUQSched.slotOfMin(m, PERIODS, toMinutes); }
+function schedOf(w){ const base=(DB&&DB.base)||{}; return NEUQSched.schedule(activities(), (DB&&DB.exams)||[], w, base.week1, PERIODS, toMinutes); }
+function examConflicts(){ const base=(DB&&DB.base)||{}; return NEUQSched.conflicts((DB&&DB.exams)||[], activities(), base.week1, PERIODS, toMinutes, overlapsMinutes); }
 function buildTT(w){
   const hasDate=!!DB.base.week1;
   const mon=hasDate?new Date(parseYmd(DB.base.week1).getTime()+(w-1)*7*DAY):null;
@@ -2683,14 +2770,19 @@ function buildTT(w){
     });
   }
   const vis=blocks.filter(b=>colMap[b.day]);
+  /* 考试优先：与考试同一节次的课程块裁到不重叠的那一段，被完全盖住的不画（与 neuq-one 的处理一致） */
+  const examRanges=(CFG.showExams&&hasDate)?schedOf(w).exams.map(ex=>{
+    const r0=slotOfMin(ex.s), r1=Math.max(r0,slotOfMin(Math.max(ex.e2-1,ex.s))); return {day:ex.day,s:r0,e:r1,raw:ex}; }):[];
   let g=todayI>=0?'<div class="todaycol" style="grid-row:1 / span 12;grid-column:'+(todayI+2)+'"></div>':'';
   for(let p=1;p<=12;p++){
     const tm = CFG.showPeriodTime ? (PERIODS[p-1][0]+'<br>'+PERIODS[p-1][1]) : '';
     g+='<div class="tt" style="grid-row:'+p+'"><b>'+p+'</b>'+tm+'</div>';
     g+='<div class="cell" style="grid-row:'+p+';grid-column:2 / span '+days.length+';border-left:0"></div>';
   }
-  vis.forEach((b,i)=>{
-    const c=colorOf(b.name), span=b.end-b.start+1;
+  const draw=examRanges.length?NEUQSched.trimToExams(vis,examRanges):vis.map(b=>({block:b,gs:b.start,ge:b.end}));
+  draw.forEach((it,i)=>{
+    const b=it.block, gs=it.gs, span=it.ge-it.gs+1;
+    const c=colorOf(b.name);
     const scls=span<=1?' s1':(span>=3?' s3':' s2');
     const disp=b.name||'';
     const t1=PERIODS[b.start-1][0], t2=PERIODS[Math.min(b.end,12)-1][1];
@@ -2719,12 +2811,22 @@ function buildTT(w){
       extra+=';border:1px '+(CFG.cellBorderDashed?'dashed':'solid')+' '+bc;
       borderLeft='2.5px solid '+c[2];
     }
-    const style='grid-row:'+b.start+' / span '+span+';grid-column:'+colMap[b.day]+
+    const style='grid-row:'+gs+' / span '+span+';grid-column:'+colMap[b.day]+
        ';background:'+bg+';color:'+fg+extra+';border-left:'+borderLeft;
     g+='<div class="blk'+scls+(b.manual?' manual':'')+(b.cancelled?' cancelled':'')+(b.nonweek?' nonweek':'')+'" data-i="'+i+'" style="'+style+'">'+
        '<div class="nm'+(disp.length>4?' long':'')+'">'+esc(disp)+'</div>'+info.join('')+
        '</div>';
   });
+  if(CFG.showExams&&hasDate){
+    examRanges.forEach(x=>{
+      const ex=x.raw;
+      if(!colMap[ex.day]) return;
+      const r0=x.s, r1=x.e;
+      const span=Math.max(1,Math.min(13-r0,r1-r0+1));
+      g+='<div class="blk examblk" style="grid-row:'+r0+' / span '+span+';grid-column:'+colMap[ex.day]+'">'+
+         '<div class="nm">'+esc(ex.name||'考试')+'</div><div class="tc">考试 '+(esc(ex.start||'')+(ex.end?'-'+esc(ex.end):''))+'</div></div>';
+    });
+  }
   return {dh:h, g:g, blocks:vis, hasDate:hasDate, mon:mon, todayI:todayI, days:days};
 }
 
@@ -3201,8 +3303,24 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.4.2-beta3';
+const APP_VER_FALLBACK='6.5.0-beta1';
 const CHANGELOG={
+  '6.5.0-beta1':{from:'6.4.2-beta3',groups:[
+    {t:'日程与考试',items:[
+      '课程和考试落成同一个模型（周次 + 星期 + 起止分钟），课表里把考试按节次画成红块，与考试同段的课块自动裁到不重叠的一段',
+      '考试页顶部新增冲突提示：一场考试与哪些课、或与另一场考试时间重叠，列出日期与时间段；首尾相接（9:35 下课 / 9:35 开考）不算冲突',
+      '半开区间判重与时间解析抽成纯函数 toMinutes / overlapsMinutes，配两条单测'
+    ]},
+    {t:'小组件',items:[
+      '今日、周课表、考试三种组件的填充逻辑抽成共用实现（Painter 画笔 + WidgetRow 行模型），桌面组件与预览页画的是同一份代码',
+      '「我的 → 桌面小组件」新增「预览小组件样式」：打开原生预览页，用真实 res/layout inflate 三种组件、灌当前快照，看到的就是加到桌面后的样子'
+    ]},
+    {t:'成绩与我的',items:[
+      '成绩页新增 GPA 趋势折线图：按学期从旧到新，纵轴按数据区间自适应，两个学期以上才显示',
+      '「我的」页顶部改成四格数据条（课表条目 / 门课 / 考试 / 成绩），课表外观与后台运行收进可折叠分组，页面高度从 4318 降到 2216',
+      '账号隔离：登录学号与本机数据不一致时先弹窗确认，旧数据打包备份后才切新账号；新增「恢复备份」入口，备份按学号散列标识分开存放'
+    ]}
+  ]},
   '6.4.2-beta3':{from:'6.4.2-beta2',groups:[
     {t:'只改骨架，不改功能',items:[
       '检查更新的通道分流抽成纯函数 pickRelease（连堂 9 条 + 版本 9 条 + 桥契约 4 条，全在 node --test 里跑）',
@@ -3563,6 +3681,20 @@ function renderExam(){
   const tip=$('#examSyncTip');
   if(tip) tip.textContent=DB&&DB.examSync?('期末已同步：'+DB.examSync.batch+' · '+new Date(DB.examSync.ts).toLocaleDateString('zh-CN')):'期末考试从教务「我的考试」读取；期中、随堂仍手动添加。';
   const sort=$('#examSortTip'); if(sort) sort.textContent='按日期 · 由近及远';
+  const cfBox=$('#examConflict');
+  if(cfBox){
+    const cf=examConflicts();
+    if(!cf.length){ cfBox.style.display='none'; cfBox.innerHTML=''; }
+    else{
+      cfBox.style.display='';
+      const grp={};
+      cf.forEach(c=>{ const g=grp[c.id]=grp[c.id]||{name:c.name,date:c.date,time:c.mine,others:[]}; g.others.push(c.kind==='exam'?'考试「'+c.other+'」':c.other.replace(/（.*$/,'')); });
+      const rows=Object.keys(grp).map(k=>grp[k]);
+      cfBox.innerHTML='<div class="cf-head">⚠ '+rows.length+' 场考试与上课时间重叠</div>'+rows.map(c=>
+        '<div class="cf-row"><b>'+esc(c.name)+'</b><span>'+esc(c.date.slice(5))+' '+esc(c.time)+' · 与 '+
+        esc(c.others.slice(0,2).join('、'))+(c.others.length>2?' 等 '+c.others.length+' 门':'')+' 重叠</span></div>').join('');
+    }
+  }
   const box=$('#examNext');
   if(box){
     if(!next) box.innerHTML='<div class="empty">还没有考试安排<br>期中、随堂考试老师通知后手动加进来</div>';
@@ -4320,6 +4452,51 @@ function renderMe(){
     (DB.manual.length?' · '+DB.manual.length+' 条手动':'')+
     (DB.exams&&DB.exams.length?(' · 考试 '+DB.exams.length+' 场'):'')+
     (DB.grades&&DB.grades.rows?(' · 成绩 '+DB.grades.rows.length+' 门'):'');
+  /* 顶部数据摘要 + 折叠分组 */
+  const ms=(id,v)=>{ const el=$('#'+id); if(el) el.textContent = (v==null?'—':v); };
+  ms('msStd', DB.std?DB.std.length:0);
+  ms('msCourse', courseList().length);
+  ms('msExam', (DB.exams&&DB.exams.length)||0);
+  ms('msGrade', (DB.grades&&DB.grades.rows)?DB.grades.rows.length:0);
+  ['foldLook','foldBg'].forEach(function(fid){
+    const h=$('#'+fid+'Head'), b=$('#'+fid);
+    if(!h||!b||h._bound) return;
+    h._bound=true;
+    h.onclick=function(){
+      const open = (b.style.display==='none'||!b.style.display);
+      b.style.display = open?'':'none';
+      h.setAttribute('aria-expanded', open?'true':'false');
+    };
+  });
+  const baks=listBaks();
+  const brow=$('#bakRow');
+  if(brow){
+    brow.style.display=baks.length?'':'none';
+    const bw=$('#bakWho');
+    if(bw) bw.textContent=baks.length?('学号 '+(baks[baks.length-1].sid||'未知')):'—';
+  }
+  const rbtn=$('#restoreBak');
+  if(rbtn&&!rbtn._bound){
+    rbtn._bound=true;
+    rbtn.onclick=function(){
+      const bs=listBaks(); if(!bs.length) return;
+      const bb=bs[bs.length-1];
+      const cur=(DB&&DB.base&&DB.base.sid)||'';
+      sheet('恢复备份',
+        '<div style="padding:2px 2px 8px"><div class="hint">将把本机数据恢复为 <b>'+esc(bb.sid||'未知账号')+'</b> 的备份。</div>'+
+        '<div class="hint" style="margin-top:6px">当前账号'+(cur?('（'+esc(cur)+'）'):'')+'的本地数据会再备份一份，不会直接丢掉。</div></div>',
+        [{t:'恢复并重启',c:'',fn:function(){
+            try{
+              if(DB) localStorage.setItem('neuq_app_bak_'+((DB.owner)||'cur'), JSON.stringify(DB));
+              const v=localStorage.getItem(bb.key);
+              if(v){ localStorage.setItem(KEY,v); }
+              localStorage.removeItem(bb.key); localStorage.removeItem(bb.key+'_sid');
+            }catch(e){}
+            location.reload();
+          }},
+         {t:'取消',c:'ghost',fn:closeSheet}]);
+    };
+  }
   const lc=DB.lastChanges&&DB.lastChanges.items||[];
   const cc=$('#changeCard');
   if(cc){ cc.style.display=lc.length?'':'none'; $('#changeSum').textContent=lc.length?('上次同步 '+lc.length+' 处变化 · '+new Date(DB.lastChanges.ts).toLocaleString('zh-CN',{hour12:false})):'—'; }
@@ -4338,7 +4515,7 @@ function syncSettingsUI(){
 function syncAppearanceUI(){
   const set=(id,v)=>{ const el=$(id); if(!el) return; if(el.type==='checkbox') el.checked=!!v; else el.value=v==null?'':v; };
   set('#cfgSat',CFG.showSat); set('#cfgSun',CFG.showSun); set('#cfgNonWeek',CFG.showNonWeek);
-  set('#cfgGrid',CFG.gridLines);
+  set('#cfgGrid',CFG.gridLines); set('#cfgShowExams',CFG.showExams);
   set('#cfgCellH',CFG.cellH); set('#cfgRadius',CFG.cellRadius);
   set('#cfgOpacity',CFG.cellOpacity); set('#cfgNonWeekOp',CFG.nonWeekOpacity);
   set('#cfgBorder',CFG.cellBorder); set('#cfgBorderColor',CFG.cellBorderColor);
@@ -4489,6 +4666,7 @@ function bindAppearance(){
   on('#cfgSun',e=>{ CFG.showSun=e.target.checked; saveApply(); });
   on('#cfgNonWeek',e=>{ CFG.showNonWeek=e.target.checked; saveApply(); });
   on('#cfgGrid',e=>{ CFG.gridLines=e.target.checked; saveApply(); });
+  on('#cfgShowExams',e=>{ CFG.showExams=e.target.checked; saveApply(); renderExam(); });
   onIn('#cfgCellH',e=>{ CFG.cellH=clamp(e.target.value,30,72); saveApply(); });
   onIn('#cfgRadius',e=>{ CFG.cellRadius=clamp(e.target.value,0,20); saveApply(); });
   onIn('#cfgOpacity',e=>{ CFG.cellOpacity=clamp(e.target.value,20,100); saveApply(); });
@@ -4598,6 +4776,10 @@ $('#autostartBtn').onclick=()=>{
   ['touchstart','mousedown'].forEach(ev=>t.addEventListener(ev,start));
   ['touchend','touchcancel','mouseup','mouseleave'].forEach(ev=>t.addEventListener(ev,stop));
 })();
+$('#widgetPreview').onclick=()=>{
+  if(window.Neuq&&Neuq.openWidgetPreview) Neuq.openWidgetPreview();
+  else toast('需要用 App 打开才能预览小组件');
+};
 $('#widgetNow').onclick=()=>{ pushWidget(); toast('小组件已刷新'); };
 
 /* ============ 桌面组件排障 ============ */
@@ -4774,23 +4956,52 @@ function showLogin(keep){
   $('#sid').value=''; $('#pwd').value=''; hideErr();
   try{ localStorage.removeItem('neuq_pwd'); }catch(e){}
 }
+function listBaks(){
+  const out=[];
+  try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i);
+      if(!k||k.indexOf('neuq_app_bak_')!==0||k.slice(-4)==='_sid') continue;
+      out.push({key:k,sid:localStorage.getItem(k+'_sid')||'',ts:0}); } }catch(e){}
+  return out;
+}
+function backupAccount(tag,sid){
+  try{ localStorage.setItem('neuq_app_bak_'+tag, JSON.stringify(DB));
+    localStorage.setItem('neuq_app_bak_'+tag+'_sid', String(sid||'')); }catch(e){}
+}
 $('#doLogin').onclick=async()=>{
   const sid=$('#sid').value.trim(), pwd=$('#pwd').value;
   if(!sid||!pwd) return showErr('请输入学号和密码');
   const remember=!!$('#remember').checked;
+  const prevSid=(DB&&DB.base&&DB.base.sid)||'';
+  const hasData=!!(DB&&DB.base&&DB.std&&DB.std.length);
+  /* 本机存的是另一个学号的数据：先备份再切换，避免两届/两个账号的数据互相覆盖 */
+  if(hasData&&prevSid&&prevSid!==sid){
+    const tag=DB.owner||((window.NEUQCore&&NEUQCore.ownerTag)?NEUQCore.ownerTag(prevSid):'');
+    sheet('换一个账号登录',
+      '<div style="padding:2px 2px 8px">'+
+      '<div class="hint">本机现在保存的是 <b>'+esc(prevSid)+'</b> 的课表、成绩和考试记录。</div>'+
+      '<div class="hint" style="margin-top:6px">登录 <b>'+esc(sid)+'</b> 后，旧数据会先打包备份到本机，再按新账号重新同步；两边的课表、成绩与手动修改不会混在一起。</div>'+
+      '</div>',
+      [{t:'备份旧数据并切换',c:'',fn:()=>{ closeSheet(); backupAccount(tag,prevSid); runLogin(sid,pwd,remember,{fresh:true}); }},
+       {t:'取消',c:'ghost',fn:closeSheet}]);
+    return;
+  }
+  runLogin(sid,pwd,remember);
+};
+async function runLogin(sid,pwd,remember,opts){
   /* 先清掉旧账号的记住密码，失败时也不会继续自动登录旧账号。 */
   try{ if(window.Neuq&&Neuq.clearSavedPassword) Neuq.clearSavedPassword(); }catch(e){}
-  const ok=await doSync(sid,pwd);
+  const ok=await doSync(sid,pwd,opts);
   /* 只有成功登录后才把“记住密码”写入 Keystore；失败不保存凭据。 */
   if(ok){
     try{ if(remember&&window.Neuq&&Neuq.savePassword) markPwdSaved(Neuq.savePassword(pwd)); else if(window.Neuq&&Neuq.clearSavedPassword) Neuq.clearSavedPassword(); }catch(e){}
   }
-};
+}
 function showErr(m){ const e=$('#loginErr'); e.textContent=m; e.style.display='block'; }
 function hideErr(){ $('#loginErr').style.display='none'; }
 
 async function doSync(sid,pwd,opts){
   const overwrite=!!(opts&&opts.overwrite);
+  const fresh=!!(opts&&opts.fresh);
   hideErr();
   $('#doLogin').disabled=true; $('#loginSync').style.display='block';
   $('#lsBar').style.width='5%'; $('#lsSp').textContent='';
@@ -4798,7 +5009,7 @@ async function doSync(sid,pwd,opts){
   try{
     const res=await syncAll(sid,pwd,step);
     step('正在保存…',.9);
-    const old=DB||{hidden:[],manual:[],courses:[]};
+    const old=fresh?{hidden:[],manual:[],courses:[]}:(DB||{hidden:[],manual:[],courses:[]});
     const prevStd=DB&&DB.std?DB.std:null;
     const changes=diffStd(prevStd,res.std);
     const oldId=old.base?(old.base.semId||old.base.term||''):'';
@@ -4812,7 +5023,7 @@ async function doSync(sid,pwd,opts){
     }
     const same=oldId&&newId&&oldId===newId;
     const t=byTerm[newId]||{};
-    DB={base:res.base,sid,std:res.std,cls:res.cls,courses:res.courses,ts:res.ts,
+    DB={owner:(window.NEUQCore&&NEUQCore.ownerTag)?NEUQCore.ownerTag(sid):'',base:res.base,sid,std:res.std,cls:res.cls,courses:res.courses,ts:res.ts,
       ids:res.ids||[],semis:res.semis||[],grades:res.grades||old.grades||null,
       byTerm,schemaV:2,
       calendarAnchor:res.calendarAnchor||old.calendarAnchor||{term:res.base.term,week1:res.base.week1},

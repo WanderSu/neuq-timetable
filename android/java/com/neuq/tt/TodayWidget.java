@@ -247,7 +247,7 @@ public class TodayWidget extends AppWidgetProvider {
     }
 
     /** 空态文案：优先提示明天第一节课，避免组件只剩一句「没有课」。 */
-    private static String emptyText(WidgetData d) {
+    static String emptyText(WidgetData d) {
         if (!d.valid()) return "还没有课表\n打开 App 完成一次同步";
         if (d.todayIndex() < 0) return "本周课表待同步\n打开 App 刷新";
         JSONObject t = d.tomorrowFirst();

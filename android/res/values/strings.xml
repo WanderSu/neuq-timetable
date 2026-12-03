@@ -8,4 +8,9 @@
     <string name="widget_days_desc">今天与明天的课程，分组显示，可上下滑动</string>
     <string name="widget_exam_name">考试倒计时</string>
     <string name="widget_exam_desc">显示离最近一场考试还有多久</string>
+    <string name="pv_title">小组件预览</string>
+    <string name="pv_desc">桌面小组件用的是同一套布局和同一份课表快照，这里看到的就是加到桌面上之后的样子。</string>
+    <string name="pv_today">今日课表 · 4×2</string>
+    <string name="pv_week">周课表 · 5×5</string>
+    <string name="pv_exam">考试倒计时 · 2×2</string>
 </resources>

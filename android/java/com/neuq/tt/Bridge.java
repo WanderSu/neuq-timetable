@@ -491,6 +491,19 @@ public class Bridge {
         return o.toString();
     }
 
+    /** 设置页里的「小组件预览」：打开一个原生页面，用真实布局 + 当前快照画四种组件。 */
+    @JavascriptInterface
+    public void openWidgetPreview() {
+        if (!(ctx instanceof Activity)) return;
+        final Activity a = (Activity) ctx;
+        a.runOnUiThread(new Runnable() {
+            public void run() {
+                try { a.startActivity(new Intent(a, WidgetPreviewActivity.class)); }
+                catch (Exception ignored) {}
+            }
+        });
+    }
+
     @JavascriptInterface
     public void openNotifSettings() {
         if (!(ctx instanceof Activity)) return;

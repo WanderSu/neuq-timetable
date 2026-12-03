@@ -56,6 +56,7 @@ final class BridgeContract {
         "restoreWidget",
         "shareScreenshot",
         "exportFile",
+        "openWidgetPreview",
     };
 
     private BridgeContract() {}

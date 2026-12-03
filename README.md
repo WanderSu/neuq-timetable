@@ -29,13 +29,14 @@
 
 - **课表**：按周查看 7×12 节次，左右滑动切周，点课程看教师/教室/周次。
 - **空教室**：选日期和节次，按校区、楼栋、类型、容量筛选空闲教室。
-- **成绩**：汇总历史成绩，按学校 5.0 制计算 GPA、学分加权均分和分数段。
-- **考试**：同步期末安排，也可以手动记录期中、随堂、补考；每场考试可单独设置开考前 30 分钟 / 1 小时 / 2 小时提醒；倒计时按自然日显示（今天 / 明天 / 后天 / N 天后），开考后变「进行中」。
-- **桌面组件**：今日课表、今明两天课表、周课表、考试倒计时四种组件，课程可上下滑动，点一下打开 App。
+- **成绩**：汇总历史成绩，按学校 5.0 制计算 GPA、学分加权均分和分数段，顶部按学期画绩点趋势折线（两个学期以上才出现，纵轴随数据区间自适应）。
+- **考试**：同步期末安排，也可以手动记录期中、随堂、补考；开考周会按节次画进课表（红块优先，被压到的课块自动裁到不重叠的一段），并与课程时间比对，在考试页顶部列出「哪场考试和哪几门课重叠」；每场考试可单独设置开考前 30 分钟 / 1 小时 / 2 小时提醒；倒计时按自然日显示（今天 / 明天 / 后天 / N 天后），开考后变「进行中」。
+- **桌面组件**：今日课表、今明两天课表、周课表、考试倒计时四种组件，课程可上下滑动，点一下打开 App；「我的 → 桌面小组件 → 预览小组件样式」会用真实布局和当前快照画出三种组件，看的就是加到桌面后的样子。
 - **提醒**：上课提醒可设提前 5/10/15/20/30 分钟；考试提醒按场设置，两者是独立的通知渠道，默认带提示音、震动与横幅；同一时段的多条提醒会折叠成一条汇总。
 - **提醒方式**：可选「系统闹钟方式」，按 `setAlarmClock` 排程，不受省电策略限制（状态栏会出现闹钟图标）。
 - **导出**：课表可导出 ICS 日历，或分享本周长图。
 - **手动调整**：补课、调课、停课、整天停课、隐藏课程都可以在本机改，也可以把某一天的全部课程整体移到别的星期。
+- **换账号**：学号与本机数据不一致时先弹窗确认，旧数据按学号备份后才切换；「我的」里有「恢复备份」，两份数据不会混在一起。
 - **外观**：可隐藏周六/周日、显示非本周课程、显示网格辅助线；调整格子高度与圆角、格子与文字的透明度、背景纯色或图片、界面文字颜色，关闭节数栏时间后节数居中。
 - **更新**：在「我的」里手动检查 GitHub 最新版本，可切换「正式版 / 测试版」两个通道；发现更新可下载并拉起系统安装器（不自动联网、不后台下载）。国内网络会自动走加速镜像，某个源失败会换下一个。
 
@@ -123,7 +124,7 @@ v6.0 已把手动补课、隐藏课程和手动考试按学期隔离；切换学
 
 ## 技术说明
 
-工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在 `assets/index.html` 里。纯逻辑（连堂合并、版本比较、更新通道分流、桥方法清单）抽在 `assets/js/core.js`，可以直接用 `node --test` 跑，不必进 Android 环境。
+工程是「原生 Android 壳 + 单文件 H5」：原生层负责 WebView、网络、凭据、提醒、桌面组件和导出；界面、同步解析、周次与成绩计算、`localStorage` 数据模型都在 `assets/index.html` 里。纯逻辑抽在 `assets/js/`：`core.js`（连堂合并、版本比较、更新通道分流、桥方法清单）、`schedule.js`（课程与考试展开成同一套「周次 + 星期 + 起止分钟」坐标、冲突判断、考试压盖时的课块裁切）、`chart.js`（GPA 趋势折线）。三者都可以直接用 `node --test` 跑，不必进 Android 环境。
 
 构建用 Gradle（AGP 8.6.1 + Gradle 8.7，需要 **JDK 17**）；`android/build.sh` 保留为没装 Gradle 时的兜底。不使用 AndroidX、Compose 或 Material 3。
 
@@ -141,11 +142,13 @@ android/
   app/src/test/java/          # JVM 单测（31 条）
   assets/index.html           # 单文件 H5：界面、业务、本地数据
   assets/js/core.js           # 纯函数：连堂合并、版本比较、通道分流、桥契约
-  java/com/neuq/tt/           # 22 个类：壳、网络桥、凭据、提醒、组件、导出
+  assets/js/schedule.js       # 纯函数：统一日程模型、冲突判断、考试压盖裁切
+  assets/js/chart.js          # 纯函数：GPA 趋势折线 SVG
+  java/com/neuq/tt/           # 25 个类：壳、网络桥、凭据、提醒、组件、导出
   res/                        # 主题、组件布局、XML 规则、图标
 tools/
   ecj.jar                     # build.sh 的编译依赖
-  test/                       # JS 单测（22 条）
+  test/                       # JS 单测（33 条）
   check-structure.sh          # 依赖方向检查（6 条）
   update-lint-baseline.sh     # 重新冻结 lint 基线
 docs/
@@ -168,10 +171,12 @@ MainActivity
   ├─ Reschedule / BootReceiver            开机与改时区后的统一重排入口
   ├─ Notif                通知渠道（高优先级声音/震动/横幅）与折叠汇总
   ├─ TodayWidget / DaysWidget / WeekWidget / ExamWidget + 两个 RemoteViews Service
+  ├─ Painter / WidgetRow     组件的"画笔"与行模型：RemoteViews 和预览页共用同一份填充代码
+  ├─ WidgetPreviewActivity   设置页的小组件预览（inflate 真实布局 + 当前快照）
   └─ ExportProvider / PowerSettings / WidgetData / WidgetTrace / BridgeContract
 ```
 
-### 模块职责（22 个类）
+### 模块职责（25 个类）
 
 | 类 | 责任 |
 |---|---|
@@ -187,6 +192,8 @@ MainActivity
 | `Notif` | 通知渠道、声音震动、同组折叠汇总、发不出去时留痕 |
 | `TodayWidget` / `DaysWidget` / `WeekWidget` / `ExamWidget` | 桌面组件（今日 / 今明 / 周课表 / 考试倒计时） |
 | `TodayWidgetService` / `DaysWidgetService` | 组件列表数据源（集合型 RemoteViews） |
+| `Painter` / `WidgetRow` | 组件填充的抽象画笔（RemoteViews / 真实 View 两种实现）与今日行的数据模型 |
+| `WidgetPreviewActivity` | 「我的」里的小组件预览：inflate 真实布局，调同一套渲染代码 |
 | `WidgetData` / `WidgetTrace` | 组件快照与时间换算、诊断日志 |
 | `ExportProvider` | 导出文件与更新 APK 的只读授权 |
 | `PowerSettings` | 电池优化状态/申请、各厂商自启动与后台管理页跳转 |
@@ -198,9 +205,11 @@ MainActivity
 - 本地资源服务按扩展名回 `Content-Type`——回错会让 `<script src>` 被 WebView 拒绝执行，表现是「页面能打开但所有 JS 不跑」。
 - 通知的声音、震动、横幅由**渠道**决定，渠道创建后应用改不动，所以渠道 id 带版本号重建（`class_reminder_v2` / `exam_reminder_v2`），并删除旧渠道。
 - 与「还剩几天」有关的时间一律按**自然日**计算，不用「毫秒 ÷ 24h」整除推断。
-- `targetSdk 35` 起系统强制 edge-to-edge：窗口内容铺满整屏，状态栏/导航栏高度与输入法高度由原生读取 `systemBars + ime + displayCutout` 换算成 dp，经 `window.__neuqSafeArea(...)` 推给页面自己避让。
+- `targetSdk 35` 起系统强制 edge-to-edge：窗口内容铺满整屏，状态栏/导航栏高度与输入法高度由原生读取 `systemBars + ime + displayCutout` 换算成 dp，经 `window.__setInsets(t,b,l,r)` 写进 `--sat/--sab/--sal/--sar` 四个 CSS 变量，由页面自己避让。
 - 更新镜像前缀与仓库地址写在 `BuildConfig`（`-PupdateMirrors` / `-PupdateRepo` 可覆盖），Java 与 JS 不再各存一份。
-- `localStorage`：`neuq_app_v1`（课表、成绩、考试、手动修改、按学期隔离）、`neuq_cfg_v1`（外观与提醒配置）；密码只进 `SecureStore`，不写明文。
+- `localStorage`：`neuq_app_v1`（课表、成绩、考试、手动修改、按学期隔离，带按学号散列派生的 `owner`）、`neuq_cfg_v1`（外观与提醒配置）；换账号时旧库另存为 `neuq_app_bak_<tag>`，不覆盖；密码只进 `SecureStore`，不写明文。
+- 小组件的填充逻辑只有一份：`WeekWidget.renderInto` / `ExamWidget.fill` / `WidgetRow.model` 接收 `Painter`，桌面传 `Painter.Rv`（写 RemoteViews），预览页传 `Painter.Real`（写真实 View）——所以预览和桌面上不会长得不一样。
+- 课程与考试统一成 `{周次, 星期, 起止分钟}`：考试按日期换算后与课程落在同一张网格上，冲突用半开区间判断（9:35 下课与 9:35 开考不算冲突）。
 
 ### 构建与测试
 
@@ -218,18 +227,18 @@ ANDROID_SDK_ROOT=/path/to/sdk ./android/build.sh
 
 ```bash
 # 三道检查，都不需要真机
-npm --prefix tools test                  # 22 条 JS 纯函数
+npm --prefix tools test                  # 33 条 JS 纯函数
 ./tools/check-structure.sh               # 6 条依赖方向
 cd android && ./gradlew :app:testReleaseUnitTest :app:lintRelease   # 31 条 JVM 单测 + 静态检查
 ```
 
 lint 走基线：226 条存量告警被冻结，**新增告警会直接失败**；确实要更新基线时用 `tools/update-lint-baseline.sh`。
 
-CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.4.2-beta3` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
+CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包、校验签名指纹并挂到 Release；也可以在 Actions 页面手动触发，在 `release_tag` 里填 `v6.5.0-beta1` 这类版本号，把这次构建挂到同名 Release——beta 包只有这样才会被 App 内的「测试版通道」发现。
 
 ### 版本号规则
 
-`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。升级时只改 `AndroidManifest.xml` 里这两个值。
+`versionCode = MAJOR×10000 + MINOR×100 + PATCH`，与 `versionName` 一一对应（如 `6.4.1` → `60401`）。beta 版在 patch 位后再递增一位，保证覆盖安装时版本号单调（`6.4.2-beta3` → `60404`、`6.5.0-beta1` → `60501`；正式版回到 `60500`）。升级时只改 `AndroidManifest.xml` 里这两个值。
 
 数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [docs/依赖方向.md](docs/依赖方向.md)；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
 

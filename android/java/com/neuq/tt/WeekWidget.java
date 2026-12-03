@@ -107,12 +107,8 @@ public class WeekWidget extends AppWidgetProvider {
             + " large=" + large + " valid=" + ok + " todayIndex=" + ti);
         RemoteViews v = new RemoteViews(c.getPackageName(), layout);
 
-        v.setTextViewText(R.id.widget_week_title, ok && !stale ? d.weekLabel() : "东秦课表");
-        v.setTextViewText(R.id.widget_week_range,
-            ok && !stale ? d.weekRange() : "打开 App 同步本周课表");
-        v.setTextViewText(R.id.widget_week_foot, foot(d, ok, stale, ti, large));
-
-        grid(c, v, d, ok, ti, stale, large);
+        header(new Painter.Rv(v), d, ok, stale, ti, large);
+        grid(c, new Painter.Rv(v), d, ok, ti, stale, large);
 
         Intent open = new Intent(c, MainActivity.class);
         open.setAction(Intent.ACTION_MAIN);
@@ -122,6 +118,21 @@ public class WeekWidget extends AppWidgetProvider {
             PendingIntent.getActivity(c, 11, open, piFlags()));
         WidgetTrace.add(c, "week.build", "id=" + id + " content+click set");
         return v;
+    }
+
+    /** 标题 / 日期范围 / 脚注；桌面组件和预览页都走这一份。 */
+    static void header(Painter v, WidgetData d, boolean ok, boolean stale, int ti, boolean large) {
+        v.text(R.id.widget_week_title, ok && !stale ? d.weekLabel() : "东秦课表");
+        v.text(R.id.widget_week_range, ok && !stale ? d.weekRange() : "打开 App 同步本周课表");
+        v.text(R.id.widget_week_foot, foot(d, ok, stale, ti, large));
+    }
+
+    /** 设置页预览入口：同一套 grid() 画出真实网格，只是画笔换成真实 View。 */
+    static void renderInto(Context c, Painter p, WidgetData d, boolean large) {
+        int ti = d.valid() ? d.todayIndex() : -1;
+        boolean ok = d.valid(), stale = ok && ti < 0;
+        header(p, d, ok, stale, ti, large);
+        grid(c, p, d, ok, ti, stale, large);
     }
 
     private static String foot(WidgetData d, boolean ok, boolean stale, int ti, boolean large) {
@@ -140,7 +151,7 @@ public class WeekWidget extends AppWidgetProvider {
         return "余 " + left + " 门 · " + WidgetData.hhmm();
     }
 
-    private static void grid(Context c, RemoteViews v, WidgetData d, boolean ok,
+    private static void grid(Context c, Painter v, WidgetData d, boolean ok,
                              int ti, boolean stale, boolean large) {
         int cols = 7;
         int[] hd = large
@@ -203,27 +214,26 @@ public class WeekWidget extends AppWidgetProvider {
             todayCols[col] = ok && dayObj != null && d.today.equals(dayObj.optString("date"));
             String ymd = dayObj == null ? "" : dayObj.optString("date", "");
             boolean today = ok && ymd.equals(d.today);
-            v.setTextViewText(hd[col], WidgetData.weekday(col));
-            v.setInt(hd[col], "setBackgroundResource",
+            v.text(hd[col], WidgetData.weekday(col));
+            v.bgRes(hd[col],
                 today ? R.drawable.widget_day_today : R.drawable.widget_day);
-            v.setTextColor(hd[col], c.getResources().getColor(
+            v.color(hd[col], c.getResources().getColor(
                 today ? R.color.widget_week_accent : R.color.widget_muted));
-            v.setTextViewText(dt[col], ok ? WidgetData.md(ymd) : "");
-            v.setTextColor(dt[col], c.getResources().getColor(
+            v.text(dt[col], ok ? WidgetData.md(ymd) : "");
+            v.color(dt[col], c.getResources().getColor(
                 today ? R.color.widget_week_accent : R.color.widget_muted));
         }
 
         for (int s = 0; s < 6; s++) {
-            v.setTextViewText(slot[s], WidgetData.slotLabel(s));
+            v.text(slot[s], WidgetData.slotLabel(s));
             for (int col = 0; col < cols; col++) {
                 int id = cell[s][col];
                 boolean todayCol = todayCols[col];
                 if (!ok || stale || first[s][col] == null) {
                     /* 空格子不再完全透明：一层极淡的底让行列结构可见；
                        今天那一列换成更亮的底色，形成一整条“今天”指示带。 */
-                    v.setTextViewText(id, "");
-                    v.setInt(id, "setBackgroundResource",
-                        todayCol ? R.drawable.widget_cell_today : R.drawable.widget_cell_soft);
+                    v.text(id, "");
+                    v.bgRes(id, todayCol ? R.drawable.widget_cell_today : R.drawable.widget_cell_soft);
                     continue;
                 }
                 JSONObject it = first[s][col];
@@ -234,9 +244,9 @@ public class WeekWidget extends AppWidgetProvider {
                 String text = WidgetData.shortName(it);
                 if (room.length() > 0) text = text + "\n" + room;
                 if (extra[s][col] > 0) text = text + " +" + extra[s][col];
-                v.setTextViewText(id, text);
-                v.setInt(id, "setBackgroundResource", WidgetData.courseBg(it, todayCol));
-                v.setTextColor(id, c.getResources().getColor(R.color.widget_course_text));
+                v.text(id, text);
+                v.bgRes(id, WidgetData.courseBg(it, todayCol));
+                v.color(id, c.getResources().getColor(R.color.widget_course_text));
             }
         }
     }

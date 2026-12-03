@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { mergeBlocks } = require('../../android/assets/js/core.js');
+const { mergeBlocks, ownerTag, toMinutes, overlapsMinutes } = require('../../android/assets/js/core.js');
 
 /** 造一条课：默认周一下午第一节、单周内、正常上课 */
 function mk(over) {
@@ -57,4 +57,25 @@ test('span>1 的块与下一节首尾相接时继续合并', () => {
 test('空课表返回空数组', () => {
   assert.deepEqual(mergeBlocks([]), []);
   assert.deepEqual(mergeBlocks(null), []);
+});
+
+test('ownerTag：同一学号稳定，不同学号不同', () => {
+  assert.equal(ownerTag('2026112345'), ownerTag('2026112345'));
+  assert.notEqual(ownerTag('2026112345'), ownerTag('2026112346'));
+  assert.equal(ownerTag(''), '');
+});
+
+test('toMinutes：合法与非法格式', () => {
+  assert.equal(toMinutes('09:05'), 545);
+  assert.equal(toMinutes('8:00'), 480);
+  assert.equal(toMinutes('9:5'), null);
+  assert.equal(toMinutes(''), null);
+});
+
+test('overlapsMinutes：半开区间，首尾相接不算冲突', () => {
+  const a = { s: toMinutes('08:00'), e: toMinutes('09:35') };
+  assert.equal(overlapsMinutes(a, { s: toMinutes('09:00'), e: toMinutes('11:00') }), true);
+  assert.equal(overlapsMinutes(a, { s: toMinutes('09:35'), e: toMinutes('11:35') }), false);
+  assert.equal(overlapsMinutes(a, { s: toMinutes('10:05'), e: toMinutes('11:40') }), false);
+  assert.equal(overlapsMinutes(null, a), false);
 });

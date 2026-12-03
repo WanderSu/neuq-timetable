@@ -16,6 +16,8 @@
   } else {
     root.NEUQCore = api;
     root.mergeBlocks = api.mergeBlocks;
+    root.toMinutes = api.toMinutes;
+    root.overlapsMinutes = api.overlapsMinutes;
     root.parseVer = api.parseVer;
     root.cmpVer = api.cmpVer;
     root.isBetaVer = api.isBetaVer;
@@ -150,7 +152,7 @@
    *
    * <p>新增桥方法时：先在 Bridge.java 加，再回来补这里，否则 BridgeContractTest 会失败。
    */
-  var BRIDGE_METHODS = ['loginForm', 'request', 'savePassword', 'getSavedPassword', 'hasSavedPassword', 'clearSavedPassword', 'logout', 'clearCache', 'clearAllLocalData', 'versionName', 'isSystemDark', 'isReduceMotion', 'setThemeMode', 'setTheme', 'requestNotifPermission', 'isIgnoringBatteryOptimizations', 'requestIgnoreBatteryOptimizations', 'openAutoStartSettings', 'openBatteryOptimizationSettings', 'scheduleReminders', 'remindersStatus', 'scheduleExamReminders', 'testExamNotification', 'notifStatus', 'openNotifSettings', 'config', 'installUpdate', 'openChannelSettings', 'openExactAlarmSettings', 'testNotification', 'updateWidget', 'widgetLog', 'clearWidgetLog', 'probeWidget', 'restoreWidget', 'shareScreenshot', 'exportFile'];
+  var BRIDGE_METHODS = ['loginForm', 'request', 'savePassword', 'getSavedPassword', 'hasSavedPassword', 'clearSavedPassword', 'logout', 'clearCache', 'clearAllLocalData', 'versionName', 'isSystemDark', 'isReduceMotion', 'setThemeMode', 'setTheme', 'requestNotifPermission', 'isIgnoringBatteryOptimizations', 'requestIgnoreBatteryOptimizations', 'openAutoStartSettings', 'openBatteryOptimizationSettings', 'scheduleReminders', 'remindersStatus', 'scheduleExamReminders', 'testExamNotification', 'notifStatus', 'openNotifSettings', 'config', 'installUpdate', 'openChannelSettings', 'openExactAlarmSettings', 'testNotification', 'updateWidget', 'widgetLog', 'clearWidgetLog', 'probeWidget', 'restoreWidget', 'shareScreenshot', 'exportFile', 'openWidgetPreview'];
 
   /** 返回 bridge 对象上缺失的方法名（空数组表示齐全）。 */
   function missingBridge(api) {
@@ -163,7 +165,46 @@
   }
 
 
+  /**
+   * 账号标记：判断本机这份数据属于哪个学号。
+   *
+   * <p>不存完整学号第二份，也不算敏感信息——只是 FNV-1a 散列，
+   * 用来在登录页比对「现在登录的是不是原来那个账号」。
+   */
+  function ownerTag(sid) {
+    var s = String(sid == null ? '' : sid).trim();
+    if (!s) return '';
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = (h * 16777619) >>> 0;
+    }
+    return 'o' + h.toString(36);
+  }
+
+  /** `"09:05"` → 545（分钟）。格式不对返回 null，宁可判不出冲突也不误报。 */
+  function toMinutes(hhmm) {
+    var m = /^([0-9]{1,2}):([0-9]{2})$/.exec(String(hhmm == null ? '' : hhmm).trim());
+    if (!m) return null;
+    var h = +m[1], mi = +m[2];
+    if (h > 24 || mi > 59) return null;
+    return h * 60 + mi;
+  }
+
+  /**
+   * 半开区间判重：`[a.s, a.e)` 与 `[b.s, b.e)`。
+   * 首尾相接（a.e === b.s）不算冲突——9:35 下课、9:35 开始的考试是连着的。
+   */
+  function overlapsMinutes(a, b) {
+    if (!a || !b) return false;
+    if (a.s == null || a.e == null || b.s == null || b.e == null) return false;
+    return a.s < b.e && b.s < a.e;
+  }
+
   return {
+    toMinutes: toMinutes,
+    overlapsMinutes: overlapsMinutes,
+    ownerTag: ownerTag,
     mergeBlocks: mergeBlocks,
     parseVer: parseVer,
     cmpVer: cmpVer,
