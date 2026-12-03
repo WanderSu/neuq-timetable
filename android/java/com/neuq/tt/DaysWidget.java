@@ -39,6 +39,8 @@ public class DaysWidget extends AppWidgetProvider {
         int[] ids = m.getAppWidgetIds(new ComponentName(c, DaysWidget.class));
         for (int id : ids) update(c, id);
         WidgetTrace.add(c, "days.refresh", "ids=" + ids.length);
+        /* 以前这里只刷新不重挂，用户只放今明组件时闹钟链会断。 */
+        TodayWidget.schedule(c);
     }
 
     static boolean hasWidgets(Context c) {

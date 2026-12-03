@@ -48,7 +48,13 @@ public class ExamWidget extends AppWidgetProvider {
         AppWidgetManager m = AppWidgetManager.getInstance(c);
         int[] ids = m.getAppWidgetIds(new ComponentName(c, ExamWidget.class));
         for (int id : ids) update(c, id);
-        if (ids.length > 0) WidgetTrace.add(c, "exam.refresh", "ids=" + ids.length);
+        WidgetTrace.add(c, "exam.refresh", "ids=" + ids.length);
+        TodayWidget.schedule(c);
+    }
+
+    static boolean hasWidgets(Context c) {
+        return AppWidgetManager.getInstance(c)
+            .getAppWidgetIds(new ComponentName(c, ExamWidget.class)).length > 0;
     }
 
     /** 清空本地数据后重画（此时快照已为空，会显示「暂无待考安排」）。 */

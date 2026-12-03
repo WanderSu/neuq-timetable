@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.neuq.tt" android:versionCode="60400" android:versionName="6.4.0">
+    package="com.neuq.tt" android:versionCode="60401" android:versionName="6.4.1">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="33" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
@@ -42,6 +42,11 @@
                 <!-- 系统时间/时区被改后，已挂的 RTC 闹钟绝对时间会偏，必须重排 -->
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <!-- 跨天时把组件和提醒都重排一次，避免「睡一觉起来组件还停在昨天」 -->
+                <action android:name="android.intent.action.DATE_CHANGED" />
+                <!-- 部分 ROM 用私有广播代替 BOOT_COMPLETED，漏了它开机后就不会重挂 -->
+                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+                <action android:name="com.htc.intent.action.QUICKBOOT_POWERON" />
                 <!-- Android 12+ 用户重新授予精确闹钟时会发这条（撤销时不发） -->
                 <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
             </intent-filter>

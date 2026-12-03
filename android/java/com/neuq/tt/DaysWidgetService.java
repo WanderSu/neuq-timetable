@@ -51,15 +51,18 @@ public class DaysWidgetService extends RemoteViewsService {
             rows.clear();
             WidgetData d = WidgetData.load(c);
             if (!d.valid() || d.todayIndex() < 0) return;
-            addDay("今天", WidgetData.itemsOn(c, 0));
-            addDay("明天", WidgetData.itemsOn(c, 1));
+            /* 今天只列还没上完的课；今天全上完时给一句明确提示，而不是和「没课」共用同一句。 */
+            JSONArray today = WidgetData.itemsOn(c, 0);
+            boolean done = today.length() == 0 && WidgetData.todayItemsAll(c).length() > 0;
+            addDay("今天", today, done ? "今天的课都上完了" : "没有课");
+            addDay("明天", WidgetData.itemsOn(c, 1), "没有课");
             WidgetTrace.add(c, "days.factory", "rows=" + rows.size());
         }
 
-        private void addDay(String label, JSONArray items) {
+        private void addDay(String label, JSONArray items, String empty) {
             rows.add(new Row(TYPE_SECTION, label, null));
             if (items.length() == 0) {
-                rows.add(new Row(TYPE_HINT, "没有课", null));
+                rows.add(new Row(TYPE_HINT, empty, null));
                 return;
             }
             for (int i = 0; i < items.length(); i++) {

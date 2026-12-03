@@ -154,7 +154,9 @@ public class Notif {
             .setContentText(text)
             .setStyle(new Notification.BigTextStyle().bigText(text))
             .setAutoCancel(true)
-            .setCategory(Notification.CATEGORY_REMINDER)
+            /* 用 ALARM 分类而不是 REMINDER：部分 ROM 会把 REMINDER 归进「低优先级」，
+               在省电模式或勿扰下直接静默；ALARM 分类会尽量走横幅与锁屏。 */
+            .setCategory(Notification.CATEGORY_ALARM)
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(pi);
         if (CH.equals(channel)) b.setGroup(GROUP);

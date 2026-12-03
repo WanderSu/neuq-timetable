@@ -30,7 +30,7 @@ public class WeekWidget extends AppWidgetProvider {
         int[] ids = m.getAppWidgetIds(new ComponentName(c, WeekWidget.class));
         WidgetTrace.add(c, "week.refresh", "ids=" + ids.length);
         for (int id : ids) update(c, id);
-        if (ids.length > 0 || TodayWidget.hasWidgets(c)) TodayWidget.schedule(c);
+        TodayWidget.schedule(c);
     }
 
     static boolean hasWidgets(Context c) {

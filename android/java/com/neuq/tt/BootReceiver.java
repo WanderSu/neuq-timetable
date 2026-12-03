@@ -34,6 +34,16 @@ public class BootReceiver extends BroadcastReceiver {
             WidgetTrace.add(c, "boot.week", "FAIL " + e);
         }
         try {
+            DaysWidget.refresh(c);
+        } catch (Exception e) {
+            WidgetTrace.add(c, "boot.days", "FAIL " + e);
+        }
+        try {
+            ExamWidget.refresh(c);
+        } catch (Exception e) {
+            WidgetTrace.add(c, "boot.examwidget", "FAIL " + e);
+        }
+        try {
             TodayWidget.schedule(c);
         } catch (Exception e) {
             WidgetTrace.add(c, "boot.widget", "FAIL " + e);

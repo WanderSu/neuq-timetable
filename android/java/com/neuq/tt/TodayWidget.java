@@ -44,7 +44,9 @@ public class TodayWidget extends AppWidgetProvider {
         int[] ids = m.getAppWidgetIds(new ComponentName(c, TodayWidget.class));
         WidgetTrace.add(c, "today.refresh", "ids=" + ids.length);
         for (int id : ids) update(c, id);
-        if (ids.length > 0 || WeekWidget.hasWidgets(c)) schedule(c);
+        /* 无条件重排：此前只有「今日组件存在或有周组件」时才重挂，用户只放今明组件时
+           第一次 tick 之后就断链，表现为「必须点开 App 才会刷新」。 */
+        schedule(c);
     }
 
     @Override public void onUpdate(Context c, AppWidgetManager m, int[] ids) {
@@ -102,15 +104,26 @@ public class TodayWidget extends AppWidgetProvider {
     }
 
     static void cancelTickIfUnused(Context c) {
-        boolean today = hasWidgets(c), week = WeekWidget.hasWidgets(c);
-        WidgetTrace.add(c, "today.cancelTick", "today=" + today + " week=" + week);
-        if (today || week) return;
+        boolean used = anyWidget(c);
+        WidgetTrace.add(c, "today.cancelTick", "used=" + used);
+        if (used) return;
         cancelAlarms(c);
+    }
+
+    /** 四种组件里任意一个还存在，就需要继续挂刷新闹钟。 */
+    static boolean anyWidget(Context c) {
+        return hasWidgets(c) || WeekWidget.hasWidgets(c) || DaysWidget.hasWidgets(c)
+            || ExamWidget.hasWidgets(c);
     }
 
     static void cancelAlarms(Context c) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        am.cancel(tickIntent(c));
+        for (int i = 0; i < 3; i++) {
+            try {
+                PendingIntent pi = tickIntent(c, REQ + i, PendingIntent.FLAG_NO_CREATE | immFlags());
+                if (pi != null) { am.cancel(pi); pi.cancel(); }
+            } catch (Throwable ignored) {}
+        }
     }
 
     /** 清除全部数据时使用：删快照、把已存在的组件刷新为空态、取消边界闹钟。 */
@@ -173,7 +186,9 @@ public class TodayWidget extends AppWidgetProvider {
     private static RemoteViews buildSmall(Context c, WidgetData d) {
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_today_small);
         boolean hasToday = d.valid() && d.todayIndex() >= 0;
-        JSONArray todayItems = hasToday ? d.items(d.todayIndex()) : new JSONArray();
+        JSONArray allToday = hasToday ? d.items(d.todayIndex()) : new JSONArray();
+        /* 今天已经上完的课不再出现在小尺寸卡里，焦点只落在正在上或下一节。 */
+        JSONArray todayItems = WidgetData.pending(allToday);
         JSONObject cur = WidgetData.current(todayItems);
         JSONObject nxt = WidgetData.next(todayItems);
         JSONObject focus = cur != null ? cur : nxt;
@@ -182,7 +197,8 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_date, d.dateText());
         v.setTextViewText(R.id.widget_week, d.weekLabel());
 
-        String status = hasToday ? WidgetData.statusLabel(todayItems, cur, nxt) : "课表待同步";
+        /* 状态用全量判断：课上完了是「今日课程结束」，不是「今天没有课」。 */
+        String status = hasToday ? WidgetData.statusLabel(allToday, cur, nxt) : "课表待同步";
         v.setTextViewText(R.id.widget_status, status);
         v.setInt(R.id.widget_status, "setBackgroundResource",
             hasToday ? WidgetData.statusBg(cur, nxt) : R.drawable.widget_status_none);
@@ -235,10 +251,13 @@ public class TodayWidget extends AppWidgetProvider {
         if (!d.valid()) return "还没有课表\n打开 App 完成一次同步";
         if (d.todayIndex() < 0) return "本周课表待同步\n打开 App 刷新";
         JSONObject t = d.tomorrowFirst();
+        /* 今天有课但都上完了，和「今天本来就没课」要分开说，否则用户以为课表丢了。 */
+        boolean done = d.items(d.todayIndex()).length() > 0;
+        String head = done ? "今天的课都上完了" : "今天没有课";
         if (t != null) {
-            return "今天没有课\n明天 " + WidgetData.timeRange(t) + " " + WidgetData.name(t);
+            return head + "\n明天 " + WidgetData.timeRange(t) + " " + WidgetData.name(t);
         }
-        return "今天没有课";
+        return head;
     }
 
     private static PendingIntent openApp(Context c) {
@@ -311,14 +330,41 @@ public class TodayWidget extends AppWidgetProvider {
     }
 
     static void schedule(Context c) {
-        long at = nextBoundary(WidgetData.load(c));
-        if (at <= 0) return;
-        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
-        PendingIntent pi = tickIntent(c);
-        am.cancel(pi);
+        if (!anyWidget(c)) {
+            cancelAlarms(c);
+            WidgetTrace.add(c, "today.schedule", "no widget");
+            return;
+        }
         long now = System.currentTimeMillis();
-        if (at < now + 1500) at = now + 60000;
-        WidgetTrace.add(c, "today.schedule", "at=" + at);
+        WidgetData d = WidgetData.load(c);
+        long at = nextBoundary(d);
+        if (at <= 0 || at < now + 1500) at = now + 60000;
+        if (at > now + 6L * 3600L * 1000L) at = now + 6L * 3600L * 1000L;
+
+        boolean busy = hasCourses(d);
+        /* 有课的日子额外挂一条 45 分钟兜底：边界闹钟被 ROM 压后时，桌面最多脏 45 分钟，
+           而不是脏到用户下次打开 App。没课的日子靠 6 小时长闹钟即可，不额外唤醒。 */
+        long fallback = busy ? now + 45L * 60L * 1000L : -1;
+
+        cancelAlarms(c);
+        armAlarm(c, REQ, at);
+        /* 边界后 60 秒再来一次：两条都只是重绘，谁先到谁生效，重复执行无副作用。 */
+        armAlarm(c, REQ + 1, at + 60000L);
+        if (fallback > 0) armAlarm(c, REQ + 2, fallback);
+        WidgetTrace.add(c, "today.schedule",
+            "at=" + at + " fallback=" + fallback + " busy=" + busy);
+    }
+
+    /** 今天或明天有课，才需要 45 分钟兜底刷新。 */
+    private static boolean hasCourses(WidgetData d) {
+        if (d == null || !d.valid() || d.todayIndex() < 0) return false;
+        int i = d.todayIndex();
+        return d.items(i).length() > 0 || d.items(i + 1).length() > 0;
+    }
+
+    private static void armAlarm(Context c, int req, long at) {
+        AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
+        PendingIntent pi = tickIntent(c, req, piFlags());
         try {
             if (Build.VERSION.SDK_INT >= 31 && !am.canScheduleExactAlarms()) {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
@@ -328,13 +374,18 @@ public class TodayWidget extends AppWidgetProvider {
                 am.set(AlarmManager.RTC_WAKEUP, at, pi);
             }
         } catch (Exception e) {
+            WidgetTrace.add(c, "today.arm", "fail req=" + req + " " + e);
             try { am.set(AlarmManager.RTC_WAKEUP, at, pi); } catch (Exception ignored) {}
         }
     }
 
-    private static PendingIntent tickIntent(Context c) {
+    private static PendingIntent tickIntent(Context c, int req, int flags) {
         Intent i = new Intent(c, TodayWidget.class).setAction(TICK);
-        return PendingIntent.getBroadcast(c, REQ, i, piFlags());
+        return PendingIntent.getBroadcast(c, req, i, flags);
+    }
+
+    private static int immFlags() {
+        return Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0;
     }
 
     private static int piFlags() {

@@ -208,6 +208,9 @@ public class MainActivity extends Activity {
             web.evaluateJavascript("window.__refreshBatteryOptUI&&window.__refreshBatteryOptUI()", null);
             pushInsets();
         }
+        /* 进前台时重画一次组件并重挂刷新闹钟：ROM 清理后台会把闹钟一并清掉，
+           用户打开 App 这一步正好是唯一能确定重新接上链路的时机。 */
+        try { TodayWidget.refresh(this); } catch (Throwable ignored) {}
     }
 
     @Override

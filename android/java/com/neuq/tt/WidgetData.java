@@ -34,11 +34,32 @@ class WidgetData {
 
     boolean valid() { return root != null && days != null && days.length() > 0; }
 
-    /** 今日课程的原始数组（供组件列表使用）；未同步或今天无课时返回空数组。 */
+    /**
+     * 今日还没上完的课（供组件列表使用）：已经下课的条目直接不返回，桌面上只剩
+     * 正在上的一节和之后要上的。正在上课的课 {@code e > now} 仍然保留，不会一上课就消失。
+     */
     static JSONArray todayItems(Context c) {
+        return pending(todayItemsAll(c));
+    }
+
+    /** 今日全部课程，含已经上完的；只用来判断「今天是有课但都上完了」这种空态。 */
+    static JSONArray todayItemsAll(Context c) {
         WidgetData d = load(c);
         if (!d.valid() || d.todayIndex() < 0) return new JSONArray();
         return d.items(d.todayIndex());
+    }
+
+    /** 去掉已经结束的课；off 为空时返回空数组。 */
+    static JSONArray pending(JSONArray all) {
+        JSONArray out = new JSONArray();
+        if (all == null) return out;
+        int now = nowMinutes();
+        for (int i = 0; i < all.length(); i++) {
+            JSONObject it = all.optJSONObject(i);
+            if (it == null) continue;
+            if (minutes(it.opt("e")) > now) out.put(it);
+        }
+        return out;
     }
 
     /** 组件标题栏右侧的短日期，如 "11.30 周一"。 */
@@ -46,12 +67,16 @@ class WidgetData {
         return new SimpleDateFormat("M.d", Locale.CHINA).format(new Date()) + " " + weekdayNow();
     }
 
-    /** 今天 + offset 天的课程（offset=0 今天，1 明天）；无数据返回空数组。 */
+    /**
+     * 今天 + offset 天的课程（offset=0 今天，1 明天）；无数据返回空数组。
+     * 今天同样只返回还没上完的课，明天是未来日期，全部返回。
+     */
     static JSONArray itemsOn(Context c, int offset) {
         WidgetData d = load(c);
         int i = d.todayIndex();
         if (!d.valid() || i < 0) return new JSONArray();
-        return d.items(i + offset);
+        JSONArray raw = d.items(i + offset);
+        return offset == 0 ? pending(raw) : raw;
     }
 
     int todayIndex() {
