@@ -9,7 +9,7 @@
     <color name="widget_text">#3A4658</color>
     <color name="widget_muted">#6E7A8A</color>
     <color name="widget_line">#260E2340</color>
-    <color name="widget_today_bg">#21466F</color>
+    <color name="widget_today_bg">#2F63D6</color>
     <color name="widget_today_text">#FFFFFF</color>
     <color name="widget_course_text">#22354A</color>
     <color name="widget_course_blue">#DCE9FA</color>
@@ -27,6 +27,7 @@
     <color name="widget_status_none_bg">#E8EDF4</color>
     <color name="widget_status_none_text">#4B586A</color>
     <color name="widget_cell_soft">#0B0E2340</color>
+    <color name="widget_grid_line">#140E2340</color>
     <color name="widget_cell_today">#1F3D7EFF</color>
     <color name="widget_today_line">#33223A66</color>
 </resources>

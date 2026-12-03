@@ -86,12 +86,15 @@ public class DaysWidgetService extends RemoteViewsService {
                 RemoteViews v = new RemoteViews(c.getPackageName(),
                     compact ? R.layout.widget_days_section_compact : R.layout.widget_days_section);
                 v.setTextViewText(R.id.dsec_label, r.text);
+                /* 分组标题也是列表里的一行，不挂 fill-in 点上去会没反应 */
+                v.setOnClickFillInIntent(R.id.dsec_label, new Intent());
                 return v;
             }
             if (r.type == TYPE_HINT) {
                 RemoteViews v = new RemoteViews(c.getPackageName(),
                     compact ? R.layout.widget_days_hint_compact : R.layout.widget_days_hint);
                 v.setTextViewText(R.id.dhint_text, r.text);
+                v.setOnClickFillInIntent(R.id.dhint_text, new Intent());
                 return v;
             }
             RemoteViews v = new RemoteViews(c.getPackageName(),
@@ -101,7 +104,9 @@ public class DaysWidgetService extends RemoteViewsService {
             String place = WidgetData.shortPlace(it), time = WidgetData.timeRange(it);
             v.setTextViewText(R.id.drow_meta, place.length() > 0 ? time + " \u00b7 " + place : time);
             v.setInt(R.id.drow_accent, "setBackgroundColor", WidgetData.accent(it));
-            v.setOnClickPendingIntent(R.id.drow_wrap, TodayWidgetService.openApp(c));
+            /* 集合里的行不能用 setOnClickPendingIntent（12+ 上会被忽略），
+               必须挂 fill-in intent，由 DaysWidget 里的模板合成真正的跳转。 */
+            v.setOnClickFillInIntent(R.id.drow_wrap, new Intent());
             return v;
         }
 

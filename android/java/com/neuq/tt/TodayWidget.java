@@ -241,7 +241,7 @@ public class TodayWidget extends AppWidgetProvider {
         v.setTextViewText(R.id.widget_empty, emptyText(d));
         v.setRemoteAdapter(R.id.widget_list,
             new Intent(c, TodayWidgetService.class).putExtra("compact", compact));
-        v.setPendingIntentTemplate(R.id.widget_list, openApp(c));
+        v.setPendingIntentTemplate(R.id.widget_list, TodayWidgetService.openAppTemplate(c));
         v.setOnClickPendingIntent(R.id.widget_root, openApp(c));
         return v;
     }

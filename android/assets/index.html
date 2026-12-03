@@ -3220,8 +3220,19 @@ $('#mask').onclick=closeSheet; $('#shClose').onclick=closeSheet;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.4.1';
+const APP_VER_FALLBACK='6.4.2-beta1';
 const CHANGELOG={
+  '6.4.2-beta1':{from:'6.4.1',groups:[
+    {t:'测试版 · 周组件高亮与点击',items:[
+      '周课表重画「今天」：普通空格改透明只留一条细底线，今天列用极淡填充连成竖带，不再是一排蓝边小方块',
+      '表头今天那格换成更亮的蓝色胶囊（夜间保持浅底深字），重点落在表头',
+      '修复今明组件点个别区域没反应：列表项改用 fill-in intent + 可变模板，分组标题与空态提示都能点开 App',
+      '今日组件列表模板同步改成可变版本，避免 fill-in 被系统丢弃'
+    ]},
+    {t:'已知限制',items:[
+      '集合型组件的列表底部空白余量不属于任何行，点它仍然没反应（系统限制）'
+    ]}
+  ]},
   '6.4.1':{from:'6.4.0',groups:[
     {t:'提醒可靠性',items:[
       '真闹钟模式额外挂一条备份闹钟（同一时刻换个 API），主闹钟被 ROM 清掉时还有兜底',

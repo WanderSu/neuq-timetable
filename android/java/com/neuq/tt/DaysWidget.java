@@ -98,8 +98,11 @@ public class DaysWidget extends AppWidgetProvider {
         v.setEmptyView(R.id.days_list, R.id.days_empty);
 
         PendingIntent open = TodayWidgetService.openApp(c);
-        v.setPendingIntentTemplate(R.id.days_list, open);
+        /* 列表用可变模板（fill-in 才进得来），列表项自己的点击在 DaysWidgetService 里挂 fill-in */
+        v.setPendingIntentTemplate(R.id.days_list, TodayWidgetService.openAppTemplate(c));
         v.setOnClickPendingIntent(R.id.days_root, open);
+        /* 空态文字不在集合里，可以直接挂点击，否则「课表待同步」那块点上去没反应 */
+        v.setOnClickPendingIntent(R.id.days_empty, open);
         WidgetTrace.add(c, "days.build", "synced=" + synced + " w=" + w + " h=" + h + " compact=" + compact);
         return v;
     }

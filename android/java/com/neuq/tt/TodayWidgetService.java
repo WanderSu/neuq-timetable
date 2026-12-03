@@ -3,6 +3,7 @@ package com.neuq.tt;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
+import android.os.Build;
 import android.content.Intent;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
@@ -88,11 +89,31 @@ public class TodayWidgetService extends RemoteViewsService {
     }
 
     static PendingIntent openApp(Context c) {
+        return open(c, 12, false);
+    }
+
+    /**
+     * 集合视图（ListView）的点击模板。
+     *
+     * <p>模板必须是 <b>可变</b> PendingIntent：launcher 要把每行的 fill-in intent 合进模板里，
+     * 模板若声明 immutable，系统会直接把 fill-in 丢掉，行点击就变成没反应。
+     * 这和普通控件的点击不一样，普通控件用 immutable 就够了。
+     */
+    static PendingIntent openAppTemplate(Context c) {
+        return open(c, 15, true);
+    }
+
+    private static PendingIntent open(Context c, int req, boolean mutable) {
         Intent open = new Intent(c, MainActivity.class);
         open.setAction(Intent.ACTION_MAIN);
         open.addCategory(Intent.CATEGORY_LAUNCHER);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        return PendingIntent.getActivity(c, 12, open,
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+        if (Build.VERSION.SDK_INT >= 31) {
+            flags |= mutable ? PendingIntent.FLAG_MUTABLE : PendingIntent.FLAG_IMMUTABLE;
+        } else if (Build.VERSION.SDK_INT >= 23) {
+            flags |= PendingIntent.FLAG_IMMUTABLE;
+        }
+        return PendingIntent.getActivity(c, req, open, flags);
     }
 }

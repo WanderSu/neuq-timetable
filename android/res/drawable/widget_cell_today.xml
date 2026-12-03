@@ -1,7 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 周课表 · 今天列的空格子：比普通格子再亮一点，形成一条贯穿的“今天”指示带 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/widget_cell_today" />
-    <corners android:radius="5dp" />
-    <stroke android:width="1dp" android:color="@color/widget_today_line" />
-</shape>
+<!-- 周课表 · 今天列的空格子：只叠一层很淡的蓝（8%），整列连成一条柔和竖带；
+     不再逐格描边——一格一条边会在格子间隙处断开，看起来像一排蓝边小方块 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/widget_cell_today" />
+        </shape>
+    </item>
+    <item android:left="-2dp" android:right="-2dp" android:top="-2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+            <stroke android:width="1dp" android:color="@color/widget_grid_line" />
+        </shape>
+    </item>
+</layer-list>
