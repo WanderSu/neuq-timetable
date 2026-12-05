@@ -8,18 +8,32 @@ import com.neuq.tt.domain.model.TimetableSnapshot
 import org.junit.Test
 
 /**
- * domain 的纯计算用例：不碰 Android、不需要 Robolectric。
- * 这些断言以后会和 `assets/js/schedule.js` 对拍（阶段 2），先在这里钉住语义。
+ * 课表网格的纯计算：不碰 Android、不需要 Robolectric。
+ * 断言与 `assets/js/schedule.js` 的语义一致，阶段 2 起作为 Kotlin 侧的对照基线。
  */
 class ScheduleCalculatorTest {
+
+    private fun course(
+        id: Long,
+        name: String,
+        day: Int,
+        start: Int,
+        span: Int = 1,
+        weeks: Set<Int> = (1..20).toSet(),
+        place: String = "教一楼",
+        teacher: String = "李",
+    ) = Course(
+        id = id, name = name, teacher = teacher, place = place,
+        day = day, startSlot = start, span = span, weeks = weeks,
+    )
 
     private val snapshot = TimetableSnapshot(
         term = Term(id = "t", name = "测试学期", week1 = "2026-09-07", totalWeeks = 20),
         currentWeek = 3,
         courses = listOf(
-            Course(1, "高等数学", "教一楼", "李", day = 1, startSlot = 1, endSlot = 2, weeks = setOf(1, 2, 3)),
-            Course(2, "工程力学", "力学楼", "陈", day = 3, startSlot = 3, endSlot = 4, weeks = setOf(1, 3, 5)),
-            Course(3, "体育", "操场", "吴", day = 1, startSlot = 5, endSlot = 6, weeks = (1..20).toSet()),
+            course(1, "高等数学", day = 1, start = 1, span = 2, weeks = setOf(1, 2, 3)),
+            course(2, "工程力学", day = 3, start = 3, span = 2, weeks = setOf(1, 3, 5)),
+            course(3, "体育", day = 1, start = 5, span = 2),
         ),
     )
 
@@ -38,8 +52,7 @@ class ScheduleCalculatorTest {
         val wednesday = ScheduleCalculator.coursesOn(snapshot, week = 3, day = 3)
         assertThat(wednesday.map { it.name }).containsExactly("工程力学")
 
-        val wednesdayWeek4 = ScheduleCalculator.coursesOn(snapshot, week = 4, day = 3)
-        assertThat(wednesdayWeek4).isEmpty()
+        assertThat(ScheduleCalculator.coursesOn(snapshot, week = 4, day = 3)).isEmpty()
     }
 
     @Test
@@ -61,8 +74,8 @@ class ScheduleCalculatorTest {
     @Test
     fun `blockSpan 合并同名的连堂课`() {
         val consecutive = listOf(
-            Course(1, "物理实验", "实验中心", "孙", day = 3, startSlot = 7, endSlot = 7, weeks = setOf(3)),
-            Course(2, "物理实验", "实验中心", "孙", day = 3, startSlot = 8, endSlot = 8, weeks = setOf(3)),
+            course(1, "物理实验", day = 3, start = 7, weeks = setOf(3)),
+            course(2, "物理实验", day = 3, start = 8, weeks = setOf(3)),
         )
         assertThat(ScheduleCalculator.blockSpan(consecutive, 0)).isEqualTo(2)
     }

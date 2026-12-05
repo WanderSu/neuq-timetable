@@ -80,6 +80,8 @@ android {
        而我们要测的恰恰是这些异常分支有没有被兜住。 */
     testOptions {
         unitTests.isReturnDefaultValues = true
+        /* Room 的建库 / 迁移测试要真的读 android.database，需要 Robolectric 提供资源与运行时 */
+        unitTests.isIncludeAndroidResources = true
     }
 
     compileOptions {
@@ -122,6 +124,9 @@ dependencies {
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
+    /* Room 建库 / 迁移在 JVM 上跑：Robolectric 提供 android.database 实现 */
+    testImplementation("org.robolectric:robolectric:4.13")
+    testImplementation("androidx.test:core:1.6.1")
     /* Android 的 org.json 在单测里是 stub，换真实实现才能跑 JSON 相关用例 */
     testImplementation("org.json:json:20240303")
 }
