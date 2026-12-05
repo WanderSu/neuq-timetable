@@ -1,12 +1,13 @@
 # 重构计划（H5 → Kotlin + Compose）
 
 > 原则：**先建基线，再迁纯逻辑，最后迁界面与系统能力。**任何阶段都不允许出现「新架构跑不起来、旧版本又不能回退」的状态。
-> 结构说明见 `ARCHITECTURE.md`，数据搬迁细则见 `MIGRATION.md`。
+> 结构说明见 `ARCHITECTURE.md`，首启初始化与数据策略见 `MIGRATION.md`。
+> 2026-12 策略调整：**取消旧数据迁移**（不读旧 localStorage，用户重新登录、教务重新拉取）；原阶段 3「存储与旧数据迁移」作废，网络与登录前移为阶段 3。Room 自身的 v1→v2 迁移能力保留。
 
-## 1. 迁移原则
+## 1. 重构原则
 
 1. **业务规则先测后迁**。`core.js` / `schedule.js` / `parse.js` 里已经被 59 条用例覆盖的判断（连堂合并、周次展开、考试覆盖课程时的裁剪、30 天窗口、目标绩点反推），先迁测试再迁实现。
-2. **同一输入，两边输出必须逐字段相等**。迁移期保留 JS 实现作为「参照实现」，用同一份演示数据对拍（parity 测试），不一致就是缺陷，不是「四舍五入差异」。
+2. **同一输入，两边输出必须逐字段相等**。JS 实现作为「参照实现」，用同一份输入对拍（parity 测试），不一致就是缺陷，不是「四舍五入差异」。对拍样本改为「真实教务页面 HTML + 手工构造数据」，不再要求导出真机数据库（旧数据已决定不迁移）。
 3. **不追求一次性替换**。WebView 与 Compose 可以共存若干阶段；删除 H5 是最后一步，不是第一步。
 4. **界面形态沿用现有产品决策**。五个 tab 的信息结构、外观设置「上固定预览 + 下滚动设置」、考试叠在课表上、版本旁「正式版 / 测试版」按已装版本判断——这些是经过多轮验收的结论，不在重构中重新发明。
 5. **每个阶段独立可构建、可安装、可回退**。
@@ -82,33 +83,41 @@
 
 **验收**：真机可切换五个 tab；深浅色切换生效；出包并记录体积（此时应明显大于 349 KB，属预期）。
 
-### 阶段 2 · domain 迁移与对拍（规模 M，4–6 天）
+### 阶段 2 · domain 与 Room 数据层（**已完成**，2026-12-05）
 
-- `domain/model`：`Course`、`Term`、`Exam`、`Grade`、`ManualChange`、`HiddenCell`、`AppSettings`。
-- 迁 `mergeBlocks`、`trimToExams`、`conflicts`、`slotOfMin`、`periodRange`、`calendarEvents`、`courseGp`、`targetGpa`、`trendSVG` 的等价实现。
-- 写 Kotlin JVM 测试，把 59 条 JS 用例里与纯函数相关的逐条对应过来。
-- 建 `tools/parity/`：同一份 `db2.json` → JS 输出 `expected.json`，Kotlin 测试读同一输入比对各字段。
-- **开工首日补齐对拍样本**：从真机数据库导出 `db2.json`（替换真实姓名/学号为占位值），两份教务页面 HTML 去掉 cookie、学号与姓名后存入 `tools/parity/fixtures/`；不得用合成数据冒充真实样本，补齐前阶段 2 验收不通过。
+- `domain/model`：`Course`（`endSlot` 派生）、`Term`、`Exam`、`Grade`、`Periods`、`CourseBlock`、`Conflict`。
+- `domain/calculator`：`Weeks.parse`、`ScheduleMath`（连堂合并 / 周次换算 / 冲突 / 考试裁切）、`GradeCalculator`（两套绩点办法）、`ExamCountdown`。
+- Room 建到 v2：七张表、三个索引、`MIGRATION_1_2`（非破坏）；三个 Room 仓储替换掉 Demo 数据。
+- 单测 85 条（Java 31 + Kotlin 54），CI 全绿。
 
-**验收**：对拍 100% 一致（GPA、加权均分、周次列表、冲突集合、日程事件条数与起止时间）；不一致项必须在阶段结束前清零。
+**验收结果**：`ARCH_STRICT=1` 0 失败；Debug / Release 构建成功；lint 0 error；与旧 JS 的规则差异 3 处已记录（周次集合比较、负数周次取整、官方 GPA 未接）。
+**未达成**：原计划的 `db2.json` 对拍——样本不在仓库且用户已确认不做旧数据迁移，该要求随阶段 3 作废，改为「真实教务页面样本 + 手工构造数据」的解析器用例（在阶段 3 内完成）。
 
-### 阶段 3 · 存储与旧数据迁移（规模 M，3–5 天）
+### 阶段 3 · 首启初始化与原生同步（规模 L，6–9 天）
 
-- Room：`terms`、`courses`、`grades`、`exams`、`manual_changes`、`hidden_cells`。
-- DataStore：37 个外观字段 + 提醒字段。
-- `LegacyStore` + `MigrationRunner`：首次启动冷读旧 localStorage，校验后写入新库。
-- `WidgetSnapshotWriter`：按旧格式继续写 SharedPreferences 快照。
+这是新策略下最关键的一段：**没有迁移，首启必须靠自己把数据从教务系统拿回来**。
 
-**验收**：用旧版 APK 造数据（含两个学期的 `byTerm`、手动调课、5 场考试、备份键），覆盖升级后新库条数、学号、GPA 与旧版一致；**成绩按 byTerm 逐学期归属正确、无重复/无丢失**；五个 origin 全部登记（含双 origin 与 8799 回落），冲突有记录；旧 `neuq_app_bak_*` 全部进 `account_backups`；四个桌面组件在未改动的情况下仍显示正确（含 `week`/`days[].w`/`exams` 契约测试与真机快照对拍）。
-
-### 阶段 4 · 网络与登录（规模 L，5–8 天）
-
+- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），判定条件同时看 DataStore 标记与库内实际数据（见 `MIGRATION.md` 第 3 节）。
+- `feature/init`：登录页 + 进度 + 逐项失败重试；覆盖安装后必须落在初始化页，而不是空白课表。
+- 旧认证清理：`SecureStore("jar")` + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
-- `PersistentCookieJar`：Cookie 落盘、属性保留、会话恢复。
-- CAS 登录、EAMS 请求、四个解析器、错误分类（密码错 / 网络 / 会话失效 / 页面结构变化）。
-- 账号切换与备份恢复。
+- `PersistentCookieJar`：属性保留、加密落盘、会话恢复；`CasCrypto` 复刻 AES-128-CBC + 64 位随机前缀。
+- 五个解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser`（规则从 `index.html` 与 `assets/js/parse.js` 迁，不重写语义）。
+- 同步写库：单事务、`replaceTerm` 覆盖、先库后标记；失败矩阵按 `MIGRATION.md` 第 5 节落地。
+- `WidgetSnapshotWriter` 首次按契约写快照（仅数据完整时）。
 
-**验收**：真实账号完成登录并同步课表、成绩、考试、空教室；四类异常都有可读提示；切账号后旧数据按学号隔离且可恢复。
+**验收**：`MIGRATION.md` 第 11 节的 10 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；`init` 状态在杀进程、断网、单接口失败下都不失真。
+
+### 阶段 4 · Compose 业务页面（规模 L，8–12 天）
+
+- 五个 tab：课表（7×12 网格、切周、课程详情、考试叠层）、空教室、成绩（GPA / 加权均分 / 分数段 / 趋势 / 目标绩点）、考试、设置。
+- 手动补课 / 调课 / 停课、隐藏格、周六周日开关：数据由用户重建，写入 `manual_changes` / `hidden_cells`。
+- 外观页：上方固定预览 + 下方滚动设置，37 项全部落到 `AppTokens`。
+- 深浅色与跟随系统；`AppTokens` 单点驱动。
+
+**验收**：第 3 节验收基线的 1–4、7–8 项（课表 / 空教室 / 成绩 / 考试 / 数据 / 外观）逐条与旧版对齐；视觉差异单独记录。
+
+### 阶段 5 · 系统能力（规模 L，5–8 天）
 
 ### 阶段 5 · 系统能力（规模 L，5–8 天）
 
@@ -116,16 +125,16 @@
 - 日历写入（课程 `NEUQ-TT|C|` / 考试 `NEUQ-TT|E|` 前缀清理不变）、ICS 导出、分享长图。
 - 更新检查与 APK 安装（镜像仍由 `BuildConfig.UPDATE_MIRRORS` 注入）。
 
-**验收**：同一账号同一时刻，新旧版本排出的闹钟数量、触发时间、通知文案一致；日历写入条数与清理范围一致；分享图与导出文件可被系统识别。
+**验收**：同一账号同一时刻，新旧版本排出的闹钟数量、触发时间、通知文案一致；日历写入条数与清理范围一致；分享图与导出文件可被系统识别；四个桌面组件在新快照下显示正确（`week` / `days[].w` / `exams` 契约测试）。
 
 ### 阶段 6 · 移除 H5 与发布（规模 M，2–4 天）
 
-- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`。
+- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`，以及随迁移方案一起作废的 `tools/baseline/*`（采集脚本本身保留为历史证据，见 `docs/localstorage-origin.md`）。
 - 清 lint baseline（226 条，逐条判断保留或修复，不整份删除）。
 - 开 R8 + 资源压缩，实测体积与启动耗时。
-- 回归矩阵：API 21 / 26 / 29 / 33 / 35 各装一次，覆盖登录、同步、提醒、组件、日历。
+- 回归矩阵：API 31 / 33 / 35 各装一次（minSdk 已提升到 31），覆盖首启初始化、登录、同步、提醒、组件、日历。
 
-**验收**：`grep -r "WebView\|JavascriptInterface" android/` 为空；签名证书不变可覆盖安装；数据完整；出正式包。
+**验收**：`grep -r "WebView\|JavascriptInterface" android/` 为空；签名证书不变可覆盖安装；首启流程在干净安装与覆盖安装两种情况下都正确；出正式包。
 
 ## 5. 风险与对策
 
@@ -135,9 +144,11 @@
 | API 21–30 无真实背景模糊 | 「液态玻璃」观感退化 | 半透明 + 描边 + 渐变近似；阶段 1 就做视觉对照，不拖到最后 |
 | 教务重定向语义（307/308 保 POST） | 登录/同步静默失败 | 关掉自动跟随，自写重定向状态机，按 5 种状态码写用例 |
 | Glance 不是完整 Compose | 组件迁移超预期 | 组件单独一个里程碑，先只换数据源，不并入主阶段 |
-| 迁移期双份数据不一致 | 用户丢数据 | 旧库只读、新库权威、迁移失败不删旧键；失败可回退旧版本 |
+| 覆盖安装后用户以为「数据丢了」 | 差评、误判为 bug | 首启页与更新说明写清「需重新登录、需重设个性化」，初始化页显示来源是教务同步 |
+| 教务接口改版 / 出现验证码 | 无法纯原生登录 | 阶段 3 先打点验证 10 项未验证能力（`MIGRATION.md` 6.1），任一不通过就退回「内嵌登录页 + 抓取」方案并重估工期 |
+| 校外 / 非校园网无法直连教务 | 首启失败率高 | 明确错误文案 + 重试；评估是否需要在文档里说明网络前提 |
 | 快照漏字段（`total`/`sid`/`exams`/`days[].w`） | 组件空白、考试不显示 | 结构化契约测试 + 阶段 3 真机快照对拍，不以 grep 字段名为准 |
-| 旧版多 origin 提前停止扫描 | 另一份账号数据静默丢失 | 扫全部五个端口、逐份登记、冲突保留备份、不静默覆盖 |
+| 部分同步失败被当成「课表为空」 | 虚假空数据 | 铁律：失败不写空表、不写 `INITIALIZED`（`MIGRATION.md` 第 5 节） |
 | 精确闹钟政策（Android 12+/14） | 提醒不响 | 保持现有 `USE_EXACT_ALARM` + `SCHEDULE_EXACT_ALARM` 双声明与降级路径，逐机型验证 |
 | 缺失 JS 侧护栏 | 结构劣化无人拦 | 阶段 1 起加 Kotlin 侧检查（单文件行数、`domain` 不得 import `android.*`） |
 
@@ -145,12 +156,12 @@
 
 ```
 REFACTOR_PLAN.md   ← 本文：映射、基线、阶段、验收
-ARCHITECTURE.md    ← 分层、包结构、状态契约、令牌映射、桥方法落点
-MIGRATION.md       ← 存储清单、五 origin 合并、生命周期、账号备份、成绩归属、Room schema、校验与回滚
+ARCHITECTURE.md    ← 分层、包结构、状态契约、令牌映射、桥方法落点、网络与认证复用
+MIGRATION.md       ← 首启初始化状态机、失败矩阵、认证清理、覆盖安装后数据现状、Room/DataStore 契约、CAS/EAMS 可复用资产与未验证项
 docs/BASELINE.md、bridge-inventory.md、acceptance-baseline.md、
-     localstorage-origin.md、glass-parity.md、widget-snapshot-contract.md   ← 阶段 0 证据与契约
+     localstorage-origin.md（历史证据：迁移已取消）、glass-parity.md、widget-snapshot-contract.md
 tools/arch-check.sh、tools/check-structure.sh、tools/test/widget-snapshot.test.js
-tools/parity/             ← 阶段 2 产出：JS ↔ Kotlin 对拍脚本与样本
+tools/parity/             ← 解析器对拍：真实教务页面样本 + 手工构造数据（不再要求 db2.json）
 ```
 
 不建议一次性让 Agent 全量改写。按阶段推进，每个阶段都有可安装的产物和可核对的数字，才不会出现「重构三个月、功能掉一半」的结果。

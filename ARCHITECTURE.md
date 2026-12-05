@@ -1,9 +1,10 @@
 # 东秦课表 · 原生架构（Kotlin + Jetpack Compose）
 
 > 目标：把当前「Java 壳 + 单文件 H5」演进成 Kotlin + Compose 的原生应用，**功能不减、数据不丢、签名不变**。
-> 本文只描述结构与契约，具体实施步骤见 `REFACTOR_PLAN.md`，数据搬迁见 `MIGRATION.md`。
+> 本文只描述结构与契约，具体实施步骤见 `REFACTOR_PLAN.md`，首启初始化与数据策略见 `MIGRATION.md`。
+> 已定策略：**不做旧数据迁移**——旧 localStorage 不读、不删，用户重新登录后由教务重新拉取（理由与影响见 `MIGRATION.md` 第 1–2 节）。
 
-## 1. 迁移起点（现有工程的真实数字）
+## 1. 改造起点（现有工程的真实数字）
 
 | 项目 | 现状 |
 | --- | --- |
@@ -60,15 +61,16 @@ com.neuq.tt
 │   ├── network/{AcademicClient.kt, PersistentCookieJar.kt, AuthManager.kt, RedirectPolicy.kt}
 │   └── common/{TimeUtils.kt, Versioning.kt, SafeLog.kt}
 ├── domain
-│   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt}
-│   ├── repository/{TimetableRepository.kt, GradeRepository.kt, ExamRepository.kt, ClassroomRepository.kt, SettingsRepository.kt, AuthRepository.kt}  # 只有接口
+│   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt, InitState.kt}
+│   ├── repository/{TimetableRepository.kt, GradeRepository.kt, ExamRepository.kt, ClassroomRepository.kt, SettingsRepository.kt, AuthRepository.kt, InitRepository.kt}  # 只有接口
 │   ├── calculator/{ScheduleCalculator.kt, GradeCalculator.kt, TrendCalculator.kt, SlotMath.kt}
-│   └── usecase/{SyncTimetable.kt, SyncGrades.kt, SyncExams.kt, SearchClassrooms.kt, BuildCalendarEvents.kt, ExportIcs.kt, BackfillTargetGpa.kt}
+│   └── usecase/{InitializeApp.kt, SyncTimetable.kt, SyncGrades.kt, SyncExams.kt, SearchClassrooms.kt, BuildCalendarEvents.kt, ExportIcs.kt, BackfillTargetGpa.kt}
 ├── data
-│   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt}
-│   ├── remote/{NeupApi.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
-│   └── local/{LegacyStore.kt, LegacyOriginScanner.kt, MigrationRunner.kt, AccountStore.kt, WidgetSnapshotWriter.kt}
+│   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt, InitRepositoryImpl.kt}
+│   ├── remote/{AcademicClient.kt, CasLogin.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
+│   └── local/{InitCoordinator.kt, WidgetSnapshotWriter.kt, PrefsBridge.kt}
 ├── feature
+│   ├── init/{InitScreen.kt, InitViewModel.kt, InitUiState.kt}      # 首启闸门：登录 + 首次同步 + 失败重试
 │   ├── timetable/{TimetableScreen.kt, TimetableViewModel.kt, TimetableUiState.kt, CourseDetailSheet.kt}
 │   ├── classroom/{ClassroomScreen.kt, ClassroomViewModel.kt}
 │   ├── grades/{GradesScreen.kt, GradesViewModel.kt, TrendChart.kt, TargetGpaCard.kt}
@@ -130,7 +132,8 @@ class TimetableViewModel(repo: TimetableRepository, settings: SettingsRepository
 
 ```
 AppNavHost
-├── login                     （未登录 / 会话失效时才出现）
+├── init                      （首启闸门：登录 + 首次同步 + 失败重试，见 MIGRATION.md 第 3–5 节）
+├── login                     （初始化完成后会话失效时才出现，不重跑首次同步）
 └── main（Scaffold + NavigationBar）
     ├── timetable             tab 1
     ├── classroom             tab 2
@@ -145,6 +148,8 @@ AppNavHost
 - 五个 tab 用 `NavHost` 的同一层目的地，`popUpTo(startDestination)` + `saveState`，保留各 tab 的滚动位置。
 - 「外观设置」保持现在的产品形态：**上方固定课表缩略预览，下方可滚动的设置项**，预览复用同一个 `Compose` 组件（`AppearancePreview`）而不是另画一套。
 - 返回键语义与当前一致：二级页优先关闭（交给 `NavController` 的 `popBackStack`），退到 tab 根再退出应用。
+- **`init` 是独立闸门，不是登录页的别名**：它承担「首次登录 + 首轮同步 + 逐项失败重试」，成功后不再回到这里；而 `login` 只在会话失效且静默重登失败时出现，登录完直接回原页面，不重跑全量同步。
+- 闸门的判定不看导航参数，只看 `InitRepository.state`（DataStore 的 `init.*` 与库内实际数据，见 `MIGRATION.md` 第 3 节），避免「用户杀进程后卡在空课表」。
 
 ## 6. 设计系统映射（把现有 CSS 变量搬成 Compose 令牌）
 
@@ -236,3 +241,22 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 2. 不进任何自建后端：教务数据继续由客户端直连（CAS + EAMS）。
 3. 精确闹钟、系统闹钟模式、开机重排、考试提醒的行为与现在一致（这部分是长期真机调出来的，不以「架构更现代」为由简化）。
 4. 五个 tab 的功能清单以当前版本为验收基线（详见 `REFACTOR_PLAN.md` 第 3 节）。
+5. **不做旧数据迁移**：不读、不删、不覆盖旧 localStorage 与旧 prefs；首启必须真实登录并真实拉取，禁止用空表或假数据把状态标成已初始化。
+6. 网络与认证沿用旧语义（CAS 加密、重定向状态机、静默重登），不得为了「更现代」换成另一套流程；详见第 11 节。
+
+## 11. 网络与认证：可复用的旧资产
+
+旧实现没有独立网络层，协议语义散在 `Bridge.java`（`doRequest`、`CookieJar`、`SecureStore`）与 `assets/index.html`（`login`、`ensureSession`、`fetch*`）里。原生化时**复用的是语义，不是代码形态**：
+
+| 语义 | 必须保持的细节 | 新位置 |
+| --- | --- | --- |
+| 重定向 | 不自动跟随；最多 9 跳；301/302/303 转 GET；**307/308 保留方法与请求体** | `core/network/AcademicClient` |
+| 请求头 | 固定移动端 UA、`Accept-Encoding: identity`（避免 gzip 解不开）、`zh-CN` | 同上 |
+| Cookie | Domain/Path/Expires/Secure/HttpOnly 全保留；按 host + path 匹配；Secure 只走 HTTPS；密文存 `SecureStore("jar")` | `core/network/PersistentCookieJar` |
+| CAS 加密 | AES-128-CBC，key = iv = `pwdDefaultEncryptSalt` 前 16 字节；明文 = 64 位随机前缀 + 密码；PKCS#7；Base64 | `core/network/CasCrypto` |
+| 登录表单 | `username` / `password` / `lt` / `dllt=userNamePasswordLogin` / `execution` / `_eventId=submit` / `rmShown=1` / `captchaResponse=` | `data/remote/CasLogin` |
+| 失败识别 | 响应 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt` | 同上 |
+| 会话判定 | `homeExt.action` 200、非登录页、长度 > 200、不含「请不要过快点击」 | `AuthRepository` |
+| 静默重登 | 请求落到登录页时先用已存密码重登一次，再提示用户 | `AuthRepository` |
+
+接口清单、参数与「尚未验证」的 10 项见 `MIGRATION.md` 第 6 节；实现前必须先跑通这些接口，再写解析器。
