@@ -99,15 +99,17 @@
 
 第一轮现状审查与接口验证方案见 `docs/stage3-audit.md`。
 
-阶段 3 内部分四轮：**2a 网络底座（已完成）** → **2b 认证（已完成）** → **3a 解析器（已完成）** → 3b 初始化编排；真机真实账号验证安排在 3b 完成之后。
+阶段 3 内部分四轮：**2a 网络底座（已完成）** → **2b 认证（已完成）** → **3a 解析器（已完成）** → **3b 原生登录 UI（已完成）**；初始化编排与真机真实账号验证留待后续。
 
 - **2b 已完成**：`CasLogin`（登录页解析 / 表单构造 / 响应分类）、`AuthManager`（登录与 `homeExt.action` 探测）、`AuthRepository` 门面；MockWebServer 与合成 HTML 覆盖成功、凭据错误、验证码、限流、协议变化、网络与存储失败。未实现首启清理、静默重登、登录 UI 与初始化状态机（3b / 后续）。
 
 - **3a 已完成**：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` 五个纯函数解析器，配 `HomeInfo`、`Semester`、`StudentIds`、`GradeRow` 中间模型；所有接收 HTML 的入口统一检测 CAS 登录页；合成 HTML 覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍。未做空教室 `RoomParser`、`AcademicRepository` 与真实教务请求。
 
+- **3b 已完成**：新增 `feature/auth` 的 `LoginScreen`、`LoginViewModel`、`LoginUiState`；`ShellActivity` 启动进入原生登录页，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，按 `LoginFailureKind` 显示六类中文提示，成功后清空密码并显示认证成功状态。未实现初始化状态机、数据同步、自动重登、密码持久化与主界面切换。
+
 - `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
 - **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
-- `feature/init`：**阶段 3 内只做最小初始化页与登录页**（学号 + 密码 + 进度 + 核心失败重试），不做完整业务 UI；覆盖安装后必须落在初始化页，而不是空白课表。
+- `feature/init`：后续初始化轮次实现最小初始化页（登录 + 进度 + 核心失败重试），不做完整业务 UI；本轮只交付独立登录页，不进入初始化编排；覆盖安装后仍必须落在初始化页，而不是空白课表。
 - **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
 - **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话续跑，会话失效时必须要求用户显式登录，**不得读取已保存密码静默重登**（见 `INITIALIZATION.md` 2.3）。
 - 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。

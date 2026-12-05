@@ -322,9 +322,9 @@ class InitializeApp(
 | 轮次 | 内容 | 退出条件 |
 | --- | --- | --- |
 | 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStoreCookieStorage` | **已完成**：MockWebServer 覆盖重定向/Cookie/超时/跨域；Crypto 与旧 JS 向量逐字节一致；Debug 构建通过 |
-| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（属 3b） |
+| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（留待后续） |
 | 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | **已完成**：五个纯函数解析器与四个中间模型；合成 HTML 单测覆盖正常、空列表、缺字段、限流、登录页与异常结构；所有 HTML 入口统一登录页检测；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍；未发起真实教务请求 |
-| 3b | 初始化：`InitStore`/`InitRepository`、`TimetableRepository.replaceCore`、`InitializeApp` | 状态机单测覆盖 6 种核心/可选组合；进程重启语义可测 |
+| 3b | 原生登录 UI：`feature/auth/LoginScreen`、`LoginViewModel`、`LoginUiState`，`ShellActivity` 接入 | **已完成**：输入校验、密码显隐、加载防重复、六类中文失败提示与成功态；初始化状态机与主界面切换未实现 |
 | 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
 
 每轮结束统一跑：`node --test tools/test/*.test.js`、`bash tools/check-structure.sh`、`ARCH_STRICT=1 bash tools/arch-check.sh`、`:app:assembleDebug`，并记录未完成项。
@@ -338,5 +338,7 @@ class InitializeApp(
 - 3a 未做：空教室 `RoomParser`、`AcademicRepository`、初始化编排、真实教务样本对拍；`GridParser` 保留每条 `TaskActivity`，不按 `name|code` 合并；`ExamParser` 的批次选择是纯函数，不发起请求。
 - 3a 仍未验证：真实教务首页、课表、成绩列序、考试批次与页面结构；只证明合成样本与旧 JS 语义一致。
 - 3a 未发起真实教务请求，未使用真实账号、密码或 Cookie；未发起真实 CAS 请求，未在设备上登录。
-- 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等新版登录界面完成后由用户真机手动登录确认。
+- **3b 已实施**：新增 `feature/auth` 的 `LoginScreen.kt`、`LoginViewModel.kt`、`LoginUiState.kt`，`ShellActivity` 启动后直接进入原生登录页；ViewModel 只依赖 `AuthRepository` 与 `SettingsRepository`，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，网络线程切换仍在 `AuthRepositoryImpl`。界面提供学号 / 密码、密码显隐、回车提交、空值校验、加载禁用与重复提交保护；`LoginFailureKind` 六类分别显示中文提示，成功后清空密码并显示“登录成功”，不伪造课表 / 成绩 / 考试已同步。新增 `LoginViewModelTest` 11 条；全量 JVM 243 条通过（25 个测试类，0 失败 0 跳过）。浅色 / 深色预览使用同一 `NeuqTheme` 与设计令牌。
+- 3b 未实现：`InitRepository` / `InitCoordinator` / 初始化状态机、课表成绩考试同步、静默重登、密码持久化、退出登录与主界面切换；这些留给后续轮次。
+- 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等用户真机登录确认后再核对。
 - 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。

@@ -77,7 +77,7 @@ com.neuq.tt
 │   ├── grades/{GradesScreen.kt, GradesViewModel.kt, TrendChart.kt, TargetGpaCard.kt}
 │   ├── exams/{ExamsScreen.kt, ExamsViewModel.kt}
 │   ├── settings/{SettingsScreen.kt, AppearanceScreen.kt, AppearancePreview.kt, SettingsViewModel.kt, AboutScreen.kt}
-│   └── login/{LoginScreen.kt, LoginViewModel.kt}
+│   └── auth/{LoginScreen.kt, LoginViewModel.kt, LoginUiState.kt}  # 3b 原生 CAS 登录页
 └── platform
     ├── reminder/{ReminderScheduler.kt, ReminderReceiver.kt, ExamReminderScheduler.kt, BootReceiver.kt}
     ├── widget/{WidgetSnapshot.kt, TodayWidget.kt, DaysWidget.kt, WeekWidget.kt, ExamWidget.kt, WidgetPreviewActivity.kt}
@@ -85,9 +85,9 @@ com.neuq.tt
     └── export/{IcsWriter.kt, ShareImage.kt, UpdateInstaller.kt, FileProvider.kt}
 ```
 
-> 当前已落地（63 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`platform/reminder` 等目录在后续阶段按计划补，未落地前本节即目标态。
+> 当前已落地（66 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{auth,timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`platform/reminder` 等目录在后续阶段按计划补，未落地前本节即目标态。
 
-**为什么暂时不分多模块**：当前 89 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
+**为什么暂时不分多模块**：当前 92 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
 
 ## 4. 状态与事件契约
 
