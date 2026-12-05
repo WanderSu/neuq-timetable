@@ -16,17 +16,22 @@ import java.util.TimeZone;
  * 把课表与考试写进系统日历。
  *
  * <p>事件由 H5 算好（哪个日期、几点到几点），这里只负责插日历：课程提前 10 分钟、
- * 考试提前 60 分钟提醒。写入前先删掉上一次由本 App 写的事件（描述以 {@code NEUQ-TT|} 开头），
- * 所以重复点是「覆盖」而不是越写越多。
+ * 考试提前 60 分钟提醒。写入前先删掉上一次由本 App 写的同类事件（课程录 {@code NEUQ-TT|C|}、考试录
+ * {@code NEUQ-TT|E|} 开头），所以课程与考试互不覆盖，各自重复点是「覆盖」。
  */
 final class CalendarExport {
 
+    /* 课程与考试分开记前缀：两次写入互不覆盖，只替换各自上一次的那批 */
     static final String TAG_PREFIX = "NEUQ-TT|";
+    static final String TAG_COURSE = TAG_PREFIX + "C|";
+    static final String TAG_EXAM = TAG_PREFIX + "E|";
 
     private CalendarExport() {}
 
     static JSONObject write(Context ctx, String payload) throws Exception {
         JSONObject in = new JSONObject(payload == null ? "{}" : payload);
+        String kind = in.optString("kind", "");
+        String tag = "exam".equals(kind) ? TAG_EXAM : TAG_COURSE;
         JSONArray events = in.optJSONArray("events");
         if (events == null || events.length() == 0) {
             JSONObject r = new JSONObject();
@@ -43,7 +48,7 @@ final class CalendarExport {
         /* 清掉上一次写入的，避免同一门课写两遍 */
         int removed = cr.delete(CalendarContract.Events.CONTENT_URI,
             CalendarContract.Events.DESCRIPTION + " LIKE ?",
-            new String[]{TAG_PREFIX + "%"});
+            new String[]{tag + "%"});
 
         String tz = TimeZone.getDefault().getID();
         int written = 0;
@@ -60,7 +65,7 @@ final class CalendarExport {
             ContentValues v = new ContentValues();
             v.put(CalendarContract.Events.CALENDAR_ID, calId);
             v.put(CalendarContract.Events.TITLE, title);
-            v.put(CalendarContract.Events.DESCRIPTION, TAG_PREFIX + e.optString("desc", ""));
+            v.put(CalendarContract.Events.DESCRIPTION, tag + e.optString("desc", ""));
             if (loc.length() > 0) v.put(CalendarContract.Events.EVENT_LOCATION, loc);
             v.put(CalendarContract.Events.DTSTART, st);
             v.put(CalendarContract.Events.DTEND, en);
@@ -86,6 +91,7 @@ final class CalendarExport {
         r.put("count", written);
         r.put("removed", removed);
         r.put("cal", calendarName(cr, calId));
+        r.put("kind", kind);
         if (written == 0) r.put("msg", "写入失败，请检查日历存储空间");
         return r;
     }

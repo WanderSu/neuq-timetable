@@ -285,8 +285,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    /**
+     * 返回键先问页面：外观设置这类二级页打开时只关页面，不该直接退 App。
+     * evaluateJavascript 是异步的，结果在回调里决定走不走默认退出。
+     */
     @Override
     public void onBackPressed() {
+        if (web == null) { super.onBackPressed(); return; }
+        try {
+            web.evaluateJavascript(
+                "(function(){try{return window.__backPressed&&window.__backPressed()?1:0}catch(e){return 0}})()",
+                new ValueCallback<String>() {
+                    @Override public void onReceiveValue(String v) {
+                        if (!"1".equals(v)) backToExit();
+                    }
+                });
+        } catch (Throwable t) {
+            backToExit();
+        }
+    }
+
+    private void backToExit() {
         if (web != null && web.canGoBack()) web.goBack();
         else super.onBackPressed();
     }
