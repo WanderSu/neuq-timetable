@@ -1,4 +1,4 @@
-# 桥方法清单（阶段 0 导出，迁移对照用）
+# 桥方法清单（旧桥 → 新位置对照）
 
 由 `Bridge.java` 的 `@JavascriptInterface` 注解与 `android/assets` 里的 `Neuq.xxx(...)` 调用点自动导出。
 

@@ -1,8 +1,8 @@
 # 重构计划（H5 → Kotlin + Compose）
 
 > 原则：**先建基线，再迁纯逻辑，最后迁界面与系统能力。**任何阶段都不允许出现「新架构跑不起来、旧版本又不能回退」的状态。
-> 结构说明见 `ARCHITECTURE.md`，首启初始化与数据策略见 `MIGRATION.md`。
-> 2026-12 策略调整：**取消旧数据迁移**（不读旧 localStorage，用户重新登录、教务重新拉取）；原阶段 3「存储与旧数据迁移」作废，网络与登录前移为阶段 3。Room 自身的 v1→v2 迁移能力保留。
+> 结构说明见 `ARCHITECTURE.md`，首启初始化与数据策略见 `INITIALIZATION.md`。
+> 策略：**不做旧数据迁移**（不读旧 localStorage，用户重新登录、教务重新拉取）；阶段 3 负责网络、登录与首启初始化。Room 自身的 v1→v2 迁移能力保留。
 
 ## 1. 重构原则
 
@@ -28,11 +28,13 @@
 | `assets/js/look-preview.js`（外观页课表缩略预览） | 131 | `feature/settings/AppearancePreview`（复用同一套网格组件） |
 | `assets/js/changelog.js`（版本更新记录） | 205 | `assets/changelog.json` 或 `res/raw/changelog.json`（只读资源） |
 
-### 2.2 原生（26 个类 / 5,144 行）
+### 2.2 原生
+
+当前 `android/java/com/neuq/tt/` 为 41 个 `.kt` + 26 个 `.java`；已落地的 Kotlin 包为 `core/{database,datastore,designsystem,navigation}`、`data/{local,repository}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt`。下表右列中尚未出现的包（如 `core/network`、`data/remote`、`platform/reminder`）按阶段 3–5 补。
 
 | 现有类 | 行数 | 新位置 |
 | --- | --- | --- |
-| `MainActivity` + `LocalServer` | 312 + — | `MainActivity.kt`（单 Activity，删除 LocalServer） |
+| `MainActivity`（旧 WebView）+ `LocalServer` | 312 + — | `ShellActivity.kt`（Compose 入口，已作为 launcher）；`MainActivity` / `LocalServer` 暂留至阶段 6 删除 |
 | `Bridge` / `BridgeContract` | 1,000 | 拆成 `data/repository/*`、`platform/*`，桥层整体消失 |
 | `CookieJar` | — | `core/network/PersistentCookieJar` |
 | `SecureStore` | — | `core/network`（Keystore 逻辑保留，改 Kotlin） |
@@ -66,12 +68,11 @@
 - 建分支 `native-compose`，从 `main`（6.5.1-beta6）切出。
 - 打 tag `pre-native-baseline`，保留可回退点。
 - 冻结 beta6 基线：APK 349,988 B、签名 SHA-256、JS 59 条 / Java 31 条测试、`index.html` 5,003 行、桥方法 39 个（40 个注解入口）。当前实际为 JS 71 条（阶段 0 收尾新增 12 条，见 `docs/BASELINE.md`）、JVM 85 条（Java 31 + Kotlin 54）。
-- 原计划冻结演示数据 `db2.json`（12 门课、5 场考试）与两份教务页面 HTML 样本；核实后确认这两个文件当前不在仓库，阶段 0 只登记缺失。
 - 导出桥方法清单到 `docs/bridge-inventory.md`（已完成：39 个名字 / 40 个入口，含参数、返回、JS 调用行）。
 
-**样本现状（核实结论）**：`db2.json` 与两份教务 HTML 样本**不在当前仓库**（`tools/test/` 只有 7 个测试脚本，无数据夹具）。阶段 0 不伪造样本；阶段 2 开工首日从真机导出并脱敏后放入 `tools/parity/fixtures/`，在此之前对拍只能用 `tools/test/` 里的既有夹具，验收不得写「样本已入库」。
+**对拍样本**：解析器对拍统一用「真实教务页面 HTML + 手工构造数据」，放在 `tools/parity/fixtures/`，由阶段 3 从真实教务环境采集并脱敏；不使用任何旧库导出文件。
 
-**验收**：`main` 可构建；基线文档有具体数字；`tools/arch-check.sh` 本地与 CI 输出一致；样本缺失已记录并挂到阶段 2。
+**验收**：`main` 可构建；基线文档有具体数字；`tools/arch-check.sh` 本地与 CI 输出一致。
 
 ### 阶段 1 · Compose 骨架（规模 M，3–5 天）
 
@@ -90,27 +91,26 @@
 - Room 建到 v2：七张表、三个索引、`MIGRATION_1_2`（非破坏）；三个 Room 仓储替换掉 Demo 数据。
 - 单测 85 条（Java 31 + Kotlin 54），CI 全绿。
 
-**验收结果**：`ARCH_STRICT=1` 0 失败；Debug / Release 构建成功；lint 0 error；与旧 JS 的规则差异 3 处已记录（周次集合比较、负数周次取整、官方 GPA 未接）。
-**未达成**：原计划的 `db2.json` 对拍——样本不在仓库且用户已确认不做旧数据迁移，该要求随阶段 3 作废，改为「真实教务页面样本 + 手工构造数据」的解析器用例（在阶段 3 内完成）。
+**验收结果**：`ARCH_STRICT=1` 0 失败；Debug / Release 构建成功；lint 0 error；与旧 JS 的规则差异 3 处已记录（周次集合比较、负数周次取整、官方 GPA 未接）。解析器对拍用「真实教务页面样本 + 手工构造数据」的用例，在阶段 3 内完成。
 
 ### 阶段 3 · 首启初始化与原生同步（规模 L，6–9 天）
 
-这是新策略下最关键的一段：**没有迁移，首启必须靠自己把数据从教务系统拿回来**。
+这是最关键的一段：**没有迁移，首启必须靠自己把数据从教务系统拿回来**。
 
-- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `MIGRATION.md` 第 3 节）。
-- **核心 / 可选的划分必须先落地**：核心 = `home` + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `MIGRATION.md` 3.1 与 5.2）。
+- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
+- **核心 / 可选的划分必须先落地**：核心 = `home` + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
 - `feature/init`：登录 + 进度 + 核心失败重试；覆盖安装后必须落在初始化页，而不是空白课表。
-- **首次登录必须显式**：清 `SecureStore("jar")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `MIGRATION.md` 3.5）。
-- **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话（或已记住的密码）静默续跑，只有两者都不成立才要求登录（见 `MIGRATION.md` 3.3）。
+- **首次登录必须显式**：清 `SecureStore("jar")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
+- **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话（或已记住的密码）静默续跑，只有两者都不成立才要求登录（见 `INITIALIZATION.md` 2.3）。
 - 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
 - `PersistentCookieJar`：属性保留、加密落盘、会话恢复；`CasCrypto` 复刻 AES-128-CBC + 64 位随机前缀。
 - 五个解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser`（规则从 `index.html` 与 `assets/js/parse.js` 迁，不重写语义）。
-- 同步写库：核心走单事务、`replaceTerm` 覆盖、先库后标记；可选步骤独立事务、失败不回滚核心（见 `MIGRATION.md` 第 5 节）。
-- 主界面可选同步的重试入口：banner 与设置页两个入口，共用一条重试路径（见 `MIGRATION.md` 5.1）。
+- 同步写库：核心走单事务、`replaceTerm` 覆盖、先库后标记；可选步骤独立事务、失败不回滚核心（见 `INITIALIZATION.md` 第 4 节）。
+- 主界面可选同步的重试入口：banner 与设置页两个入口，共用一条重试路径（见 `INITIALIZATION.md` 4.1）。
 - `WidgetSnapshotWriter` 首次按契约写快照（仅核心同步成功后；失败记 `pending=widget`，不降级状态）。
 
-**验收**：`MIGRATION.md` 第 11 节的 15 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
+**验收**：`INITIALIZATION.md` 第 11 节的 15 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
 
 ### 阶段 4 · Compose 业务页面（规模 L，8–12 天）
 
@@ -131,7 +131,7 @@
 
 ### 阶段 6 · 移除 H5 与发布（规模 M，2–4 天）
 
-- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`；`tools/baseline/` 下的 `collect-device.sh` 与 `origin-probe.js` **保留为历史证据**（旧五端口存储的事实记录，见 `docs/localstorage-origin.md`），不接入 CI、不随代码删除；`tools/parity/` 属于现行资产，不在此列。
+- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`、`MainActivity.java`；`tools/baseline/` 下只保留 `collect-device.sh`（当前真机采集脚本），`tools/parity/` 属于现行资产。
 - 清 lint baseline（226 条，逐条判断保留或修复，不整份删除）。
 - 开 R8 + 资源压缩，实测体积与启动耗时。
 - 回归矩阵：API 31 / 33 / 35 各装一次（minSdk 已提升到 31），覆盖首启初始化、登录、同步、提醒、组件、日历。
@@ -147,10 +147,10 @@
 | 教务重定向语义（307/308 保 POST） | 登录/同步静默失败 | 关掉自动跟随，自写重定向状态机，按 5 种状态码写用例 |
 | Glance 不是完整 Compose | 组件迁移超预期 | 组件单独一个里程碑，先只换数据源，不并入主阶段 |
 | 覆盖安装后用户以为「数据丢了」 | 差评、误判为 bug | 首启页与更新说明写清「需重新登录、需重设个性化」，初始化页显示来源是教务同步 |
-| 教务接口改版 / 出现验证码 | 无法纯原生登录 | 阶段 3 先打点验证 10 项未验证能力（`MIGRATION.md` 6.1），任一不通过就退回「内嵌登录页 + 抓取」方案并重估工期 |
+| 教务接口改版 / 出现验证码 | 无法纯原生登录 | 阶段 3 先打点验证 10 项未验证能力（`INITIALIZATION.md` 5.1），任一不通过就退回「内嵌登录页 + 抓取」方案并重估工期 |
 | 校外 / 非校园网无法直连教务 | 首启失败率高 | 明确错误文案 + 重试；评估是否需要在文档里说明网络前提 |
 | 快照漏字段（`total`/`sid`/`exams`/`days[].w`） | 组件空白、考试不显示 | 结构化契约测试 + 阶段 3 真机快照对拍，不以 grep 字段名为准 |
-| 部分同步失败被当成「课表为空」 | 虚假空数据 | 铁律：失败不写空表、不写 `INITIALIZED`（`MIGRATION.md` 第 5 节） |
+| 部分同步失败被当成「课表为空」 | 虚假空数据 | 铁律：失败不写空表、不写 `INITIALIZED`（`INITIALIZATION.md` 第 4 节） |
 | 精确闹钟政策（Android 12+/14） | 提醒不响 | 保持现有 `USE_EXACT_ALARM` + `SCHEDULE_EXACT_ALARM` 双声明与降级路径，逐机型验证 |
 | 缺失 JS 侧护栏 | 结构劣化无人拦 | 阶段 1 起加 Kotlin 侧检查（单文件行数、`domain` 不得 import `android.*`） |
 
@@ -159,11 +159,11 @@
 ```
 REFACTOR_PLAN.md   ← 本文：映射、基线、阶段、验收
 ARCHITECTURE.md    ← 分层、包结构、状态契约、令牌映射、桥方法落点、网络与认证复用
-MIGRATION.md       ← 首启初始化状态机、失败矩阵、认证清理、覆盖安装后数据现状、Room/DataStore 契约、CAS/EAMS 可复用资产与未验证项
+INITIALIZATION.md  ← 首启初始化状态机、失败矩阵、认证清理、组件与提醒兼容、Room/DataStore 契约、CAS/EAMS 语义与未验证项
 docs/BASELINE.md、bridge-inventory.md、acceptance-baseline.md、
-     localstorage-origin.md（历史证据：迁移已取消）、glass-parity.md、widget-snapshot-contract.md
+     glass-parity.md、widget-snapshot-contract.md、回归矩阵.md
 tools/arch-check.sh、tools/check-structure.sh、tools/test/widget-snapshot.test.js
-tools/parity/             ← 解析器对拍：真实教务页面样本 + 手工构造数据（不再要求 db2.json）
+tools/parity/             ← 解析器对拍：真实教务页面样本 + 手工构造数据
 ```
 
 不建议一次性让 Agent 全量改写。按阶段推进，每个阶段都有可安装的产物和可核对的数字，才不会出现「重构三个月、功能掉一半」的结果。

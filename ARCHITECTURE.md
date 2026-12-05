@@ -1,8 +1,8 @@
 # 东秦课表 · 原生架构（Kotlin + Jetpack Compose）
 
-> 目标：把当前「Java 壳 + 单文件 H5」演进成 Kotlin + Compose 的原生应用，**功能不减、签名不变、新版自己产生的数据不丢**。
-> 本文只描述结构与契约，具体实施步骤见 `REFACTOR_PLAN.md`，首启初始化与数据策略见 `MIGRATION.md`。
-> 已定策略：**不迁移旧版业务数据**——旧 localStorage 与旧 SharedPreferences 里的业务数据一律**不读、不删、不覆盖**；覆盖安装后由用户**显式登录一次**，课表 / 成绩 / 考试从教务系统重新拉取，个性化项由用户重新设置（理由与影响见 `MIGRATION.md` 第 1–2 节；允许触碰的旧存储只有第 10 节列的三类）。
+> 目标：把「Java 壳 + 单文件 H5」演进成 Kotlin + Compose 的原生应用：**应用 ID 与签名不变，新版自己产生的数据不丢**；功能按阶段逐步迁完，阶段 6 之前旧 H5 仍随包发布。
+> 本文只描述结构与契约，具体实施步骤见 `REFACTOR_PLAN.md`，首启初始化与数据策略见 `INITIALIZATION.md`。
+> 已定策略：**不迁移旧版业务数据**——旧 localStorage 与旧 SharedPreferences 里的业务数据一律**不读、不删、不覆盖**；覆盖安装后由用户**显式登录一次**，课表 / 成绩 / 考试从教务系统重新拉取，个性化项由用户重新设置（影响面见 `INITIALIZATION.md` 第 1 节；允许触碰的旧存储只有本文第 10 节的三类）。
 
 ## 1. 改造起点（现有工程的真实数字）
 
@@ -48,12 +48,13 @@
 
 **为什么 Repository 接口必须放 `domain/repository`**：接口若放在 `data`，`feature` 拿接口就等于 `feature → data`，`domain/usecase` 编排仓储时又会被迫依赖 `data`，前面那条「domain 不依赖 data」立刻自相矛盾。把契约定义在 `domain`（依赖倒置）、实现放 `data`，`feature` 与 `usecase` 就只朝内依赖，替换存储实现时上层零改动。`tools/arch-check.sh` 会按包前缀检查这条，而不是只看文档。
 
-## 3. 包结构
+## 3. 包结构（目标态）
 
 ```
 com.neuq.tt
 ├── NEUQApplication.kt          # Application：初始化 DB、Settings、提醒重排
-├── MainActivity.kt             # 唯一 Activity，setContent { AppNavHost() }
+├── ShellActivity.kt            # Compose 入口（Manifest 的 launcher），setContent { AppNavHost() }
+├── MainActivity.java           # 暂留的旧 WebView Activity（exported=false，无入口），阶段 6 删除
 ├── core
 │   ├── designsystem/{Theme.kt, Tokens.kt, GlassCard.kt, GridCell.kt}
 │   ├── database/{AppDatabase.kt, Converters.kt, dao/{CourseDao,GradeDao,ExamDao,TermDao,ManualDao}.kt}
@@ -84,9 +85,9 @@ com.neuq.tt
     └── export/{IcsWriter.kt, ShareImage.kt, UpdateInstaller.kt, FileProvider.kt}
 ```
 
-> 旧的 `docs/依赖方向.md` 已删除：它当时以「APK 仅 233 KB」为由明确反对引入 Kotlin，这个前提随本次重构作废。其中仍然成立的部分（谁可以调谁、禁止反向依赖）由本节承接，并用 `tools/arch-check.sh` 守。
+> 当前已落地（41 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation}`、`data/{local,repository}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`core/network`、`data/remote`、`platform/reminder` 等目录在阶段 3 起按计划补，未落地前本节即目标态。
 
-**为什么暂时不分多模块**：当前 26 个类 + 6 个页面，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（必要时加一条自定义 Gradle 校验任务）即可获得同样的收益，等代码量过万行再拆。
+**为什么暂时不分多模块**：当前 67 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
 
 ## 4. 状态与事件契约
 
@@ -132,7 +133,7 @@ class TimetableViewModel(repo: TimetableRepository, settings: SettingsRepository
 
 ```
 AppNavHost
-├── init                      （首启闸门：登录 + 首次同步 + 失败重试，见 MIGRATION.md 第 3–5 节）
+├── init                      （首启闸门：登录 + 首次同步 + 失败重试，见 INITIALIZATION.md 第 2–4 节）
 ├── login                     （初始化完成后会话失效时才出现，不重跑首次同步）
 └── main（Scaffold + NavigationBar）
     ├── timetable             tab 1
@@ -149,7 +150,7 @@ AppNavHost
 - 「外观设置」保持现在的产品形态：**上方固定课表缩略预览，下方可滚动的设置项**，预览复用同一个 `Compose` 组件（`AppearancePreview`）而不是另画一套。
 - 返回键语义与当前一致：二级页优先关闭（交给 `NavController` 的 `popBackStack`），退到 tab 根再退出应用。
 - **`init` 是独立闸门，不是登录页的别名**：它承担「首次登录 + 首轮同步 + 逐项失败重试」，成功后不再回到这里；而 `login` 只在会话失效且静默重登失败时出现，登录完直接回原页面，不重跑全量同步。
-- 闸门的判定不看导航参数，只看 `InitRepository.state`（DataStore 的 `init.*` 与库内实际数据，见 `MIGRATION.md` 第 3 节），避免「用户杀进程后卡在空课表」。
+- 闸门的判定不看导航参数，只看 `InitRepository.state`（DataStore 的 `init.*` 与库内实际数据，见 `INITIALIZATION.md` 第 2 节），避免「用户杀进程后卡在空课表」。
 
 ## 6. 设计系统映射（把现有 CSS 变量搬成 Compose 令牌）
 
@@ -237,7 +238,7 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 ## 10. 旧存储的接触面（硬边界）
 
-覆盖安装后旧数据物理上仍在设备上（逐项清单见 `MIGRATION.md` 第 2 节）。新版只允许在下列三类场景触碰旧存储，**读的是状态位、写的是新生成的内容，绝不复用旧业务数据**：
+覆盖安装后旧数据物理上仍在设备上（本版不读取、不清理）。新版只允许在下列三类场景触碰旧存储，**读的是状态位、写的是新生成的内容，绝不复用旧业务数据**：
 
 | 允许 | 具体动作 | 为什么必须做 |
 | --- | --- | --- |
@@ -247,9 +248,9 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 禁止清单：
 
-1. **不读旧业务数据**：`neuq_app_v1`、`neuq_cfg_v1`、`neuq_app_bak_*`、`neuq_seen_ver`、`neuq_dev_widget`，以及 8791–8795 五个 origin 的 localStorage——不解析、不回填、不做兼容读。
+1. **不读旧业务数据**：`neuq_app_v1`、`neuq_cfg_v1`、`neuq_app_bak_*`、`neuq_seen_ver`、`neuq_dev_widget`，以及旧 WebView 的 localStorage——不解析、不回填、不做兼容读。
 2. **不写旧业务键**：不把新版数据塞进旧键「借壳」，也不用旧键当缓存。
-3. **不用旧数据参与初始化判定**：判定只看新库与 `init.*`（`MIGRATION.md` 第 3 节），「设备上有旧数据」不构成已初始化。
+3. **不用旧数据参与初始化判定**：判定只看新库与 `init.*`（`INITIALIZATION.md` 第 2 节），「设备上有旧数据」不构成已初始化。
 4. **不清理**：除上表三项外，不删除旧 localStorage、不改写 `neuq_app_bak_*`，保证回退旧版仍能读到自己的数据。
 
 ## 11. 不可退让的约束
@@ -276,4 +277,4 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 | 会话判定 | `homeExt.action` 200、非登录页、长度 > 200、不含「请不要过快点击」 | `AuthRepository` |
 | 静默重登 | 请求落到登录页时先用已存密码重登一次，再提示用户 | `AuthRepository` |
 
-接口清单、参数与「尚未验证」的 10 项见 `MIGRATION.md` 第 6 节；实现前必须先跑通这些接口，再写解析器。
+接口清单、参数与「尚未验证」的 10 项见 `INITIALIZATION.md` 第 5 节；实现前必须先跑通这些接口，再写解析器。

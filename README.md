@@ -47,7 +47,7 @@
 2. 在手机上允许“安装未知来源应用”。
 3. 安装后打开，输入学号和密码登录。
 
-系统要求：Android 5.0 及以上。建议使用较新的系统 WebView；过老的 WebView 可能显示不正常。
+系统要求：Android 12（API 31）及以上。
 
 ## 第一次使用
 
@@ -141,13 +141,13 @@ android/
   build.sh                    # aapt2 → ecj → d8 → zipalign → apksigner（兜底）
   app/build.gradle.kts        # 模块配置：源集指回 ../java、../res、../assets
   app/lint-baseline.xml       # 存量 lint 告警的基线（226 条）
-  app/src/test/java/          # JVM 单测（31 条）
-  assets/index.html           # 单文件 H5：界面、业务、本地数据
+  app/src/test/java/          # JVM 单测（85 条：Java 31 + Kotlin 54）
+  assets/index.html           # 单文件 H5：界面、业务、本地数据（阶段 6 前随包发布）
   assets/js/core.js           # 纯函数：连堂合并、版本比较、通道分流、桥契约
   assets/js/schedule.js       # 纯函数：统一日程模型、冲突判断、考试压盖裁切
   assets/js/chart.js          # 纯函数：GPA 趋势折线
   assets/js/parse.js          # 纯函数：教务页面解析（课表/周次/考试/空教室） SVG
-  java/com/neuq/tt/           # 26 个类：壳、网络桥、凭据、提醒、组件、导出
+  java/com/neuq/tt/           # 41 个 .kt + 26 个 .java：Compose 壳、数据层、旧网络桥、提醒、组件、导出
   res/                        # 主题、组件布局、XML 规则、图标（含 mipmap-anydpi-v26 自适应图标）
 tools/
   ecj.jar                     # build.sh 的编译依赖
@@ -164,29 +164,32 @@ release/                      # 各版本发布说明
 ### 运行架构
 
 ```text
-MainActivity
-  ├─ LocalServer          127.0.0.1 静态资源服务（8791–8795，全占用则用临时端口）
-  ├─ WebView              H5 界面；只用 addJavascriptInterface 暴露 Bridge
-  ├─ Bridge               登录/教务请求、Cookie、密码、导出、组件刷新、更新下载与安装（37 个桥方法）
-  ├─ SecureStore          Keystore RSA 包装 AES-128，AES-GCM 密文
-  ├─ CookieJar            Domain/Path/Expires/Secure/HttpOnly/HostOnly
-  ├─ Reminders / ReminderReceiver / ExamReminders
-  ├─ Reschedule / BootReceiver            开机与改时区后的统一重排入口
-  ├─ Notif                通知渠道（高优先级声音/震动/横幅）与折叠汇总
-  ├─ TodayWidget / DaysWidget / WeekWidget / ExamWidget + 两个 RemoteViews Service
-  ├─ Painter / WidgetRow     组件的"画笔"与行模型：RemoteViews 和预览页共用同一份填充代码
-  ├─ WidgetPreviewActivity   设置页的小组件预览（inflate 真实布局 + 当前快照）
-  └─ ExportProvider / PowerSettings / WidgetData / WidgetTrace / BridgeContract
+ShellActivity                  Compose 入口（Manifest 的 launcher）
+  ├─ AppNavHost                五个 tab 的 Compose 路由
+  ├─ AppGraph                  DB / DataStore / 仓储装配
+  └─ MainActivity（暂留）       旧 WebView Activity，exported=false，阶段 6 删除
+        ├─ LocalServer         127.0.0.1 静态资源服务（8791–8795，全占用则用临时端口）
+        ├─ WebView             H5 界面；只用 addJavascriptInterface 暴露 Bridge
+        ├─ Bridge              登录/教务请求、Cookie、密码、导出、组件刷新、更新下载与安装（39 个桥方法）
+        ├─ SecureStore         Keystore RSA 包装 AES-128，AES-GCM 密文
+        ├─ CookieJar           Domain/Path/Expires/Secure/HttpOnly/HostOnly
+        ├─ Reminders / ReminderReceiver / ExamReminders
+        ├─ Reschedule / BootReceiver            开机与改时区后的统一重排入口
+        ├─ Notif               通知渠道（高优先级声音/震动/横幅）与折叠汇总
+        ├─ TodayWidget / DaysWidget / WeekWidget / ExamWidget + 两个 RemoteViews Service
+        ├─ Painter / WidgetRow 组件的画笔与行模型：RemoteViews 和预览页共用同一份填充代码
+        ├─ WidgetPreviewActivity   设置页的小组件预览（inflate 真实布局 + 当前快照）
+        └─ ExportProvider / PowerSettings / WidgetData / WidgetTrace / BridgeContract
 ```
 
-### 模块职责（25 个类）
+### 模块职责（旧 Java 类，按阶段逐步迁 Kotlin）
 
 | 类 | 责任 |
 |---|---|
 | `MainActivity` | WebView 初始化与缓存策略、只允许本机页面留在应用内、窗口安全区、`<input type=file>` 回调 |
 | `LocalServer` | `127.0.0.1` 静态资源服务、端口兜底、按扩展名回 `Content-Type` |
 | `Bridge` | JS 桥：CAS/EAMS 请求与重定向、Cookie、密码、导出、组件刷新、渠道设置、更新下载安装 |
-| `BridgeContract` | 37 个桥方法的名字清单，与反射单测、JS 侧清单互相校验 |
+| `BridgeContract` | 39 个桥方法的名字清单，与反射单测、JS 侧清单互相校验 |
 | `SecureStore` | Android Keystore RSA + AES-GCM 凭据加密 |
 | `CookieJar` | Cookie 属性解析、过滤、持久化与旧格式迁移 |
 | `Reminders` / `ReminderReceiver` | 上课提醒：精确闹钟或 `setAlarmClock`，排程状态与触发日志 |
