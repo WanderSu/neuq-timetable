@@ -19,7 +19,7 @@
 
 | 用途 | 接触对象 | 时机 |
 | --- | --- | --- |
-| 认证状态清理 | `SecureStore("jar")`、`SecureStore("pwd")`、`CookieManager` 中 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 cookie | 首次初始化开始前 |
+| 认证状态清理 | `SecureStore("jar")`、`SecureStore("pwd")`、`CookieManager` 中 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 cookie | 本次安装首次初始化开始前，仅执行一次 |
 | Widget 快照更新 | 四组件读取的 `neuq_widget` 快照（键 `data`） | 核心同步成功后覆写 |
 | 提醒重排 | `neuq_reminders` / `neuq_exam_reminders` 中已登记的闹钟 | 核心同步成功后按新课表重排 |
 
@@ -82,8 +82,8 @@ INITIALIZED
 INCOMPLETE
   → 先尝试续跑，不立刻要用户登录：
       ① probeSession 有效                → 自动继续未完成的核心步骤（不要求输密码）
-      ② 会话失效 + 有本次安装记住的密码   → 静默重登一次后继续
-      ③ 两者都不成立                     → 初始化页：预填学号、密码留空，要求显式登录
+      ② 会话失效                          → 初始化页：预填学号、密码留空，要求显式登录
+      （不读取已保存密码静默重登；「记住密码」只在 INITIALIZED 之后使用）
 
 NOT_INITIALIZED
   → 初始化页：必须由用户显式输入学号 + 密码（见 2.5）
@@ -105,10 +105,10 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 
 `NOT_INITIALIZED` 推进到 `INITIALIZED` 的过程中，认证只能来自用户当次输入：
 
-1. 开始前清除 `SecureStore("jar")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。
+1. 开始前清除 `SecureStore("jar")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。**只在本次安装的首次初始化执行一次**；之后的失败重试不得再无条件清除刚建立的 Cookie 与密码。
 2. 不预填密码、不自动提交、不做「有旧密码就静默登录」。
 3. 旧 Cookie、旧 `pwd`、旧 localStorage 里的任何凭据都不能替代这次显式登录，也不作为「已登录」的证据。
-4. 用户勾选「记住密码」时，写入的是**本次输入**的密码，供 `INITIALIZED` 之后的静默重登使用，不参与首次初始化本身。
+4. 用户勾选「记住密码」时，**在 CAS 登录成功后**才写入本次输入的密码，供 `INITIALIZED` 之后的静默重登使用；登录失败不保存。
 
 即：**静默重登只在 `INITIALIZED` 之后存在**，首启没有任何静默路径。
 
@@ -117,14 +117,14 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 ```
 0. Application 启动 → AppGraph 初始化 DB / DataStore / 三个仓储
 1. InitCoordinator 计算状态：见第 2 节
-2. 需要初始化时，先清旧认证（只清认证，不动业务数据）
+2. 需要初始化时，先清旧认证（只清认证，不动业务数据；**仅本次安装首次初始化执行一次**，重试不复清）
    a. SecureStore.remove("jar")
    b. SecureStore.remove("pwd")
    c. CookieManager 定向删除 ids.neuq.edu.cn / jwxt.neuq.edu.cn 的 cookie
    d. 不调用 CookieManager.removeAllCookies()：会顺带清掉其它站点的 cookie
    e. 写 init.startedAt，state = INCOMPLETE
 3. 登录页：学号 + 密码由用户输入（不预填、不自动提交）；
-   勾选「记住密码」时才 SecureStore.put("pwd", 本次输入)
+   勾选「记住密码」时，在 CAS 登录成功后写 SecureStore.put("pwd", 本次输入)
 4. CAS 登录（语义见第 5 节）
 5. 核心步骤，逐项落结果：
    home（当前学期 / 教学周 / 姓名 / 学号）
@@ -154,7 +154,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 | 学号/密码错 | 核心 | 「账号或密码不正确」 | 不写库 | INCOMPLETE | 改密码重试 |
 | 认证页结构变化（找不到 `salt` / `execution` / `lt`） | 核心 | 「认证页结构异常，稍后重试」 | 不写库 | INCOMPLETE | 全流程重试 |
 | 网络不可达 / 超时（连接 20s、读 45s） | 核心 | 「网络不可用，请检查网络后重试」 | 不写库 | INCOMPLETE | 重试 |
-| 核心步骤中会话失效 | 核心 | 静默重登一次；仍失败提示「登录状态已失效」 | 已成功的核心项保留 | INCOMPLETE | 登录后从未完成的那一步续跑 |
+| 核心步骤中会话失效 | 核心 | 「登录状态已失效，请重新登录」 | 已成功的核心项保留 | INCOMPLETE | 用户显式登录后从未完成的那一步续跑，**不静默重登** |
 | 学期列表失败 | 核心（可兜底） | 无（按 home 学期名兜底） | 继续 | 不变 | 兜底也拿不到学期 → 按核心失败处理 |
 | 课表为空（0 门课） | 核心 | 「本学期课表为空」 | **不写空课表**、不写快照 | INCOMPLETE | 允许重试 |
 | 课表拉取失败 | 核心 | 「读取课表失败（状态码）」 | 不写库 | INCOMPLETE | 重试 |
@@ -181,9 +181,9 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 ```
 点重试
   → 复用当前会话（不重跑登录、不重跑课表、不清已有数据）
-      ├─ 会话有效            → 直接拉取
-      ├─ 会话失效 + 有密码    → 静默重登一次，成功则继续
-      └─ 会话失效 + 无密码    → 跳 login 页；登录成功后回到原页面并继续这次重试
+      ├─ 会话有效                              → 直接拉取
+      ├─ 会话失效 + 状态为 INITIALIZED + 有密码  → 静默重登一次，成功则继续
+      └─ 其余（非 INITIALIZED 或无密码）         → 跳 login 页；登录成功后回到原页面并继续这次重试
   → 成功：写库（replaceTerm 覆盖该学期）→ 从 sync.pendingSteps 移除该项 → 更新 sync.lastAt / lastResult
   → 失败：保留 pending 项与原数据，banner 继续显示，允许再次重试
 ```
@@ -221,9 +221,9 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 | 成绩 | `teach/grade/course/person!historyCourseGrade.action?projectType=` | `data/remote/GradeParser` |
 | 考试 | `stdExamTable.action` → `stdExamTable!examTable.action`，先取批次再按 `examBatch.id` 拉表 | `data/remote/ExamParser` |
 | 空教室 | `classroom/apply/free.action` → `classroom/apply/free!search.action`，先 GET 建立会话再 POST | `data/remote/RoomParser` |
-| 凭据存储 | RSA 密钥在 Keystore，AES-GCM 密文进 `neuq_secure`，失败不降级明文 | `core/network/SecureStore` |
+| 凭据存储 | RSA 密钥在 Keystore，AES-GCM 密文进 `neuq_secure`，失败不降级明文 | `core/network/SecureStoreCookieStorage`（复用旧 `SecureStore`） |
 
-必须保留的行为：`ensureSession()` 的静默重登。会话一两天就失效，重新打登录页会让用户以为「数据丢了」；新实现在**已 `INITIALIZED`** 的前提下，遇到登录页先用 `SecureStore` 里的密码静默重登一次，再考虑提示用户。首启阶段没有这条路径（§2.5）。
+必须保留的行为：`ensureSession()` 的静默重登。会话一两天就失效，重新打登录页会让用户以为「数据丢了」；新实现在**已 `INITIALIZED`** 的前提下，遇到登录页先用 `SecureStore` 里的密码静默重登一次，再考虑提示用户。`NOT_INITIALIZED` 与 `INCOMPLETE` 没有这条路径（§2.3、§2.5）。
 
 ### 5.1 尚未验证的能力
 
@@ -302,7 +302,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 - 「退出登录」：只清 `SecureStore("jar")`、`("pwd")` 与内存 Cookie，保留已同步的课表（离线可看），状态转 `INCOMPLETE`，下次启动登录后重同步。
 - 两条路径都不触碰旧版存储；旧数据与旧 prefs 的最终清除交给用户在系统设置里「清除存储」。
 
-## 11. 验收用例（真机，15 条）
+## 11. 验收用例（真机，16 条）
 
 1. 干净安装 → 显式登录 → 课表 / 成绩 / 考试齐全 → 杀进程重启 → 直接进主界面（`INITIALIZED`），不再要求登录。
 2. 覆盖安装（旧版已有数据）→ 首启进入初始化页，不显示旧课表；旧 localStorage 未被读取也未被删除（旧版仍能读到）；`neuq_widget` 快照在核心同步成功前未被改写。
@@ -310,7 +310,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 4. 断网 → 提示网络不可用；恢复网络重试成功。
 5. 成绩接口失败（代理拦该请求）→ 能进主界面、课表可用、状态仍为 `INITIALIZED`、`sync.pendingSteps=grades`、banner 可单独重试成绩。
 6. 考试接口失败 → 同上，`pending=exams`，状态不降级。
-7. 会话隔天失效 → 触发静默重登；密码未保存时提示重新登录，且不清除已有课表。
+7. 已 `INITIALIZED` 时会话隔天失效 → 触发静默重登；密码未保存时提示重新登录，且不清除已有课表。`INCOMPLETE` 时会话失效 → 直接要求重新登录，不发起静默登录。
 8. 写库中途杀进程 → 重启后 `INCOMPLETE`，重跑不产生重复学期（`terms` 仍 1 条 active），会话有效时不要求重输密码。
 9. 覆盖安装后回退旧版 → 旧版数据仍在（新版从未改写旧存储）。
 10. 桌面组件：核心同步成功前显示旧快照；成功后显示新账号数据且字段齐全。
@@ -319,6 +319,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 13. 可选步骤重试成功：主界面重试成绩成功 → `sync.pendingSteps` 移除 `grades`、`init.state` 不变、`init.completedAt` 未被改写。
 14. 保存的密码不能绕过首启：覆盖安装前设备上已有 `pwd` 与 `jar` → 首启仍停在登录页要求显式输入，未自动登录；输入后旧凭据已被清除。
 15. 首启无静默路径：`NOT_INITIALIZED` 状态下不输入登录信息直接触发同步 → 不得发起任何自动登录请求。
+16. 初始化重试不清凭据：首启登录成功建立 Cookie 后核心步骤失败 → 直接重试 → 不得再次清除 Cookie 或密码，原会话仍可用。
 
 ## 12. 回退与共存
 

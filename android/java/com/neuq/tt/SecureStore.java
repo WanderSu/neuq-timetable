@@ -26,7 +26,7 @@ import javax.security.auth.x500.X500Principal;
  * 只有被 RSA 包装后的 AES key 和 AES-GCM 密文写入 SharedPreferences。
  * 兼容 minSdk 21；加密失败绝不降级写明文。
  */
-final class SecureStore {
+public final class SecureStore {
     private static final String PREF = "neuq_secure";
     private static final String ALIAS = "neuq_secure_v1";
     private static final Charset UTF8 = Charset.forName("UTF-8");
@@ -34,11 +34,11 @@ final class SecureStore {
 
     private SecureStore() {}
 
-    static SharedPreferences prefs(Context c) {
+    public static SharedPreferences prefs(Context c) {
         return c.getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
 
-    static String getString(Context c, String key) {
+    public static String getString(Context c, String key) {
         String payload = prefs(c).getString(key, "");
         if (payload == null || payload.length() == 0) return "";
         try {
@@ -67,7 +67,7 @@ final class SecureStore {
         }
     }
 
-    static boolean putString(Context c, String key, String value) {
+    public static boolean putString(Context c, String key, String value) {
         try {
             KeyGenerator kg = KeyGenerator.getInstance("AES");
             kg.init(128);
@@ -95,16 +95,16 @@ final class SecureStore {
         }
     }
 
-    static void remove(Context c, String key) {
+    public static void remove(Context c, String key) {
         MEM.remove(key);
         prefs(c).edit().remove(key).apply();
     }
 
-    static boolean has(Context c, String key) {
+    public static boolean has(Context c, String key) {
         return getString(c, key).length() > 0;
     }
 
-    static void clear(Context c) {
+    public static void clear(Context c) {
         MEM.clear();
         prefs(c).edit().clear().apply();
         try {

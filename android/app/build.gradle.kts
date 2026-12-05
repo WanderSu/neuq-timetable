@@ -118,12 +118,16 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.coroutines.android)
+    /* 阶段 3 网络底座：手动重定向 + 自建 CookieJar，仅这一层依赖 OkHttp */
+    implementation(libs.okhttp)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
     testImplementation(libs.truth)
     testImplementation(libs.kotlinx.coroutines.test)
+    /* 仅测试：假教务服务器；不进正式 APK */
+    testImplementation(libs.okhttp.mockwebserver)
     /* Room 建库 / 迁移在 JVM 上跑：Robolectric 提供 android.database 实现 */
     testImplementation("org.robolectric:robolectric:4.13")
     testImplementation("androidx.test:core:1.6.1")

@@ -59,7 +59,7 @@ com.neuq.tt
 │   ├── designsystem/{Theme.kt, Tokens.kt, GlassCard.kt, GridCell.kt}
 │   ├── database/{AppDatabase.kt, Converters.kt, dao/{CourseDao,GradeDao,ExamDao,TermDao,ManualDao}.kt}
 │   ├── datastore/{SettingsStore.kt, SettingsKeys.kt}
-│   ├── network/{AcademicClient.kt, PersistentCookieJar.kt, AuthManager.kt, RedirectPolicy.kt}
+│   ├── network/{AcademicClient.kt, RedirectPolicy.kt, PersistentCookieJar.kt, CasCrypto.kt, SecureStoreCookieStorage.kt, NetworkException.kt, AuthManager.kt}
 │   └── common/{TimeUtils.kt, Versioning.kt, SafeLog.kt}
 ├── domain
 │   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt, InitState.kt}
@@ -246,6 +246,8 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 | Widget 快照更新 | 仅在新架构核心同步**完整成功**后，按 `docs/widget-snapshot-contract.md` 覆写 `neuq_widget` / 键 `data` | 四个 RemoteViews 组件只认这一份快照；不写就等于组件永远停在旧账号数据 |
 | 提醒重排 | 首启成功后按新数据重排，覆盖 `neuq_reminders.xml` / `neuq_exam_reminders.xml` 里的记录 | 旧闹钟指向旧课程，不重排会按旧课表响 |
 
+认证清理只在**本次安装的首次初始化**执行一次；之后的失败重试不得再次无条件清除刚建立的 Cookie 与密码（`INITIALIZATION.md` 2.5）。
+
 禁止清单：
 
 1. **不读旧业务数据**：`neuq_app_v1`、`neuq_cfg_v1`、`neuq_app_bak_*`、`neuq_seen_ver`、`neuq_dev_widget`，以及旧 WebView 的 localStorage——不解析、不回填、不做兼容读。
@@ -268,13 +270,13 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 | 语义 | 必须保持的细节 | 新位置 |
 | --- | --- | --- |
-| 重定向 | 不自动跟随；最多 9 跳；301/302/303 转 GET；**307/308 保留方法与请求体** | `core/network/AcademicClient` |
+| 重定向 | 不自动跟随；最多 9 跳；301/302/303 转 GET；**307/308 保留方法与请求体**；Location 按标准解析；**只允许 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn`，跨域拒绝** | `core/network/AcademicClient` + `RedirectPolicy` |
 | 请求头 | 固定移动端 UA、`Accept-Encoding: identity`（避免 gzip 解不开）、`zh-CN` | 同上 |
 | Cookie | Domain/Path/Expires/Secure/HttpOnly 全保留；按 host + path 匹配；Secure 只走 HTTPS；密文存 `SecureStore("jar")` | `core/network/PersistentCookieJar` |
 | CAS 加密 | AES-128-CBC，key = iv = `pwdDefaultEncryptSalt` 前 16 字节；明文 = 64 位随机前缀 + 密码；PKCS#7；Base64 | `core/network/CasCrypto` |
 | 登录表单 | `username` / `password` / `lt` / `dllt=userNamePasswordLogin` / `execution` / `_eventId=submit` / `rmShown=1` / `captchaResponse=` | `data/remote/CasLogin` |
 | 失败识别 | 响应 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt` | 同上 |
 | 会话判定 | `homeExt.action` 200、非登录页、长度 > 200、不含「请不要过快点击」 | `AuthRepository` |
-| 静默重登 | 请求落到登录页时先用已存密码重登一次，再提示用户 | `AuthRepository` |
+| 静默重登 | **仅 `INITIALIZED`**：请求落到登录页时先用已存密码重登一次，再提示用户；`NOT_INITIALIZED` / `INCOMPLETE` 一律要求显式登录 | `AuthRepository` |
 
-接口清单、参数与「尚未验证」的 10 项见 `INITIALIZATION.md` 第 5 节；实现前必须先跑通这些接口，再写解析器。
+接口清单、参数与「尚未验证」的 10 项见 `INITIALIZATION.md` 第 5 节。验证方式是新版登录界面完成后由用户在真机手动登录；不抓包、不以自动化测试代替真实服务器验证。

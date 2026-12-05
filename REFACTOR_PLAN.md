@@ -70,7 +70,7 @@
 - 冻结 beta6 基线：APK 349,988 B、签名 SHA-256、JS 59 条 / Java 31 条测试、`index.html` 5,003 行、桥方法 39 个（40 个注解入口）。当前实际为 JS 71 条（阶段 0 收尾新增 12 条，见 `docs/BASELINE.md`）、JVM 85 条（Java 31 + Kotlin 54）。
 - 导出桥方法清单到 `docs/bridge-inventory.md`（已完成：39 个名字 / 40 个入口，含参数、返回、JS 调用行）。
 
-**对拍样本**：解析器对拍统一用「真实教务页面 HTML + 手工构造数据」，放在 `tools/parity/fixtures/`，由阶段 3 从真实教务环境采集并脱敏；不使用任何旧库导出文件。
+**对拍样本**：解析器对拍统一用「手工构造的教务页面 HTML + 用户真机登录后取得的真实页面（脱敏）」，放在 `tools/parity/fixtures/`；不使用抓包工具，也不使用任何旧库导出文件。
 
 **验收**：`main` 可构建；基线文档有具体数字；`tools/arch-check.sh` 本地与 CI 输出一致。
 
@@ -99,11 +99,13 @@
 
 第一轮现状审查与接口验证方案见 `docs/stage3-audit.md`。
 
+阶段 3 内部分四轮：**2a 网络底座（已完成）** → 2b 认证 → 3a 解析器 → 3b 初始化编排；真机真实账号验证安排在 3b 完成之后。
+
 - `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
-- **核心 / 可选的划分必须先落地**：核心 = `home` + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
-- `feature/init`：登录 + 进度 + 核心失败重试；覆盖安装后必须落在初始化页，而不是空白课表。
+- **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
+- `feature/init`：**阶段 3 内只做最小初始化页与登录页**（学号 + 密码 + 进度 + 核心失败重试），不做完整业务 UI；覆盖安装后必须落在初始化页，而不是空白课表。
 - **首次登录必须显式**：清 `SecureStore("jar")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
-- **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话（或已记住的密码）静默续跑，只有两者都不成立才要求登录（见 `INITIALIZATION.md` 2.3）。
+- **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话续跑，会话失效时必须要求用户显式登录，**不得读取已保存密码静默重登**（见 `INITIALIZATION.md` 2.3）。
 - 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
 - `PersistentCookieJar`：属性保留、加密落盘、会话恢复；`CasCrypto` 复刻 AES-128-CBC + 64 位随机前缀。
@@ -112,9 +114,11 @@
 - 主界面可选同步的重试入口：banner 与设置页两个入口，共用一条重试路径（见 `INITIALIZATION.md` 4.1）。
 - `WidgetSnapshotWriter` 首次按契约写快照（仅核心同步成功后；失败记 `pending=widget`，不降级状态）。
 
-**验收**：`INITIALIZATION.md` 第 11 节的 15 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
+**验收**：`INITIALIZATION.md` 第 11 节的 16 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试（**在 3b 完成后进行**）；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
 
 ### 阶段 4 · Compose 业务页面（规模 L，8–12 天）
+
+阶段 3 只交付最小初始化页与登录页；完整业务页面在本阶段实现。
 
 - 五个 tab：课表（7×12 网格、切周、课程详情、考试叠层）、空教室、成绩（GPA / 加权均分 / 分数段 / 趋势 / 目标绩点）、考试、设置。
 - 手动补课 / 调课 / 停课、隐藏格、周六周日开关：数据由用户重建，写入 `manual_changes` / `hidden_cells`。

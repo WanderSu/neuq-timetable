@@ -1,0 +1,240 @@
+package com.neuq.tt.core.network
+
+import com.google.common.truth.Truth.assertThat
+import okhttp3.HttpUrl
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Before
+import org.junit.Test
+import java.net.InetAddress
+import java.util.concurrent.TimeUnit
+
+private class MemStorage : CookieStorage {
+    private var value: String? = null
+    override fun read(): String? = value
+    override fun write(value: String) {
+        this.value = value
+    }
+
+    override fun clear() {
+        value = null
+    }
+}
+
+class AcademicClientTest {
+
+    private lateinit var server: MockWebServer
+    private lateinit var jar: PersistentCookieJar
+    private lateinit var client: AcademicClient
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+        jar = PersistentCookieJar(MemStorage())
+        client = newClient(base = server.url("/"))
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    private fun newClient(
+        base: HttpUrl,
+        callFactory: OkHttpClient = OkHttpClient.Builder().followRedirects(false).build(),
+    ) = AcademicClient(
+        cookies = jar,
+        policy = RedirectPolicy(allowedHosts = setOf(base.host)),
+        callFactory = callFactory,
+    )
+
+    @Test
+    fun `301 把 POST 降为 GET 并丢弃请求体`() = assertDowngrade(301)
+
+    @Test
+    fun `302 把 POST 降为 GET 并丢弃请求体`() = assertDowngrade(302)
+
+    @Test
+    fun `303 把 POST 降为 GET 并丢弃请求体`() = assertDowngrade(303)
+
+    private fun assertDowngrade(status: Int) {
+        server.enqueue(MockResponse().setResponseCode(status).setHeader("Location", "/next"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        val response = client.postForm(server.url("/login").toString(), mapOf("username" to "s1"))
+
+        assertThat(response.status).isEqualTo(200)
+        server.takeRequest()
+        val redirected = server.takeRequest()
+        assertThat(redirected.method).isEqualTo("GET")
+        assertThat(redirected.body.readUtf8()).isEmpty()
+    }
+
+    @Test
+    fun `307 保留 POST 与请求体`() = assertKeep(307)
+
+    @Test
+    fun `308 保留 POST 与请求体`() = assertKeep(308)
+
+    private fun assertKeep(status: Int) {
+        server.enqueue(MockResponse().setResponseCode(status).setHeader("Location", "/next"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        client.postForm(server.url("/login").toString(), mapOf("username" to "s1"))
+
+        server.takeRequest()
+        val redirected = server.takeRequest()
+        assertThat(redirected.method).isEqualTo("POST")
+        assertThat(redirected.body.readUtf8()).isEqualTo("username=s1")
+    }
+
+    @Test
+    fun `根相对 Location 解析到同域根路径`() {
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/eams/home"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("home"))
+
+        val response = client.get(server.url("/eams/start").toString())
+
+        assertThat(response.status).isEqualTo(200)
+        assertThat(server.takeRequest().path).isEqualTo("/eams/start")
+        assertThat(server.takeRequest().path).isEqualTo("/eams/home")
+    }
+
+    @Test
+    fun `路径相对 Location 按当前路径解析`() {
+        server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "next/step"))
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        client.get(server.url("/eams/a/b").toString())
+
+        server.takeRequest()
+        assertThat(server.takeRequest().path).isEqualTo("/eams/a/next/step")
+    }
+
+    @Test
+    fun `超过 9 跳直接失败`() {
+        repeat(10) {
+            server.enqueue(MockResponse().setResponseCode(302).setHeader("Location", "/loop"))
+        }
+
+        try {
+            client.get(server.url("/loop").toString())
+            throw AssertionError("应当因重定向过多失败")
+        } catch (expected: NetworkException.TooManyRedirects) {
+            assertThat(expected.limit).isEqualTo(9)
+        }
+        assertThat(server.requestCount).isEqualTo(10)
+    }
+
+    @Test
+    fun `3xx 没有 Location 时报错`() {
+        server.enqueue(MockResponse().setResponseCode(302))
+
+        try {
+            client.get(server.url("/eams/").toString())
+            throw AssertionError("应当因缺少 Location 失败")
+        } catch (expected: NetworkException.MissingLocation) {
+            assertThat(expected.status).isEqualTo(302)
+        }
+    }
+
+    @Test
+    fun `多条 Set-Cookie 在跳转前保存并在下一跳带上`() {
+        server.enqueue(
+            MockResponse().setResponseCode(302)
+                .setHeader("Location", "/eams/home")
+                .addHeader("Set-Cookie", "JSESSIONID=abc; Path=/; HttpOnly")
+                .addHeader("Set-Cookie", "route=xyz; Path=/eams"),
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        client.get(server.url("/eams/login").toString())
+
+        server.takeRequest()
+        val second = server.takeRequest()
+        assertThat(second.getHeader("Cookie")).contains("JSESSIONID=abc")
+        assertThat(second.getHeader("Cookie")).contains("route=xyz")
+    }
+
+    @Test
+    fun `跨域跳转被拒绝且不会请求目标域`() {
+        val baseHost = server.url("/").host
+        val foreignHost = if (baseHost == "localhost") "127.0.0.1" else "localhost"
+        val other = MockWebServer()
+        other.start(InetAddress.getByName(foreignHost), 0)
+        try {
+            val foreign = "http://$foreignHost:${other.port}/steal"
+            server.enqueue(
+                MockResponse().setResponseCode(302).setHeader("Location", foreign),
+            )
+
+            try {
+                client.get(server.url("/eams/").toString())
+                throw AssertionError("应当拒绝跨域跳转")
+            } catch (expected: NetworkException.CrossHostRedirect) {
+                /* 预期 */
+            }
+            assertThat(other.requestCount).isEqualTo(0)
+        } finally {
+            other.shutdown()
+        }
+    }
+
+    @Test
+    fun `读取超时映射为 Timeout`() {
+        val shortClient = OkHttpClient.Builder()
+            .followRedirects(false)
+            .readTimeout(300, TimeUnit.MILLISECONDS)
+            .callTimeout(2, TimeUnit.SECONDS)
+            .build()
+        server.enqueue(
+            MockResponse().setResponseCode(200).setBody("late").setBodyDelay(800, TimeUnit.MILLISECONDS),
+        )
+
+        try {
+            newClient(server.url("/"), shortClient).get(server.url("/eams/").toString())
+            throw AssertionError("应当超时")
+        } catch (expected: NetworkException.Timeout) {
+            /* 预期 */
+        }
+    }
+
+    @Test
+    fun `UTF-8 正文按原样读取`() {
+        val body = "课表：高等数学（一）"
+        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
+
+        val response = client.get(server.url("/eams/").toString())
+
+        assertThat(response.body).isEqualTo(body)
+    }
+
+    @Test
+    fun `固定请求头与旧版一致`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        client.get(server.url("/eams/").toString())
+        val request = server.takeRequest()
+
+        assertThat(request.getHeader("User-Agent"))
+            .isEqualTo("Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 " +
+                "(KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36")
+        assertThat(request.getHeader("Accept-Encoding")).isEqualTo("identity")
+        assertThat(request.getHeader("Accept-Language")).isEqualTo("zh-CN,zh;q=0.9")
+    }
+
+    @Test
+    fun `POST 使用 form-urlencoded`() {
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+
+        client.postForm(server.url("/login").toString(), mapOf("username" to "s1", "password" to "p"))
+
+        val request = server.takeRequest()
+        assertThat(request.method).isEqualTo("POST")
+        assertThat(request.getHeader("Content-Type")).contains("application/x-www-form-urlencoded")
+        assertThat(request.body.readUtf8()).isEqualTo("username=s1&password=p")
+    }
+}
