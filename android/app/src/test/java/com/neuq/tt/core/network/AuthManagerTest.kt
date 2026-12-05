@@ -146,6 +146,35 @@ class AuthManagerTest {
     }
 
     @Test
+    fun `已有有效会话时直接成功且不提交密码`() {
+        enqueueRedirect("/eams/")
+        server.enqueue(MockResponse().setResponseCode(200).setBody("<html>已有会话 home</html>"))
+
+        val outcome = auth.login(account, password)
+
+        assertThat(outcome).isEqualTo(LoginOutcome.Success)
+        assertThat(auth.currentSession()).isEqualTo(SessionState.Valid)
+        assertThat(server.requestCount).isEqualTo(2)
+        assertThat(server.takeRequest().method).isEqualTo("GET")
+        assertThat(server.takeRequest().method).isEqualTo("GET")
+    }
+
+    @Test
+    fun `同主机非 EAMS 路径不视为已有会话`() {
+        enqueueRedirect("/other/")
+        server.enqueue(MockResponse().setResponseCode(200).setBody("<html>已有会话 home</html>"))
+
+        val outcome = auth.login(account, password)
+
+        assertThat(outcome).isEqualTo(LoginOutcome.Failure(LoginFailureKind.PROTOCOL_CHANGED))
+        assertThat(auth.currentSession())
+            .isEqualTo(SessionState.Unavailable(SessionUnavailableReason.PROTOCOL_CHANGED))
+        assertThat(server.requestCount).isEqualTo(2)
+        assertThat(server.takeRequest().method).isEqualTo("GET")
+        assertThat(server.takeRequest().method).isEqualTo("GET")
+    }
+
+    @Test
     fun `Cookie 在认证跳转中保存并在下一跳携带`() {
         enqueueLoginPage(cookie = "CAS-1=cas-value; Path=/")
         enqueueRedirect("/eams/", cookie = "SESSION-1=session-value; Path=/")

@@ -332,7 +332,7 @@ class InitializeApp(
 ## 9. 实施状态与未验证边界
 
 - **2a 已实施**：新增 `core/network` 五个文件与四个测试类；未改业务代码、数据库、Manifest、构建配置（仅加 OkHttp 依赖，并把 `SecureStore` 的对外方法改为 public 以便复用）。
-- **2b 已实施**：新增 `core/network/CasLogin.kt`（纯解析/表单/分类）、`core/network/AuthManager.kt`（登录与探测门面）、`domain/model/AuthResult.kt`、`domain/repository/AuthRepository.kt`、`data/repository/AuthRepositoryImpl.kt`，并在 `AppGraph` 中装配 `authRepository`（懒加载，不触发网络）。`CasLoginTest` 16 条、`AuthManagerTest` 11 条，覆盖字段解析、表单、成功/密码错/验证码/限流/协议变化/网络/存储失败、会话三态、认证跳转 Cookie 与日志脱敏。
+- **2b 已实施**：新增 `core/network/CasLogin.kt`（纯解析/表单/分类）、`core/network/AuthManager.kt`（登录与探测门面）、`domain/model/AuthResult.kt`、`domain/repository/AuthRepository.kt`、`data/repository/AuthRepositoryImpl.kt`，并在 `AppGraph` 中装配 `authRepository`（懒加载，不触发网络）。`CasLoginTest` 20 条、`AuthManagerTest` 13 条，覆盖字段解析、HTML 实体单次解码、表单、成功/已有会话/密码错/验证码/限流/协议变化/网络/存储失败、会话三态（含 403 区分）、认证跳转 Cookie 与日志脱敏。
 - 2b 未实现：密码记忆、首启清理、静默重登、初始化状态机、登录 UI；这些明确留给 3b 及后续轮次。
 - 未发起真实 CAS 请求，未在设备上登录；协议细节来自代码阅读，外部服务行为仍未验证。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等新版登录界面完成后由用户真机手动登录确认。

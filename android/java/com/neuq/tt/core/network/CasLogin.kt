@@ -54,6 +54,19 @@ object CasLogin {
             "captchaResponse" to "",
         )
 
+    /**
+     * GET 登录入口后是否已经处于有效教务会话。
+     *
+     * 必须同时满足：2xx、正文非空、不是登录页、最终 URL 在 EAMS 同 scheme/host/port 的根路径范围内。
+     * 仅 host 相同、落在其他路径或 EAMS 登录路径都不算。
+     */
+    fun isExistingSession(response: AcademicResponse, eamsRoot: HttpUrl): Boolean =
+        response.status in 200..299 &&
+            response.body.isNotBlank() &&
+            !isRateLimited(response.body) &&
+            !isLoginPage(response.url, response.body) &&
+            isEamsLanding(response.url, eamsRoot)
+
     /** 登录提交后的分类；只有落在 EAMS 根路径且不是登录页时才判定成功。 */
     fun classifyLogin(response: AcademicResponse, eamsRoot: HttpUrl): LoginOutcome {
         if (response.status == 429 || isRateLimited(response.body)) {
@@ -89,8 +102,15 @@ object CasLogin {
         if (response.status == 429 || isRateLimited(response.body)) {
             return SessionState.Unavailable(SessionUnavailableReason.RATE_LIMITED)
         }
-        if (response.status == 401 || response.status == 403) {
+        if (response.status == 401) {
             return SessionState.Expired
+        }
+        if (response.status == 403) {
+            return if (isLoginPage(response.url, response.body)) {
+                SessionState.Expired
+            } else {
+                SessionState.Unavailable(SessionUnavailableReason.UNEXPECTED_RESPONSE)
+            }
         }
         if (response.status !in 200..299) {
             return SessionState.Unavailable(
@@ -156,7 +176,7 @@ object CasLogin {
                 val value = attribute.groupValues[2].ifEmpty {
                     attribute.groupValues[3].ifEmpty { attribute.groupValues[4] }
                 }
-                key to decodeEntities(value)
+                key to value
             }
         }.toList()
 

@@ -49,6 +49,28 @@ class CasLoginTest {
     }
 
     @Test
+    fun `HTML 实体只解码一次`() {
+        val html = page(
+            salt = """<input id="pwdDefaultEncryptSalt" value="A&amp;lt;B">""",
+            execution = """<input name="execution" value="A&amp;lt;B">""",
+            lt = """<input name="lt" value="A&amp;lt;B">""",
+        )
+
+        val parsed = CasLogin.parseLoginPage(html)
+
+        assertThat(parsed.salt).isEqualTo("A&lt;B")
+        assertThat(parsed.execution).isEqualTo("A&lt;B")
+        assertThat(parsed.lt).isEqualTo("A&lt;B")
+    }
+
+    @Test
+    fun `JS 赋值中的 HTML 实体也只解码一次`() {
+        val html = page(salt = """var pwdDefaultEncryptSalt = "A&amp;lt;B";""")
+
+        assertThat(CasLogin.parseLoginPage(html).salt).isEqualTo("A&lt;B")
+    }
+
+    @Test
     fun `lt 缺失或为空都按空串处理`() {
         assertThat(CasLogin.parseLoginPage(page(lt = "")).lt).isEmpty()
 
@@ -181,6 +203,28 @@ class CasLoginTest {
         )
 
         assertThat(state).isEqualTo(SessionState.Expired)
+    }
+
+    @Test
+    fun `会话探测 403 无登录特征归类为不可用`() {
+        val state = CasLogin.classifyProbe(
+            response(status = 403, url = "http://localhost/eams/homeExt.action", body = "forbidden"),
+        )
+
+        assertThat(state).isEqualTo(SessionState.Unavailable(SessionUnavailableReason.UNEXPECTED_RESPONSE))
+    }
+
+    @Test
+    fun `会话探测 403 明确返回登录页仍判定过期`() {
+        val byUrl = CasLogin.classifyProbe(
+            response(status = 403, url = "http://localhost/authserver/login", body = "forbidden"),
+        )
+        val byBody = CasLogin.classifyProbe(
+            response(status = 403, url = "http://localhost/eams/homeExt.action", body = page()),
+        )
+
+        assertThat(byUrl).isEqualTo(SessionState.Expired)
+        assertThat(byBody).isEqualTo(SessionState.Expired)
     }
 
     @Test

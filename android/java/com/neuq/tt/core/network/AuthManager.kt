@@ -59,6 +59,12 @@ class AuthManager(
             session = SessionState.Unavailable(SessionUnavailableReason.RATE_LIMITED)
             return LoginOutcome.Failure(LoginFailureKind.RATE_LIMITED)
         }
+        /* 已有会话时 CAS 可能直接跳回 EAMS：按成功处理，不再解析 salt，也不提交密码。 */
+        if (CasLogin.isExistingSession(pageResponse, eamsRootUrl)) {
+            session = SessionState.Valid
+            logger("auth.login.existing")
+            return LoginOutcome.Success
+        }
         if (pageResponse.status !in 200..299) {
             return failFromStatus(pageResponse.status)
         }
