@@ -1,7 +1,7 @@
 ## 东秦课表 v6.5.1（旧框架最终正式版）
 
 - 版本：versionCode **60513** / versionName **6.5.1**
-- 安装包：`app-release.apk`（Release 页面可直接下载）
+- 安装包：`neuq-timetable-v6.5.1.apk`（Release 页面可直接下载）
 - SHA-256：`ebb23cbd8e1882ef7a3e89fd45fa2de1c8cd4e7ef658a2891a68e5c4df61718e`
 - 签名证书 SHA-256：`1A:33:28:E4:…:D3:58`（与 6.5.0 同一把，可直接覆盖安装）
 - 大小：350,997 字节
