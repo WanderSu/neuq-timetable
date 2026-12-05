@@ -36,6 +36,7 @@ object ExamParser {
     private val YEAR = Regex("""(\d{4})""")
 
     fun parseTable(body: String, termId: String): List<Exam> {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
         val tables = TABLE.findAll(body).map { it.value }.toList()
         val table = tables.firstOrNull { HEADER_DATE.containsMatchIn(it) && HEADER_NAME.containsMatchIn(it) }
@@ -103,6 +104,7 @@ object ExamParser {
     }
 
     fun parseBatches(body: String): List<ExamBatch> {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
         val block = SELECT.find(body)?.groupValues?.get(1) ?: return emptyList()
         return OPTION.findAll(block).mapNotNull { match ->

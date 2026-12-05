@@ -17,6 +17,7 @@ object GradeParser {
     private val TABLE = Regex("""<\s*table\b""", RegexOption.IGNORE_CASE)
 
     fun parse(body: String): List<GradeRow> {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
         if (body.isBlank()) {
             throw AcademicParseException(ParseErrorKind.PROTOCOL_CHANGED, "成绩页为空")

@@ -69,6 +69,23 @@ class SemesterParserTest {
     }
 
     @Test
+    fun `CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = """
+            <select name="semester.id">
+              <option value="1">2024-2025学年 秋季学期</option>
+            </select>
+            <input id="pwdDefaultEncryptSalt" value="salt" />
+        """.trimIndent()
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            SemesterParser.parse(html)
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+        assertThat(error.message).doesNotContain("2024-2025")
+    }
+
+    @Test
     fun `限流文案抛出 RATE_LIMITED`() {
         val error = assertThrows(AcademicParseException::class.java) {
             SemesterParser.parse("<option value='1'>2024-2025 秋</option><div>请不要过快点击</div>")

@@ -25,9 +25,7 @@ object HomeParser {
     private val PERSON = Regex("""([\u4e00-\u9fa5]{2,4})\s*\(\s*(\d{8,})\s*\)""")
 
     fun parse(body: String, url: String = ""): HomeInfo {
-        if (HtmlText.isLoginPage(body, url)) {
-            throw AcademicParseException(ParseErrorKind.LOGIN_PAGE, "首页仍是 CAS 登录页")
-        }
+        HtmlText.rejectLoginPage(body, url)
 
         val block = TEACH_WEEK_BLOCK.find(body)?.groupValues?.get(1)
         var termName = block?.let { TERM.find(it)?.value }.orEmpty()

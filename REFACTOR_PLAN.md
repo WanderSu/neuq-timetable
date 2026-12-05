@@ -103,7 +103,7 @@
 
 - **2b 已完成**：`CasLogin`（登录页解析 / 表单构造 / 响应分类）、`AuthManager`（登录与 `homeExt.action` 探测）、`AuthRepository` 门面；MockWebServer 与合成 HTML 覆盖成功、凭据错误、验证码、限流、协议变化、网络与存储失败。未实现首启清理、静默重登、登录 UI 与初始化状态机（3b / 后续）。
 
-- **3a 已完成**：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` 五个纯函数解析器，配 `HomeInfo`、`Semester`、`StudentIds`、`GradeRow` 中间模型；合成 HTML 覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍。未做空教室 `RoomParser`、`AcademicRepository` 与真实教务请求。
+- **3a 已完成**：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` 五个纯函数解析器，配 `HomeInfo`、`Semester`、`StudentIds`、`GradeRow` 中间模型；所有接收 HTML 的入口统一检测 CAS 登录页；合成 HTML 覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍。未做空教室 `RoomParser`、`AcademicRepository` 与真实教务请求。
 
 - `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
 - **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。

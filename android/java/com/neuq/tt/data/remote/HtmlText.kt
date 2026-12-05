@@ -42,6 +42,13 @@ internal object HtmlText {
         body.contains("pwdDefaultEncryptSalt") ||
             url.contains("authserver/login", ignoreCase = true)
 
+    /** 所有接收 HTML 的解析入口在解析前统一调用，避免把登录页当成正常空数据。 */
+    fun rejectLoginPage(body: String, url: String = "") {
+        if (isLoginPage(body, url)) {
+            throw AcademicParseException(ParseErrorKind.LOGIN_PAGE, "教务返回 CAS 登录页")
+        }
+    }
+
     fun rejectRateLimit(body: String) {
         if (body.contains("请不要过快点击")) {
             throw AcademicParseException(ParseErrorKind.RATE_LIMITED, "教务返回限流提示")

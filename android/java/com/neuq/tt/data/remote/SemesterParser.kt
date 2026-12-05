@@ -20,6 +20,7 @@ object SemesterParser {
     private val ANY_SELECT_OR_OPTION = Regex("""<\s*(?:select|option)\b""", RegexOption.IGNORE_CASE)
 
     fun parse(body: String): List<Semester> {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
         if (!ANY_SELECT_OR_OPTION.containsMatchIn(body)) {
             throw AcademicParseException(ParseErrorKind.PROTOCOL_CHANGED, "学期页缺少下拉选项")

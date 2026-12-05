@@ -73,6 +73,33 @@ class ExamParserTest {
     }
 
     @Test
+    fun `解析考试表时 CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = examHtml + """<input id="pwdDefaultEncryptSalt" value="salt" />"""
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            ExamParser.parseTable(html, "t")
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+    }
+
+    @Test
+    fun `解析考试批次时 CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = """
+            <select name="examBatch.id">
+              <option value="b1">2025-2026学年 秋季学期 期末</option>
+            </select>
+            <input id="pwdDefaultEncryptSalt" value="salt" />
+        """.trimIndent()
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            ExamParser.parseBatches(html)
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+    }
+
+    @Test
     fun `找不到考试表返回空`() {
         assertThat(ExamParser.parseTable("<table><tr><td>成绩</td></tr></table>", "t")).isEmpty()
     }

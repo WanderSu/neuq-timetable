@@ -164,6 +164,32 @@ class GridParserTest {
     }
 
     @Test
+    fun `解析课表时 CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = grid + """<input id="pwdDefaultEncryptSalt" value="salt" />"""
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            GridParser.parse(html)
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+    }
+
+    @Test
+    fun `解析课表 ids 时 CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = """
+            addInput(form,"ids","20230001");
+            addInput(form,"ids","20230101");
+            <input id="pwdDefaultEncryptSalt" value="salt" />
+        """.trimIndent()
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            GridParser.parseStudentIds(html)
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+    }
+
+    @Test
     fun `没有 ids 视为页面异常`() {
         val error = assertThrows(AcademicParseException::class.java) {
             GridParser.parseStudentIds("<div>课表</div>")

@@ -102,6 +102,20 @@ class GradeParserTest {
     }
 
     @Test
+    fun `CAS 登录页抛出 LOGIN_PAGE`() {
+        val html = table(valid).replace(
+            "</table>",
+            "</table><input id=\"pwdDefaultEncryptSalt\" value=\"salt\" />",
+        )
+
+        val error = assertThrows(AcademicParseException::class.java) {
+            GradeParser.parse(html)
+        }
+
+        assertThat(error.kind).isEqualTo(ParseErrorKind.LOGIN_PAGE)
+    }
+
+    @Test
     fun `限流文案抛出 RATE_LIMITED`() {
         val error = assertThrows(AcademicParseException::class.java) {
             GradeParser.parse("<table></table>请不要过快点击")

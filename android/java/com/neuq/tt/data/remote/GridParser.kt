@@ -46,6 +46,7 @@ object GridParser {
     private val NM_PAREN = Regex("""[（(][^)）]*[)）]""")
 
     fun parse(body: String): List<Course> {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
 
         val positions = TASK.findAll(body).map { it.range.first }.toList()
@@ -143,6 +144,7 @@ object GridParser {
 
     /** 旧版从 `courseTableForStd.action` 的 `addInput(form,"ids",...)` 取学号和班级。 */
     fun parseStudentIds(body: String): StudentIds {
+        HtmlText.rejectLoginPage(body)
         HtmlText.rejectRateLimit(body)
         val ids = IDS.findAll(body).map { it.groupValues[1] }.toList()
         val studentId = ids.firstOrNull()
