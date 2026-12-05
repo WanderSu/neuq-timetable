@@ -3,8 +3,12 @@ package com.neuq.tt
 import android.content.Context
 import com.neuq.tt.core.database.AppDatabase
 import com.neuq.tt.core.datastore.SettingsStore
-import com.neuq.tt.data.repository.DemoTimetableRepository
+import com.neuq.tt.data.repository.RoomExamRepository
+import com.neuq.tt.data.repository.RoomGradeRepository
+import com.neuq.tt.data.repository.RoomTimetableRepository
 import com.neuq.tt.data.repository.SettingsRepositoryImpl
+import com.neuq.tt.domain.repository.ExamRepository
+import com.neuq.tt.domain.repository.GradeRepository
 import com.neuq.tt.domain.repository.SettingsRepository
 import com.neuq.tt.domain.repository.TimetableRepository
 
@@ -32,5 +36,12 @@ object AppGraph {
 
     val settingsRepository: SettingsRepository by lazy { SettingsRepositoryImpl(settingsStore) }
 
-    val timetableRepository: TimetableRepository by lazy { DemoTimetableRepository() }
+    /* 三个业务仓储都落在同一个 Room 库上；阶段 4 接网络后实现换掉，接口保持不变 */
+    val timetableRepository: TimetableRepository by lazy {
+        RoomTimetableRepository(database.terms(), database.courses())
+    }
+
+    val gradeRepository: GradeRepository by lazy { RoomGradeRepository(database.grades()) }
+
+    val examRepository: ExamRepository by lazy { RoomExamRepository(database.exams()) }
 }
