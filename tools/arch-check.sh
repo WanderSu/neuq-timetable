@@ -62,7 +62,8 @@ fi
 WRITER="$(find "$ROOT/android" -name 'WidgetSnapshotWriter.kt' -not -path '*/build/*' 2>/dev/null | head -1)"
 if [ -n "$WRITER" ]; then
   if command -v node >/dev/null 2>&1; then
-    if node "$ROOT/tools/test/widget-snapshot.test.js" >/tmp/arch_widget.txt 2>&1; then
+    # 用相对路径调用：$ROOT 在 git-bash 下是 /c/... 形式，直接交给 node 会被当成 C:\c\...
+    if ( cd "$ROOT" && node tools/test/widget-snapshot.test.js >/tmp/arch_widget.txt 2>&1 ); then
       echo "✓ 组件快照契约（结构化测试通过）"
     else
       echo "✗ 组件快照契约测试失败"
