@@ -110,6 +110,13 @@ class ScheduleMathTest {
     }
 
     @Test
+    fun `开学前的日期算第 0 周（与旧版 Math floor 一致）`() {
+        assertThat(ScheduleMath.weekOfDate("2026-09-06", "2026-09-07")).isEqualTo(0)
+        assertThat(ScheduleMath.weekOfDate("2026-08-31", "2026-09-07")).isEqualTo(0)
+        assertThat(ScheduleMath.weekOfDate("2026-08-24", "2026-09-07")).isEqualTo(-1)
+    }
+
+    @Test
     fun `weekOfDate 对非法日期返回 0`() {
         assertThat(ScheduleMath.weekOfDate("2026-13-01", "2026-09-07")).isEqualTo(0)
         assertThat(ScheduleMath.weekOfDate("", "2026-09-07")).isEqualTo(0)

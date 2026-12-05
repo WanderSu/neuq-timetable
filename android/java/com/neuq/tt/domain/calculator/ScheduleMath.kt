@@ -32,7 +32,9 @@ object ScheduleMath {
         val d = parseDate(dateYmd) ?: return 0
         val w1 = parseDate(week1Ymd) ?: return 0
         val days = java.time.temporal.ChronoUnit.DAYS.between(monday(w1), monday(d))
-        return (days / 7).toInt() + 1
+        /* 用 floorDiv：开学前（负数天）也要向下取整，与 JS 的 Math.floor 一致，
+           否则 -1 天会算成 0 周而不是 -1 + 1 = 0 周。 */
+        return Math.floorDiv(days, 7L).toInt() + 1
     }
 
     /** "08:00" → 分钟；格式不对返回 null（宁可判不出冲突，也不误报）。 */

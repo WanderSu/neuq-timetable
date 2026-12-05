@@ -18,16 +18,23 @@ object GradeCalculator {
 
     const val SCALE = 5.0
 
+    private val LEADING_NUMBER = Regex("^[-+]?[0-9]+(?:\\.[0-9]+)?")
+
     fun ruleFor(sid: String): Rule {
         val year = sid.take(4).toIntOrNull() ?: 0
         return if (year >= 2025) Rule.NEW_2025 else Rule.OLD_2019
     }
 
-    /** 百分制 / 五级制折算成数值；两级分制与无法解析返回 null。 */
+    /**
+     * 百分制 / 五级制折算成数值；两级分制与无法解析返回 null。
+     *
+     * 数值按「开头的数字」解析，与旧版 `parseFloat` 一致：`"85分"` 也算 85，
+     * 否则一条带单位的原文就会被判成「不参与计算」。
+     */
     fun number(raw: String?): Double? {
         val s = (raw ?: "").trim()
         if (s.isEmpty()) return null
-        s.toDoubleOrNull()?.let { return it }
+        LEADING_NUMBER.find(s)?.let { return it.value.toDoubleOrNull() }
         return when (s) {
             "优秀" -> 95.0
             "良好" -> 85.0

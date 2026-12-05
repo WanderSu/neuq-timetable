@@ -31,6 +31,8 @@ class GradeCalculatorTest {
         assertThat(GradeCalculator.number("不及格")).isEqualTo(0.0)
         assertThat(GradeCalculator.number("合格")).isNull()
         assertThat(GradeCalculator.number("")).isNull()
+        /* 旧版用 parseFloat，带单位的原文也取开头数字 */
+        assertThat(GradeCalculator.number("85分")).isEqualTo(85.0)
         assertThat(GradeCalculator.twoLevel("合格")).isEqualTo(TwoLevel.PASS)
         assertThat(GradeCalculator.twoLevel("不合格")).isEqualTo(TwoLevel.FAIL)
         assertThat(GradeCalculator.twoLevel("良好")).isNull()
