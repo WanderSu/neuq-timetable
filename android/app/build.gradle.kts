@@ -1,4 +1,12 @@
-plugins { id("com.android.application") }
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    /* Kotlin 2.0 起 Compose 编译器随 Kotlin 版本走，不再单独指定 compilerExtensionVersion */
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp)
+}
 
 android {
     namespace = "com.neuq.tt"
@@ -23,13 +31,22 @@ android {
     buildFeatures {
         /* AGP 8 默认关掉 BuildConfig，这里显式打开供上面的字段使用 */
         buildConfig = true
+        /* 阶段 1：Compose 骨架，旧 WebView 页面仍由 assets 提供，两条路并存 */
+        compose = true
     }
 
     /* 签名库不进仓库：路径/口令都从环境变量读，缺省指向仓库根的 buildenv（沿用 build.sh 的习惯） */
     signingConfigs {
         create("release") {
-            val ks = System.getenv("KS_PATH") ?: "../buildenv/keystore/debug.jks"
-            storeFile = file(ks)
+            /* KS_PATH 由 CI 注入绝对路径；本机默认值按「仓库根/buildenv」解析——
+               file() 是相对 app 模块目录的，所以要走 rootProject 再退一级。 */
+            val fromEnv = System.getenv("KS_PATH")
+            val ks = if (!fromEnv.isNullOrBlank()) {
+                file(fromEnv)
+            } else {
+                rootProject.file("../buildenv/keystore/debug.jks")
+            }
+            storeFile = ks
             storePassword = System.getenv("KS_PASS") ?: "neuq123"
             keyAlias = System.getenv("KS_ALIAS") ?: "neuq"
             keyPassword = System.getenv("KS_PASS") ?: "neuq123"
@@ -71,9 +88,40 @@ android {
     }
 }
 
+/* 与 compileOptions 对齐：Kotlin 2.0 不再从 java.toolchain 推断 jvmTarget */
+kotlin {
+    compilerOptions {
+        jvmTarget.set(JvmTarget.JVM_1_8)
+    }
+}
+
 dependencies {
-    testImplementation("junit:junit:4.13.2")
-    testImplementation("com.google.truth:truth:1.1.5")
+    /* 阶段 1 骨架：Compose + Material3 + Navigation + Room + DataStore。
+       旧 WebView 链路不依赖这些库，仍然是零第三方运行时依赖的 Java 壳。 */
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.activity.compose)
+    implementation(platform(libs.androidx.compose.bom))
+    implementation(libs.androidx.compose.ui)
+    implementation(libs.androidx.compose.ui.graphics)
+    implementation(libs.androidx.compose.ui.tooling.preview)
+    implementation(libs.androidx.compose.material3)
+    implementation(libs.androidx.compose.runtime)
+    /* 底部导航用 material-icons-core 里的默认图标；material3 只保证编译期可见，这里显式声明版本由 BOM 管 */
+    implementation("androidx.compose.material:material-icons-core")
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.androidx.room.runtime)
+    implementation(libs.androidx.room.ktx)
+    ksp(libs.androidx.room.compiler)
+    implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.coroutines.android)
+
+    debugImplementation(libs.androidx.compose.ui.tooling)
+
+    testImplementation(libs.junit)
+    testImplementation(libs.truth)
+    testImplementation(libs.kotlinx.coroutines.test)
     /* Android 的 org.json 在单测里是 stub，换真实实现才能跑 JSON 相关用例 */
     testImplementation("org.json:json:20240303")
 }
