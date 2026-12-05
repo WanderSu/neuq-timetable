@@ -57,6 +57,7 @@ final class BridgeContract {
         "shareScreenshot",
         "exportFile",
         "openWidgetPreview",
+        "createCalendarEvents",
     };
 
     private BridgeContract() {}

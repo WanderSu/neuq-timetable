@@ -1439,7 +1439,6 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="kv"><div class="k">学期</div><div class="v" id="meTerm">—</div></div>
         <div class="kv"><div class="k">当前周</div><div class="v" id="meWeek">—</div></div>
         <div class="kv"><div class="k">上次同步</div><div class="v" id="meSync">—</div></div>
-        <div class="kv"><div class="k">数据</div><div class="v" id="meData">—</div></div>
         <div class="kv"><div class="k">版本</div><div class="v"><span id="meVer">—</span><span class="badge info" id="meVerCh" style="margin-left:6px">正式</span></div></div>
         <div class="kv"><div class="k">更新通道</div><div class="v" style="display:flex;justify-content:flex-end">
           <div class="themeseg" id="updSeg"><button data-ch="stable" class="on">正式版</button><button data-ch="beta">测试版</button></div>
@@ -1453,15 +1452,9 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="setrow"><div class="sl"><b>最近课表变更</b><small id="changeSum">—</small></div>
         <button class="btn ghost sm" id="changeView" style="flex:none;padding:7px 12px">查看</button></div>
       </div>
-      <div class="section-head page-section"><span>外观与提醒</span><small>轻量、克制</small></div>
+      <div class="section-head page-section"><span>提醒与日程</span><small>通知与日历</small></div>
       <div class="card settings-card">
         <div class="setrow">
-          <div class="sl"><b>深色模式</b><small>跟随系统，或固定浅色 / 深色</small></div>
-          <div class="themeseg" id="themeSeg">
-            <button data-t="auto" class="on">自动</button><button data-t="light">浅色</button><button data-t="dark">深色</button>
-          </div>
-        </div>
-        <div class="setrow" style="margin-top:8px;border-top:1px solid var(--line);padding-top:12px">
           <div class="sl"><b>上课提醒</b><small>按课表在课前推送通知，提醒时间到下节课</small></div>
           <label class="sw"><input type="checkbox" id="remindOn"><i></i></label>
         </div>
@@ -1478,6 +1471,10 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         </div>
         <button class="btn ghost sm" id="channelSet" style="margin-top:8px">声音 / 震动 / 悬浮通知</button>
         <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
+        <div class="setrow" style="margin-top:8px;border-top:1px solid var(--line);padding-top:12px">
+          <div class="sl"><b>写进系统日历</b><small id="meCal">课程提前 10 分钟、考试提前 1 小时；重复点覆盖</small></div>
+          <button class="btn ghost sm" id="meCalBtn" style="flex:none;padding:7px 12px">写入</button>
+        </div>
       </div>
       <div class="section-head page-section foldhead" id="foldBgHead" role="button" aria-expanded="false"><span>后台运行</span><small>提醒和组件更可靠<b class="foldbtn">展开</b></small></div>
       <div class="foldbody" id="foldBg" style="display:none">
@@ -1489,10 +1486,16 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="hint" style="margin-top:6px">「自启动」由各品牌自己的管家管理，入口不统一：小米在「自启动」，华为 / 荣耀在「应用启动管理」，OPPO / vivo 在「自启动管理」。默认会打开对应页面，找不到时退回本应用详情页。</div>
       </div>
       </div>
-      <div class="section-head page-section foldhead" id="foldLookHead" role="button" aria-expanded="false"><span>课表外观</span><small>显示与样式<b class="foldbtn">展开</b></small></div>
+      <div class="section-head page-section foldhead" id="foldLookHead" role="button" aria-expanded="false"><span>外观设置</span><small>显示与样式<b class="foldbtn">展开</b></small></div>
       <div class="foldbody" id="foldLook" style="display:none">
       <div class="card settings-card">
-        <div class="setrow"><div class="sl"><b>显示周六</b></div><label class="sw"><input type="checkbox" id="cfgSat"><i></i></label></div>
+        <div class="setrow">
+          <div class="sl"><b>深色模式</b><small>跟随系统，或固定浅色 / 深色</small></div>
+          <div class="themeseg" id="themeSeg">
+            <button data-t="auto" class="on">自动</button><button data-t="light">浅色</button><button data-t="dark">深色</button>
+          </div>
+        </div>
+        <div class="setrow" style="margin-top:8px;border-top:1px solid var(--line);padding-top:12px"><div class="sl"><b>显示周六</b></div><label class="sw"><input type="checkbox" id="cfgSat"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>显示周日</b></div><label class="sw"><input type="checkbox" id="cfgSun"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>显示非本周课程</b><small>非本周课程会变淡并标注</small></div><label class="sw"><input type="checkbox" id="cfgNonWeek"><i></i></label></div>
         <div class="setrow"><div class="sl"><b>网格辅助线</b></div><label class="sw"><input type="checkbox" id="cfgGrid"><i></i></label></div>
@@ -3240,8 +3243,18 @@ $('#gTarget').onclick=openTargetGpa;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.5.0';
+const APP_VER_FALLBACK='6.5.1-beta2';
 const CHANGELOG={
+  '6.5.1-beta2':{from:'6.5.1-beta1',groups:[
+    {t:'提醒',items:[
+      '提醒卡片新增「写进系统日历」：未来 30 天的课程与考试写进手机日历，课程提前 10 分钟、考试提前 1 小时；首次点击申请权限，允许后自动接着写，重复点是覆盖上一次写入的事件'
+    ]},
+    {t:'外观与我的',items:[
+      '「账号与同步」卡片删掉重复的「数据」一行——顶上四格已经写了课表 / 课程 / 考试 / 成绩',
+      '深色模式挪进「外观设置」分组，和其余显示样式放一起，我的页更短',
+      '版本号旁的「正式版 / 测试版」按已装版本判断，切更新通道不再改这个标记'
+    ]}
+  ]},
   '6.5.0':{from:'6.4.2',groups:[
     {t:'日程与考试',items:[
       '课程与考试换算到同一套坐标（周次 + 星期 + 起止分钟）：开考周把考试按节次画进课表，被盖住的课块自动裁到不重叠的一段，考试块带教室与类型',
@@ -3446,8 +3459,6 @@ function bindUpdSeg(){
   const seg=$('#updSeg'); if(!seg) return;
   const set=(ch,save)=>{
     seg.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.ch===ch));
-    const cur=$('#meVerCh');
-    if(cur){ cur.textContent=chLabel(ch); cur.className='badge '+(ch==='beta'?'warn':'info'); }
     if(save){ CFG.updCh=ch; saveCfg();
       const out=$('#meUpd'); if(out) out.textContent='已切换到'+chLabel(ch)+'通道，点「检查更新」查看该通道的最新版。'; }
   };
@@ -3550,6 +3561,26 @@ window.__updFail=(msg)=>{
   if(tip) tip.textContent='未完成：'+(msg||'未知原因');
 };
 $('#meUpdBtn').onclick=checkUpdate;
+
+/* 写入系统日历：页面算好一条条具体事件，原生只负责插日历 */
+(function(){
+  const btn=$('#meCalBtn'), out=$('#meCal'); if(!btn) return;
+  window.__calDone=function(raw){
+    let r={}; try{ r=typeof raw==='string'?JSON.parse(raw):(raw||{}); }catch(e){}
+    btn.disabled=false; btn.textContent='写入'; if(!out) return;
+    if(r.needPerm){ out.textContent='需要「日历」权限，点允许后会自动接着写'; return; }
+    out.textContent=r.ok?('已写入 '+r.count+' 条到「'+(r.cal||'系统日历')+'」'+(r.removed?'，替换了上次的 '+r.removed+' 条':'')+'。'):(r.msg||'没写进去，请检查日历权限');
+  };
+  btn.onclick=function(){
+    if(!window.Neuq||typeof Neuq.createCalendarEvents!=='function'){ if(out) out.textContent='这个功能只在 App 里能用'; return; }
+    const ev=NEUQSched.calendarEvents(activities(),(DB&&DB.exams)||[],new Date(),(DB&&DB.base)?DB.base.week1:'',PERIODS,30);
+    if(!ev.length){ if(out) out.textContent='未来 30 天没有课程或考试可写'; return; }
+    btn.disabled=true; btn.textContent='写入中…';
+    if(out) out.textContent='正在写 '+ev.length+' 条…';
+    try{ Neuq.createCalendarEvents(JSON.stringify({events:ev})); }
+    catch(e){ btn.disabled=false; btn.textContent='写入'; if(out) out.textContent='调用失败：'+e; }
+  };
+})();
 bindUpdSeg();
 function newsHtml(v){
   const d=CHANGELOG[v]; if(!d) return '';
@@ -4413,10 +4444,8 @@ function renderMe(){
   $('#meSync').textContent=syncText;
   const ss=$('#meSyncShort'); if(ss) ss.textContent=tsOk?('上次同步 '+new Date(DB.ts).toLocaleDateString('zh-CN')):'尚未同步';
   const mv=$('#meVer'); if(mv) mv.textContent=appVersion();
-  $('#meData').textContent=DB.std.length+' 条课表 · '+courseList().length+' 门课'+
-    (DB.manual.length?' · '+DB.manual.length+' 条手动':'')+
-    (DB.exams&&DB.exams.length?(' · 考试 '+DB.exams.length+' 场'):'')+
-    (DB.grades&&DB.grades.rows?(' · 成绩 '+DB.grades.rows.length+' 门'):'');
+  const vch=$('#meVerCh');
+  if(vch){ const beta=isBetaVer(appVersion()); vch.textContent=beta?'测试版':'正式版'; vch.className='badge '+(beta?'warn':'info'); }
   /* 顶部数据摘要 + 折叠分组 */
   const ms=(id,v)=>{ const el=$('#'+id); if(el) el.textContent = (v==null?'—':v); };
   ms('msStd', DB.std?DB.std.length:0);

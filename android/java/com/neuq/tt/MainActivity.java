@@ -23,6 +23,8 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    /* 桥实例：日历权限结果要回调到它，才能「点一次、授权后自己接着写」 */
+    private Bridge bridge;
     /* 系统栏占位（CSS px），由 WindowInsets 换算，推给页面自己避让 */
     private int inTop, inBottom, inLeft, inRight;
     /* WebView 的 <input type=file> 回调；不实现的话点"选择图片"毫无反应 */
@@ -96,7 +98,8 @@ public class MainActivity extends Activity {
         CookieManager cm = CookieManager.getInstance();
         cm.setAcceptCookie(true);
         if (Build.VERSION.SDK_INT >= 21) cm.setAcceptThirdPartyCookies(web, true);
-        web.addJavascriptInterface(new Bridge(this, web), "Neuq");
+        bridge = new Bridge(this, web);
+        web.addJavascriptInterface(bridge, "Neuq");
         web.setWebViewClient(new WebViewClient() {
             /* 只允许本地壳在 WebView 内加载，外部链接一律交给系统浏览器。
                否则远程页面会继承 addJavascriptInterface 注入的 Neuq 桥，
@@ -201,6 +204,14 @@ public class MainActivity extends Activity {
                 try { web.evaluateJavascript(code, null); } catch (Throwable ignored) {}
             }
         });
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == 1002 && bridge != null) {
+            bridge.onCalendarPermissionResult(res.length > 0 && res[0] == android.content.pm.PackageManager.PERMISSION_GRANTED);
+        }
     }
 
     @Override

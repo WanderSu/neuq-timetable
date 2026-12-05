@@ -504,6 +504,71 @@ public class Bridge {
         });
     }
 
+    private String calPending; /* 等权限结果的待写数据，允许后自动继续 */
+
+    /**
+     * 「我的」页：把未来一段时间的课程与考试写进系统日历。
+     *
+     * <p>先把课表算成一条条具体事件（哪个日期、几点到几点）再传过来，这里只管插日历。
+     * 写之前会删掉上一次本 App 写的事件，所以重复点是覆盖。
+     */
+    @JavascriptInterface
+    public void createCalendarEvents(final String json) {
+        if (!(ctx instanceof Activity)) {
+            calDone("{\"ok\":false,\"msg\":\"只能在 App 内写入日历\"}");
+            return;
+        }
+        final Activity a = (Activity) ctx;
+        if (Build.VERSION.SDK_INT >= 23 && (a.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED
+            || a.checkSelfPermission("android.permission.WRITE_CALENDAR") != PackageManager.PERMISSION_GRANTED)) {
+            calPending = json;
+            a.runOnUiThread(new Runnable() {
+                public void run() {
+                    try { a.requestPermissions(new String[]{
+                        "android.permission.READ_CALENDAR", "android.permission.WRITE_CALENDAR"}, 1002); }
+                    catch (Exception ignored) {}
+                }
+            });
+            calDone("{\"ok\":false,\"needPerm\":true,\"msg\":\"需要日历权限\"}");
+            return;
+        }
+        doCalendarWrite(json);
+    }
+
+    /** MainActivity 收到权限结果后转进来。 */
+    void onCalendarPermissionResult(boolean granted) {
+        final String j = calPending;
+        calPending = null;
+        if (j == null) return;
+        if (granted) doCalendarWrite(j);
+        else calDone("{\"ok\":false,\"msg\":\"没有日历权限，写不进去。可在系统设置里给「东秦课表」打开日历权限\"}");
+    }
+
+    private void doCalendarWrite(final String json) {
+        pool.execute(new Runnable() {
+            public void run() {
+                String out;
+                try {
+                    out = CalendarExport.write(ctx, json).toString();
+                } catch (Exception e) {
+                    String m = e.getMessage() == null ? e.toString() : e.getMessage();
+                    out = "{\"ok\":false,\"msg\":" + JSONObject.quote(m) + "}";
+                }
+                calDone(out);
+            }
+        });
+    }
+
+    /** 把结果回给页面（页面侧 window.__calDone）。 */
+    private void calDone(final String jsonText) {
+        final String code = "window.__calDone&&window.__calDone(" + JSONObject.quote(jsonText) + ")";
+        web.post(new Runnable() {
+            public void run() {
+                try { web.evaluateJavascript(code, null); } catch (Throwable ignored) {}
+            }
+        });
+    }
+
     @JavascriptInterface
     public void openNotifSettings() {
         if (!(ctx instanceof Activity)) return;

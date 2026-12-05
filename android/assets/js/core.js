@@ -164,7 +164,7 @@
    *
    * <p>新增桥方法时：先在 Bridge.java 加，再回来补这里，否则 BridgeContractTest 会失败。
    */
-  var BRIDGE_METHODS = ['loginForm', 'request', 'savePassword', 'getSavedPassword', 'hasSavedPassword', 'clearSavedPassword', 'logout', 'clearCache', 'clearAllLocalData', 'versionName', 'isSystemDark', 'isReduceMotion', 'setThemeMode', 'setTheme', 'requestNotifPermission', 'isIgnoringBatteryOptimizations', 'requestIgnoreBatteryOptimizations', 'openAutoStartSettings', 'openBatteryOptimizationSettings', 'scheduleReminders', 'remindersStatus', 'scheduleExamReminders', 'testExamNotification', 'notifStatus', 'openNotifSettings', 'config', 'installUpdate', 'openChannelSettings', 'openExactAlarmSettings', 'testNotification', 'updateWidget', 'widgetLog', 'clearWidgetLog', 'probeWidget', 'restoreWidget', 'shareScreenshot', 'exportFile', 'openWidgetPreview'];
+  var BRIDGE_METHODS = ['loginForm', 'request', 'savePassword', 'getSavedPassword', 'hasSavedPassword', 'clearSavedPassword', 'logout', 'clearCache', 'clearAllLocalData', 'versionName', 'isSystemDark', 'isReduceMotion', 'setThemeMode', 'setTheme', 'requestNotifPermission', 'isIgnoringBatteryOptimizations', 'requestIgnoreBatteryOptimizations', 'openAutoStartSettings', 'openBatteryOptimizationSettings', 'scheduleReminders', 'remindersStatus', 'scheduleExamReminders', 'testExamNotification', 'notifStatus', 'openNotifSettings', 'config', 'installUpdate', 'openChannelSettings', 'openExactAlarmSettings', 'testNotification', 'updateWidget', 'widgetLog', 'clearWidgetLog', 'probeWidget', 'restoreWidget', 'shareScreenshot', 'exportFile', 'openWidgetPreview', 'createCalendarEvents'];
 
   /** 返回 bridge 对象上缺失的方法名（空数组表示齐全）。 */
   function missingBridge(api) {

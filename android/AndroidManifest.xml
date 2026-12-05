@@ -1,10 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.neuq.tt" android:versionCode="60505" android:versionName="6.5.0">
+    package="com.neuq.tt" android:versionCode="60508" android:versionName="6.5.1-beta2">
     <uses-sdk android:minSdkVersion="21" android:targetSdkVersion="35" />
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <!-- 精确闹钟：国内侧载分发不走 Play，保留 USE_EXACT_ALARM 让 canScheduleExactAlarms()
          默认即为 true（Android 14 起 targetSdk 33 的 SCHEDULE_EXACT_ALARM 默认被拒，

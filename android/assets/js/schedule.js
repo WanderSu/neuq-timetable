@@ -164,7 +164,89 @@
     return out;
   }
 
+  /** "08:00" → 当天毫秒时间戳；格式不对返回 null。 */
+  function at(day, hhmm) {
+    var m = /^([0-9]{1,2}):([0-9]{2})$/.exec(String(hhmm == null ? '' : hhmm).trim());
+    if (!m) return null;
+    var h = +m[1], mi = +m[2];
+    if (h > 23 || mi > 59) return null;
+    return new Date(day.getFullYear(), day.getMonth(), day.getDate(), h, mi).getTime();
+  }
+
+  /**
+   * 把课表与考试摊平成「一条条具体的系统日历事件」。
+   *
+   * <p>课程只展开 from 起的 horizonDays 天（默认 30 天）——一学期两百多条会把日历塞满，
+   * 也没人翻到第十二周去看。考试同样只看未来这段。
+   *
+   * @param {Date} today          从哪天开始算（页面传 new Date()）
+   * @param {string} week1        第 1 周周一的 "YYYY-MM-DD"
+   * @param {Array} periods       作息表 [[起,止],…]
+   * @returns {Array<{kind,title,loc,desc,startMs,endMs,alarm}>}
+   */
+  function calendarEvents(courses, exams, today, week1, periods, horizonDays) {
+    var out = [];
+    courses = courses || [];
+    exams = exams || [];
+    periods = periods || [];
+    var days = horizonDays == null ? 30 : horizonDays;
+    if (!periods.length) return out;
+    var t0 = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    var t1 = t0 + days * DAY;
+    var w1 = week1 ? ymdToDate(week1) : null;
+
+    if (w1) {
+      for (var i = 0; i < courses.length; i++) {
+        var c = courses[i];
+        if (!c || !c.weeks || !c.day) continue;
+        var lastSlot = Math.min(c.start + (c.span || 1) - 1, periods.length);
+        var pStart = periods[c.start - 1], pEnd = periods[lastSlot - 1];
+        if (!pStart || !pEnd) continue;
+        for (var k = 0; k < c.weeks.length; k++) {
+          var w = c.weeks[k];
+          var d = new Date(w1.getTime() + (w - 1) * 7 * DAY + (c.day - 1) * DAY);
+          var st = at(d, pStart[0]), en = at(d, pEnd[1]);
+          if (st == null || en == null || en <= st) continue;
+          if (st < t0 || st > t1) continue;
+          out.push({
+            kind: 'course',
+            title: c.name || '课程',
+            loc: c.place || '',
+            desc: (c.teacher ? '教师 ' + c.teacher + ' · ' : '') + '第 ' + w + ' 周',
+            startMs: st,
+            endMs: en,
+            alarm: 10
+          });
+        }
+      }
+    }
+
+    for (var j = 0; j < exams.length; j++) {
+      var e = exams[j];
+      if (!e || !e.date) continue;
+      var ed = ymdToDate(e.date);
+      if (!ed) continue;
+      var s2 = at(ed, e.start), e2 = at(ed, e.end);
+      if (s2 == null) continue;
+      if (e2 == null || e2 <= s2) e2 = s2 + 90 * 60000;
+      if (s2 < t0 || s2 > t1) continue;
+      out.push({
+        kind: 'exam',
+        title: (e.name || '考试') + ' 考试',
+        loc: e.room || '',
+        desc: e.type || '考试',
+        startMs: s2,
+        endMs: e2,
+        alarm: 60
+      });
+    }
+
+    out.sort(function (a, b) { return a.startMs - b.startMs; });
+    return out;
+  }
+
   return {
+    calendarEvents: calendarEvents,
     trimToExams: trimToExams,
     ymdToDate: ymdToDate,
     monday: monday,

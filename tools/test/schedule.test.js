@@ -76,3 +76,58 @@ test('trimToExams：被考试完全覆盖的课块丢弃，部分覆盖的裁到
   const covered = S.trimToExams([{ name: 'W', day: 2, start: 2, end: 3 }], ranges);
   assert.equal(covered.length, 0);
 });
+
+/* ---------- calendarEvents：把课表摊平成系统日历事件 ---------- */
+
+test('calendarEvents：课程按周次展开，超出范围的不写', () => {
+  const today = new Date(2026, 9, 19); // 2026-10-19 周一，第 7 周
+  const courses = [{ name: '高数', code: 'M1', day: 2, start: 2, span: 3, weeks: [7, 8, 9, 10, 11, 12], place: 'A203', teacher: '张' }];
+  const out = S.calendarEvents(courses, [], today, WEEK1, PERIODS, 30);
+  assert.equal(out.length, 5); // 第 11 周 11-17 在内，第 12 周 11-24 已超出 30 天
+  assert.equal(out[0].kind, 'course');
+  assert.equal(out[0].title, '高数');
+  assert.equal(out[0].loc, 'A203');
+  assert.equal(out[0].alarm, 10);
+  const d0 = new Date(out[0].startMs);
+  assert.equal(d0.getMonth(), 9);
+  assert.equal(d0.getDate(), 20); // 周二
+  assert.equal(d0.getHours(), 8);
+  assert.equal(d0.getMinutes(), 50); // 第 2 节开始
+  const e0 = new Date(out[0].endMs);
+  assert.equal(e0.getHours(), 11);
+  assert.equal(e0.getMinutes(), 40); // 2-4 三节连上
+});
+
+test('calendarEvents：考试带 60 分钟提醒，缺结束时间补 90 分钟', () => {
+  const today = new Date(2026, 9, 19);
+  const exams = [
+    { name: '高数期末', date: '2026-11-05', start: '14:00', end: '15:35', room: 'B101', type: '闭卷' },
+    { name: '随堂', date: '2026-11-06', start: '10:00', room: 'C2', type: '随堂' }
+  ];
+  const out = S.calendarEvents([], exams, today, WEEK1, PERIODS, 30);
+  const ex = out.filter(x => x.kind === 'exam');
+  assert.equal(ex.length, 2);
+  assert.equal(ex[0].alarm, 60);
+  assert.equal(ex[0].loc, 'B101');
+  assert.equal(ex[0].title, '高数期末 考试');
+  assert.equal((ex[1].endMs - ex[1].startMs) / 60000, 90);
+});
+
+test('calendarEvents：结果按开始时间排序', () => {
+  const today = new Date(2026, 9, 19);
+  const courses = [
+    { name: '晚课', day: 5, start: 9, span: 2, weeks: [7] },
+    { name: '早课', day: 1, start: 1, span: 2, weeks: [8] }
+  ];
+  const out = S.calendarEvents(courses, [], today, WEEK1, PERIODS, 30);
+  assert.equal(out.length, 2);
+  assert.ok(out[0].startMs < out[1].startMs);
+  assert.equal(out[0].title, '晚课'); // 10-23 周五 18:40，早于 10-26 周一
+});
+
+test('calendarEvents：没有 week1 或作息表时返回空', () => {
+  const today = new Date(2026, 9, 19);
+  const c = [{ name: 'X', day: 1, start: 1, span: 2, weeks: [7] }];
+  assert.deepEqual(S.calendarEvents(c, [], today, '', PERIODS, 30), []);
+  assert.deepEqual(S.calendarEvents(c, [], today, WEEK1, [], 30), []);
+});
