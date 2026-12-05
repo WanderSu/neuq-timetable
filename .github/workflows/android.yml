@@ -74,6 +74,17 @@ jobs:
             || { echo "签名指纹不符，中止"; exit 1; }
           sha256sum "$APK" | tee "$RUNNER_TEMP/SHA256SUMS"
 
+      # 源码版本号和 tag 不符时直接失败：否则打错 tag 会静默往 Release 挂一个旧版本的包
+      - name: Verify version matches tag
+        if: startsWith(github.ref, 'refs/tags/') || inputs.release_tag != ''
+        working-directory: android
+        run: |
+          APK=app/build/outputs/apk/release/app-release.apk
+          AAPT=$(find "$ANDROID_HOME/build-tools" -name aapt2 | sort | tail -1)
+          V=$("$AAPT" dump badging "$APK" | head -1 | sed -E "s/.*versionName='([^']*)'.*/\1/")
+          T="${{ inputs.release_tag || github.ref_name }}"
+          [ "$V" = "${T#v}" ] || { echo "版本不符：APK versionName=$V，tag=$T（Manifest 没升版？）"; exit 1; }
+
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
