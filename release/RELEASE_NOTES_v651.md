@@ -2,9 +2,9 @@
 
 - 版本：versionCode **60513** / versionName **6.5.1**
 - 安装包：`app-release.apk`（Release 页面可直接下载）
-- SHA-256：`f53e9fe90edf668d85d785edd7b3d59cfba26aaa54cc149c87ba7d8aa6526af5`
+- SHA-256：`ebb23cbd8e1882ef7a3e89fd45fa2de1c8cd4e7ef658a2891a68e5c4df61718e`
 - 签名证书 SHA-256：`1A:33:28:E4:…:D3:58`（与 6.5.0 同一把，可直接覆盖安装）
-- 大小：350,969 字节
+- 大小：350,997 字节
 
 装过 6.5.0 或任一 6.5.1 测试版，直接覆盖安装即可，不用先卸载。这一版把 beta1–beta6 的改动合并成一次正式发布。
 
