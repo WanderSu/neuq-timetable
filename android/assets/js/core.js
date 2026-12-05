@@ -7,7 +7,7 @@
  *
  * 加载方式：index.html 在 </head> 前以 <script src="js/core.js"></script> 引入，
  * 全局挂 NEUQCore，并把 mergeBlocks / toMinutes / overlapsMinutes / parseVer / cmpVer /
- * isBetaVer / pickRelease / targetGpa 挂回旧名字，
+ * isBetaVer / isNewFramework / pickRelease / targetGpa 挂回旧名字，
  * 原有调用点无需改动。
  */
 (function (root, factory) {
@@ -22,6 +22,7 @@
     root.parseVer = api.parseVer;
     root.cmpVer = api.cmpVer;
     root.isBetaVer = api.isBetaVer;
+    root.isNewFramework = api.isNewFramework;
     root.pickRelease = api.pickRelease;
     root.targetGpa = api.targetGpa;
   }
@@ -108,6 +109,16 @@
   /** 版本号里是否带预发布标记（用于推断更新通道）。 */
   function isBetaVer(v) {
     return /[\s._-]*(alpha|beta|rc|test|pre)/i.test(String(v == null ? '' : v));
+  }
+
+  /**
+   * 是否属于「新框架」版本（原生重构）。
+   *
+   * <p>6.5.1 是旧框架（Java 壳 + 单文件 H5）的最后一版，之后只发原生包；
+   * 两者包名相同但数据互不兼容，更新提示里必须单独说明。
+   */
+  function isNewFramework(v) {
+    return cmpVer(String(v == null ? '' : v).replace(/^v/i, ''), '6.5.1') > 0;
   }
 
   /* ---------- 更新通道分流 ---------- */
@@ -242,6 +253,7 @@
     parseVer: parseVer,
     cmpVer: cmpVer,
     isBetaVer: isBetaVer,
+    isNewFramework: isNewFramework,
     pickRelease: pickRelease,
     BRIDGE_METHODS: BRIDGE_METHODS,
     missingBridge: missingBridge
