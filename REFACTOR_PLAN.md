@@ -97,6 +97,8 @@
 
 这是最关键的一段：**没有迁移，首启必须靠自己把数据从教务系统拿回来**。
 
+第一轮现状审查与接口验证方案见 `docs/stage3-audit.md`。
+
 - `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
 - **核心 / 可选的划分必须先落地**：核心 = `home` + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
 - `feature/init`：登录 + 进度 + 核心失败重试；覆盖安装后必须落在初始化页，而不是空白课表。

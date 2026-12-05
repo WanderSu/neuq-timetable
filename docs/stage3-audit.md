@@ -1,0 +1,327 @@
+# 阶段 3 第一轮：现状审查与接口验证方案
+
+> 状态：审查完成，未写任何业务代码。
+> 分支 `native-compose`，基线 `234a4d7`。本文只描述旧实现的真实行为、新框架接口与验证方法；第二轮按 §8 的顺序开工。
+
+## 0. 结论摘要
+
+1. **可复用的是协议语义，不是旧代码形态**。CAS 登录、重定向状态机、Cookie 匹配、会话探测、四个教务接口的语义都集中在 `Bridge.java` 与 `assets/index.html`，可以逐条搬进 Kotlin；`Bridge` 本身不进入新链路。
+2. **旧实现的强约束有三条**：只允许 HTTP 明文访问 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn`（`network_security_config.xml` 白名单）、固定移动端 UA、`Accept-Encoding: identity`。这三条不满足会直接登录失败或页面编码错乱。
+3. **必须改掉的旧行为**：首启时「CAS 已落到 jwxt 就直接复用登录态」的捷径、旧明文 Cookie 的一次性迁移。二者都与「首次必须显式登录」冲突。
+4. **最大未知不在代码，在教务**：CAS 页面字段、课表 `TaskActivity` 结构、成绩表列序都靠正则匹配，没有一份当前有效的真机样本入库。第二轮开工前必须抓一次真实响应。
+5. **建议引入 OkHttp 4.12 + 自建 CookieJar**（`REFACTOR_PLAN.md` 已写明 OkHttp）。理由：手动重定向、Cookie 属性、连接复用都已被生产验证；用 `HttpURLConnection` 重写等于把旧实现的边界 bug 再抄一遍。此决定需在第二轮开工时确认依赖变更。
+
+## 1. 审查方法与证据等级
+
+- 只读当前仓库 `native-compose` 的代码与文档，未发起任何真实教务请求，未在设备上登录。
+- 证据等级：
+  - **A｜代码确证**：仓库代码中路径唯一、条件明确，读代码即可确定。
+  - **B｜运行历史**：该实现随 6.5.x 发布并被实际使用，说明主路径可用；但本轮没有抓包复现。
+  - **C｜未验证**：依赖教务页面结构、列序、限流阈值等外部事实，必须真机或抓包确认。
+- 本文所有「实际行为」默认是 A；凡依赖外部服务的判断单独标 C。
+- 旧版 `MainActivity` 是 WebView，网络实际由 Java `HttpURLConnection` 执行，JS 只通过 `window.Neuq.request` 拿结果（`index.html:1950-1968`）。所以「旧协议行为」等于 `Bridge.doRequest` 的行为，而不是浏览器 `fetch` 的行为。
+
+## 2. 旧实现位置清单
+
+| 能力 | 文件与行 | 说明 |
+| --- | --- | --- |
+| HTTP 执行与重定向 | `android/java/com/neuq/tt/Bridge.java:132-177` | 手动跟随，最多 9 跳，超时 20s/45s |
+| 请求头 | `Bridge.java:54-55,144-147` | 固定 UA、`Accept-Encoding: identity`、`zh-CN` |
+| Cookie 回填 | `Bridge.java:148-149,189-191` | 每跳按当前 URL 生成 `Cookie` 头 |
+| Set-Cookie 收集 | `Bridge.java:159,193-203` | 每跳先存 Cookie 再决定是否跳转 |
+| Cookie 模型与匹配 | `CookieJar.java:49-73,75-134,201-212` | Domain/Path/Expires/Secure/HttpOnly |
+| Cookie 持久化 | `Bridge.java:205-222` + `CookieJar.java:136-176` | `SecureStore("jar")`；含旧明文格式迁移 |
+| 凭据加密 | `SecureStore.java:41-138` | Keystore RSA 包装随机 AES-128-GCM |
+| 登录表单（原生对话框） | `Bridge.java:65-105` | 仅输入学号密码，回填 JS |
+| JS 网络封装 | `index.html:1948-1971` | 桥调用 + 60s 超时 + 错误归一 |
+| CAS / EAMS 地址 | `index.html:1974-1975` | 均为 `http://` |
+| 密码加密 | `index.html:1931-1945` | AES-128-CBC，key=iv=salt 前 16 字节 |
+| 登录流程 | `index.html:2188-2201` | GET CAS → 解析字段 → POST |
+| 登录态判定 | `index.html:2065-2069` | 正文含 `pwdDefaultEncryptSalt` 或 URL 含 `authserver/login` |
+| 会话探测 | `index.html:2089-2097` | `homeExt.action` 状态/长度/限流文案 |
+| 静默重登与重试 | `index.html:2129-2179` | 5 分钟缓存、`authedReq` 重试一次 |
+| 首页解析 | `index.html:2203-2223` | 学期、教学周、姓名、学号 |
+| 学期列表 | `index.html:2231-2247` | `dataQuery.action?dataType=semester`，按学年+季节匹配 |
+| 课表 ids | `index.html:2522-2527` | 从 `addInput(form,"ids",...)` 取学号/班级 id |
+| 课表请求 | `index.html:2528-2530` | POST，校验正文含 `TaskActivity` |
+| 课表解析 | `assets/js/parse.js:84-162` | `TaskActivity` 片段 + title 校正教师 |
+| 周次解析 | `parse.js:26-38` | 逗号/顿号/单双周 |
+| 成绩 | `index.html:2284-2299` | 历史成绩表，≥11 列才收 |
+| 考试 | `index.html:3422-3436` + `parse.js:164-191` | 批次选择 + 考试表 |
+| 一次同步的编排 | `index.html:2505-2550` | 登录→首页→学期→课表→成绩，含固定等待 |
+| 明文流量白名单 | `android/res/xml/network_security_config.xml` | 仅 `ids.neuq.edu.cn`、`jwxt.neuq.edu.cn`、`127.0.0.1` 允许 cleartext |
+| 网络权限 | `android/AndroidManifest.xml:7,27-28` | `INTERNET` + `usesCleartextTraffic=true` |
+
+## 3. CAS 与网络协议分析
+
+### 3.1 入口与请求头
+
+- CAS 入口：`http://ids.neuq.edu.cn/authserver/login?service=http%3A%2F%2Fjwxt.neuq.edu.cn%2Feams%2F`（A）。
+- EAMS 根：`http://jwxt.neuq.edu.cn/eams/`（A）。
+- 固定头：`User-Agent` 为移动端 Chrome UA；`Accept: text/html,...`；`Accept-Language: zh-CN`；`Accept-Encoding: identity`（A，`Bridge.java:144-147`）。
+- `identity` 不是优化，是必需：旧代码不处理 gzip，一旦服务端压缩就会把二进制当 HTML 解析。
+
+### 3.2 CAS 登录流程（A）
+
+1. `GET CAS`。
+2. 若正文不含 `pwdDefaultEncryptSalt` 且最终 URL 已含 `jwxt.neuq.edu.cn`，旧实现直接认为登录态有效并返回（`index.html:2190`）。**新实现首启禁止走这条捷径。**
+3. 从正文提取 `pwdDefaultEncryptSalt = "..."`、`name="execution" value="..."`、`name="lt" value="..."`；salt 与 execution 缺失即报「认证页结构异常」，lt 可空。
+4. 表单字段：`username`、`password`（密文）、`lt`、`dllt=userNamePasswordLogin`、`execution`、`_eventId=submit`、`rmShown=1`、`captchaResponse=`（A，`index.html:2197`）。
+5. `POST` 的 URL 就是带 `service` 参数的 CAS 地址本身，表单 `application/x-www-form-urlencoded`，UTF-8（A）。
+6. 失败判定：最终 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt` → 「账号或密码不正确」（A）。
+7. 成功后的跳转链会把 `JSESSIONID`、`route` 等 Cookie 存在 jwxt 域下；是否还有 CASTGC 只影响下次免登录，旧实现不专门处理（A 对代码，C 对服务端具体 Cookie 名称）。
+
+### 3.3 密码加密（A）
+
+- AES-128-CBC，`key = iv = UTF-8(salt) 前 16 字节`。
+- 明文 = 64 位随机串 + 密码；随机串字符集为 `ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678`（无 I/L/O/U/0/1）。
+- PKCS#7 填充（长度正好 16 倍数时补满 16 字节），Base64 标准字母表。
+- 兼容性风险：salt 长度不足 16 字节会直接抛错；旧实现未做长度检查。
+
+### 3.4 重定向状态机（A）
+
+- `followRedirects=false`，循环最多 9 次；每个 3xx 都先落 Cookie，再读 `Location`。
+- `Location` 只处理以 `/` 开头的相对路径；其余按绝对 URL 使用（`Bridge.java:163-168`）。`//host/x` 或 `x/y` 这类形式会拼错，属旧实现的边界缺陷，新实现必须按 RFC 3986 解析。
+- 301/302/303 一律降级为 `GET` 并丢弃 body；307/308 保留方法与 body（`Bridge.java:169`）。
+- 9 跳用尽或 3xx 无 `Location` 时返回最后一跳的 3xx + 空 body，JS 侧再按「非 200」报错（A）。
+- 没有跨域限制；Cookie 由 `CookieJar` 按 host 过滤，天然限制携带范围（A）。
+
+### 3.5 Cookie（A）
+
+- 解析 `Set-Cookie`：`name=value` + `Domain`/`Path`/`Max-Age`/`Expires`/`Secure`/`HttpOnly`；`Max-Age` 优先于 `Expires`。
+- 无 `Domain` 时落到请求 host；`Domain` 必须与请求 host 匹配，否则丢弃。
+- 无 `Path` 时按请求路径取默认目录；匹配要求路径前缀且边界为 `/`。
+- 空值、`null`、已过期视为删除；同名 + 同域 + 同路径先删后写。
+- 不处理 `SameSite`、不处理 `Partitioned`；值原样拼接，不 URL 编码。
+- 持久化：整份 JSON 进 `SecureStore("jar")`，启动时加载；旧明文 `neuq_cookies` 的 `jar` 键会被一次性迁移（**新实现不做**）。
+
+### 3.6 会话有效性（A）
+
+- 探测：`GET homeExt.action`；判定 `status==200 && 非登录页 && 不含「请不要过快点击」 && body.length>200`。
+- JS 侧缓存 5 分钟；`INITIALIZED` 之后的自动重登优先用 `SecureStore("pwd")`。
+- 业务请求被重定向到登录页时，`authedReq` 会重登一次再重试原请求；仍失败则报「登录态无效」。
+
+### 3.7 教务接口
+
+| 数据 | 请求（A） | 关键参数 | 成功判定 |
+| --- | --- | --- | --- |
+| 首页 | `GET homeExt.action` | 无 | 含 `teach-week` 与 8 位以上数字；最多 3 次、间隔 900ms |
+| 学期 | `GET dataQuery.action?dataType=semester` | 无 | `<option value="id">学年+季节</option>` |
+| 课表 ids | `GET courseTableForStd.action` | 无 | `addInput(form,"ids","数字")`，第一个学号、第二个班级 |
+| 课表 | `POST courseTableForStd!courseTable.action` | `ignoreHead=1`、`setting.kind=std`、`ids`、`startWeek=`、`project.id=1`、`semester.id` | 正文含 `TaskActivity` |
+| 成绩 | `GET teach/grade/course/person!historyCourseGrade.action?projectType=` | 无 | 表格行 ≥11 个 `<td>`，第 2 列含学年 |
+| 考试批次 | `GET stdExamTable.action` | 无 | `<select name="examBatch.id">` 的 option |
+| 考试表 | `GET stdExamTable!examTable.action` | `examBatch.id`、`project.id=1` | 含「考试日期」「课程名称」的表格 |
+
+- 课表的成功判定只检查正文是否含 `TaskActivity`（A）。该词在页面脚本模板里本就会出现，**空课表很可能也通过这条检查**，最终由 `parseGrid` 返回 0 条（C，需真机确认空课表页面）。新实现必须以解析出的课次数为准：HTTP/结构异常 = 失败；结构正常但 0 条 = 空课表（`INCOMPLETE`），不写空表。
+- 首页解析：优先从 `id="teach-week"` 的 `h6` 块取学期名与教学周；取不到再全局匹配 `YYYY-YYYY…学期` 与 `N 教学周`；姓名与学号来自 `姓名 (8 位学号)`（A）。
+- 学期匹配用「学年 + 秋/春」归一化后比较（A）。匹配不到时 `semId` 为空，后续课表请求会带空 `semester.id`（A）——新实现应直接判为核心失败。
+- 周次与第 1 周：`week1 = 本周周一 - (home.week-1) * 7 天`；总周数取 `max(home.week, 课表最大周, 16)` 再夹到 `[16,26]`（A，`index.html:2540-2545`）。
+- 成绩列序（A 对代码、C 对真实页面）：`[1]` 学期、`[2]` 课程代码、`[4]` 课程名、`[5]` 类别、`[7]` 学分、`[8]` 分数、`[9]` 最终分、`[10]` 绩点、`[11]` 状态；第 3、6 列被跳过。
+- 考试批次选择：优先「期末 + 学年 + 季节」，其次任意「期末」，最后第一个批次；统一按 `type` 归类，`/期末/` 记为期末。
+- 限流文案「请不要过快点击」在成绩与探测里都出现，旧实现只把它当失败，不自动退避（A）。
+
+### 3.8 超时、重试与错误
+
+- 连接 20s、读取 45s；JS 侧另有 60s 总超时（A）。两者不一致：JS 先超时后，Java 请求仍可能继续跑完，结果被丢弃。
+- `Bridge.request` 用 3 线程池，多个请求可并发；`CookieJar` 方法全部 `synchronized`。
+- 重试只发生在 JS：首页 3 次；`authedReq` 重登后重试 1 次。没有 5xx 重试、没有指数退避。
+- 固定等待：同步流程内 `400ms / 800ms / 1500ms` 三处，用于降低触发限流的概率（A）。
+- 错误语义：桥返回 `{"error": "..."}`，JS 抛 `Error`；UI 层把「网络/超时/结构异常」与「密码错误」分开提示（A）。
+
+## 4. 新旧实现的边界（必须改变的行为）
+
+| 旧行为 | 新行为 | 原因 |
+| --- | --- | --- |
+| CAS 落到 jwxt 即复用登录态（`index.html:2190`） | 首启忽略该捷径；只有 `INITIALIZED` 之后才允许静默续用 | `INITIALIZATION.md` §2.5 |
+| 启动时把旧明文 `neuq_cookies` 的 jar 迁进 `SecureStore` | 首启直接清 `jar`/`pwd`，不读旧明文 | 旧凭据不得绕过首次登录 |
+| `logout` 清全部 WebView Cookie | 只清 `ids`/`jwxt` 域 Cookie，不动其它站点 | `ARCHITECTURE.md` §10 |
+| `clearAllLocalData` 清 WebStorage、所有 prefs、组件全清 | 新链路只清自己的 Room + DataStore + SecureStore 与三类允许接触项 | 不越界清理 |
+| 同步结果写 localStorage `DB` | 只写 Room + DataStore，旧 localStorage 不读不写 | 不维护两套业务状态 |
+| JS 与原生各一套超时/错误 | Kotlin 内统一超时与错误映射，桥不再参与新链路 | 单一事实源 |
+
+## 5. 新框架接口设计
+
+### 5.1 包落点（沿用 `ARCHITECTURE.md` §3）
+
+```
+core/network/
+  AcademicClient.kt       OkHttp 封装：无自动重定向、固定头、超时、错误映射
+  RedirectPolicy.kt       307/308 保方法；301/302/303 降 GET；最多 9 跳；只允许 neuq 域
+  PersistentCookieJar.kt  Cookie 属性解析 + 匹配 + SecureStore 落盘
+  CasCrypto.kt            AES-128-CBC + 64 位前缀 + PKCS#7
+  SecureStore.kt          Keystore RSA 包装 AES-GCM（键名/别名不变，便于清旧值）
+  AuthManager.kt          登录、探测、静默重登的门面（不写 UI 状态）
+data/remote/
+  CasLogin.kt             CAS 页面解析与提交
+  HomeParser.kt  SemesterParser.kt  GridParser.kt  GradeParser.kt  ExamParser.kt
+data/repository/
+  AuthRepositoryImpl.kt   实现 domain AuthRepository
+  AcademicRepositoryImpl.kt 实现 domain AcademicRepository（组合上面解析器）
+data/local/
+  InitCoordinator.kt      实现 InitRepository；状态写 DataStore
+  WidgetSnapshotWriter.kt 已有，阶段 3 只补调用点
+domain/model/
+  InitState.kt            InitState / CoreStep / OptionalStep / InitStatus
+  HomeInfo.kt  Semester.kt  StudentIds.kt  GradeRow.kt
+domain/repository/
+  AuthRepository.kt  AcademicRepository.kt  InitRepository.kt
+domain/usecase/
+  InitializeApp.kt        核心/可选的编排、状态迁移、重试
+```
+
+> `AcademicRepository` 是对 `ARCHITECTURE.md` §3 仓储清单的一处补充；若不希望新增接口，可把它并入 `InitRepository`，但那会让「初始化状态」和「教务取数」耦合，不推荐。
+
+### 5.2 关键类型
+
+```kotlin
+enum class InitState { NOT_INITIALIZED, INCOMPLETE, INITIALIZED }
+enum class CoreStep { HOME, TIMETABLE }
+enum class OptionalStep { GRADES, EXAMS, WIDGET, REMINDER }
+
+data class InitStatus(
+    val state: InitState,
+    val failedSteps: Set<CoreStep> = emptySet(),
+    val pendingSteps: Set<OptionalStep> = emptySet(),
+    val startedAt: Long? = null,
+    val completedAt: Long? = null,
+)
+
+sealed interface SessionState {
+    data object Valid : SessionState
+    data object Expired : SessionState
+    data class Unavailable(val message: String) : SessionState
+}
+
+sealed interface LoginOutcome {
+    data object Success : LoginOutcome
+    data class Rejected(val reason: Reason) : LoginOutcome
+    data class Failed(val message: String) : LoginOutcome
+    enum class Reason { BAD_CREDENTIALS, PROTOCOL_CHANGED, CAPTCHA_REQUIRED, RATE_LIMITED, NETWORK }
+}
+```
+
+### 5.3 仓储契约
+
+```kotlin
+interface InitRepository {
+    fun observe(): Flow<InitStatus>
+    suspend fun current(): InitStatus
+    suspend fun begin(at: Long)                                  // startedAt = now，state = INCOMPLETE
+    suspend fun markCoreCompleted(at: Long)                     // completedAt = now，state = INITIALIZED，failedSteps 清空
+    suspend fun markCoreFailed(step: CoreStep)                  // failedSteps += step，state = INCOMPLETE
+    suspend fun addPending(step: OptionalStep)
+    suspend fun clearPending(step: OptionalStep)
+    suspend fun reset()                                          // 仅「清除数据」调用
+}
+
+interface AuthRepository {
+    suspend fun login(studentId: String, password: String, remember: Boolean): LoginOutcome
+    suspend fun probe(): SessionState
+    suspend fun logout()                                        // 只清 jar/pwd + 定向 Cookie
+    suspend fun clearForFirstLaunch()                           // 首启硬清 jar/pwd，不读旧值
+}
+
+interface AcademicRepository {
+    suspend fun home(): HomeInfo
+    suspend fun semesters(): List<Semester>
+    suspend fun studentIds(): StudentIds
+    suspend fun timetable(semesterId: String, ids: StudentIds): List<Course>
+    suspend fun grades(): List<GradeRow>
+    suspend fun exams(termId: String, termName: String): List<Exam>
+}
+```
+
+课表写入补一条：`TimetableRepository.replaceCore(term: Term, courses: List<Course>)`，实现里用 `RoomDatabase.withTransaction` 一次写完 `terms(active)` 与 `courses`；成绩/考试已有 `replaceTerm`，直接复用。
+
+### 5.4 初始化编排
+
+```kotlin
+class InitializeApp(
+    private val auth: AuthRepository,
+    private val academic: AcademicRepository,
+    private val timetable: TimetableRepository,
+    private val grades: GradeRepository,
+    private val exams: ExamRepository,
+    private val init: InitRepository,
+    private val now: () -> Long,
+) {
+    suspend fun loginAndSync(studentId: String, password: String, remember: Boolean): InitStatus
+    suspend fun resume(): InitStatus          // 冷启动：INITIALIZED 只探测；INCOMPLETE 续跑
+    suspend fun retry(step: OptionalStep): InitStatus
+}
+```
+
+迁移规则（与 `INITIALIZATION.md` 一致）：
+
+1. `loginAndSync` 先 `auth.clearForFirstLaunch()`，再 `init.begin()`；任何自动登录都不允许。
+2. 核心：`home()` → 学期匹配 → `studentIds()` → `timetable()` → `replaceCore()` → `markCoreCompleted()`。任一步失败只 `markCoreFailed`，**不写空课表、不写 completedAt**。
+3. 可选：`grades()`、`exams()`、快照、提醒；逐项 `addPending` / `clearPending`，不改 `state`。
+4. `resume()`：`INITIALIZED` 只 `probe()`，失效且有密码才静默重登，不重跑核心；`INCOMPLETE` 先用现有会话续跑，失败再要求显式登录。
+
+## 6. 验证清单
+
+「验证方法」一列都是第二轮可执行的；标 C 的项必须在真机/抓包完成前保持「未验证」。
+
+| # | 能力 | 旧实现位置 | 实际行为 | 新实现方案 | 验证方法 | 风险 / 未知 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | CAS 入口与 service | `index.html:1974` | 固定两条 http 地址 | 常量集中在 `AcademicClient`，可被测试替换 | 抓旧版登录首个 GET | 教务可能改 https 或换域名（C） |
+| 2 | CAS 页面字段 | `index.html:2192-2195` | 正则取 salt/execution/lt | `CasLogin` 用同一组正则，缺 salt/execution 报 `PROTOCOL_CHANGED` | 用真实 HTML 样本单测 | 页面改版、字段改名（C） |
+| 3 | 密码加密 | `index.html:1931-1945` | AES-128-CBC，key=iv=salt[0,16) | `CasCrypto` 用 JCE 实现 | 与 JS 固定向量对拍（同 salt/pwd/随机串） | 随机串不可注入时难逐字节比对，需允许测试注入 |
+| 4 | 登录提交 | `index.html:2197-2199` | 8 个表单字段，POST 回 CAS 地址 | `CasLogin.submit()` | MockWebServer 断言 method/body 字段 | 出现验证码则纯原生不可用（C） |
+| 5 | 失败识别 | `index.html:2065-2069` | URL 含 authserver 或含 salt | `isAuthPage` 同规则，映射 `BAD_CREDENTIALS` | 用登录页 HTML 与成功页 HTML 样本 | 若失败页既无 salt 也不跳 authserver 会误判 |
+| 6 | 重定向 | `Bridge.java:138-171` | 9 跳；301/302/303 降 GET；307/308 保留 | `RedirectPolicy` + OkHttp 手动链 | MockWebServer 覆盖 5 种状态码 + 相对 Location | 旧实现只处理 `/` 开头相对地址，新实现要全量解析（行为更正确，需回归） |
+| 7 | Cookie 保存/匹配 | `CookieJar.java:49-134` | Domain/Path/Expires/Secure/HttpOnly；Max-Age 优先 | `PersistentCookieJar` 自建实现 | 单测覆盖域/路径/过期/删除/Secure | SameSite、Partitioned 未处理（C） |
+| 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 同键同格式，便于清旧值 | 单测 + 真机重启 | Keystore 在 JVM 不可用，需 Robolectric 或接口注入 |
+| 9 | 会话探测 | `index.html:2089-2097` | 200 + 非登录页 + 无「过快」+ >200 字节 | `AuthManager.probe()` 映射 `SessionState` | MockWebServer 三种响应 | 200 但正文过短会被判失效；是否误伤需真机确认（C） |
+| 10 | 静默重登 | `index.html:2145-2179` | 5 分钟缓存；重试原请求一次 | 只在 `INITIALIZED` 后启用 | 单测用假 Auth + 单测状态机 | 首启误用会违反显式登录（必须用测试锁死） |
+| 11 | 首页解析 | `index.html:2203-2223` | 3 次重试；`teach-week` 块优先 | `HomeParser` 纯函数 | 真实 HTML 样本 + 单测 | 解析为空时旧实现会兜底旧数据，新库没有兜底 → 必须判核心失败（C） |
+| 12 | 学期列表 | `index.html:2231-2247` | option 过滤学年+春秋 | `SemesterParser` + 归一化匹配 | 样本单测 | 匹配失败导致空 semId（C） |
+| 13 | 课表 ids | `index.html:2522-2527` | `addInput(form,"ids",...)` 前两个 | `StudentIds` 解析 | 样本单测 | 页面表单结构变化（C） |
+| 14 | 课表请求 | `index.html:2528-2530` | 7 个参数；成功判据仅为正文含 `TaskActivity` | `AcademicClient.postForm` | MockWebServer + 真机 | 该判据对空课表偏弱，新实现以解析条数为准（C） |
+| 15 | 课表解析 | `parse.js:84-162` | TaskActivity + title 校正 | `GridParser` 迁移同一套规则 | 真实样本对拍；与旧 JS 输出逐字段比较 | 正则脆弱，换版即失效（C） |
+| 16 | 周次与 week1 | `index.html:2540-2545` | `week1 = 本周周一 -(week-1)*7`；总周数夹 16–26 | `Term.week1` 计算放 domain | 单测固定日期 | 跨年/时区边界 |
+| 17 | 成绩 | `index.html:2284-2299` | 11 列起收；列序固定 | `GradeParser` → `GradeRow` → `replaceTerm` | 样本单测 + 真机比对旧版页面 | 列序、最终分列含义（C） |
+| 18 | 考试 | `index.html:3422-3436` | 批次优先期末+学年+季节 | `ExamParser` | 样本单测 | 批次命名变化（C） |
+| 19 | 限流 | `index.html:2286,2093` | 文案「请不要过快点击」 | 映射 `RATE_LIMITED`，指数退避 | 真机连续触发 | 阈值未知（C） |
+| 20 | 超时 | `Bridge.java:141-142` | 20s/45s，JS 60s | 统一 15s/30s（待定） | MockWebServer 延迟响应 | 与旧值不同可能影响弱网表现 |
+| 21 | 错误映射 | `index.html:1962-1968` | `{"error": ...}` → JS Error | `sealed` 结果类型，不抛裸字符串 | 单测各分支 | 用户文案要与旧版一致，避免「更新后不会用」 |
+| 22 | 首启清旧凭据 | `Bridge.java:205-218` | 旧版会迁移明文 jar | `clearForFirstLaunch()` 删除 `jar`/`pwd` | 真机覆盖安装：确认不自动登录 | 若 SecureStore 读取抛错要吞掉并继续 |
+| 23 | 退出登录 | `Bridge.java:245-257` | 清全部 WebView Cookie | 定向清 `ids`/`jwxt` | 真机 + 单测断言其它域 Cookie 保留 | WebView 与新客户端 Cookie 是否共享需确认（C） |
+| 24 | 明文流量 | `network_security_config.xml` | 仅两域 + 回环 | 不变；新客户端不得放开 base-config | 真机访问非白名单 http 域名应失败 | OkHttp 是否遵循该配置需实测（通常遵循） |
+
+## 7. 风险清单
+
+| 风险 | 等级 | 影响 | 对策 |
+| --- | --- | --- | --- |
+| 教务页面结构/字段变化 | 高 | 登录或解析直接失败，且无真机样本无法提前发现 | 第二轮先抓真实样本入库；解析器全部「缺字段即失败」而不是静默给空 |
+| 首启误用静默登录 | 高 | 违反「首次显式登录」，旧凭据可能绕过 | 用状态机单测锁死：`NOT_INITIALIZED/INCOMPLETE` 下 `resume()` 不得调用 saved password |
+| 0 门课被当成成功 | 高 | 写入空课表，用户看到空白且状态 `INITIALIZED` | 解析 0 条 → `INCOMPLETE`；核心写入要求 `courses.isNotEmpty()` |
+| 学期匹配失败导致空 semId | 中 | 课表请求参数为空，结果不可预测 | 匹配失败直接 `markCoreFailed(TIMETABLE)` |
+| 成绩列序误读 | 中 | GPA 全部算错，且难发现 | 入库前校验「学分可解析、分数非空」；真机与旧版逐行比对 |
+| Keystore 无法在 JVM 测 | 中 | Cookie/密码持久化没有自动化覆盖 | SecureStore 抽象成接口，JVM 用内存实现；真机做一次冒烟 |
+| OkHttp 引入 cleartext 限制 | 中 | 请求被平台拦截，表现为 `CLEARTEXT not permitted` | 保持现有 network-security-config；第二轮首日验证一次 GET |
+| 重定向跨域 | 中 | Cookie 泄露或跳转到非教务页面 | `RedirectPolicy` 限制 host 后缀为 `.neuq.edu.cn`，跨域即失败 |
+| 请求日志泄密 | 高 | 密码密文、Cookie、ticket 入日志 | 日志只记 method/host/path/状态/耗时；禁止 body 与 header 值 |
+| 事务中途被杀 | 中 | 学期写入但课程未写入 | 单事务 + 先库后标记；`INCOMPLETE` 续跑覆盖写 |
+| 并发同步 | 中 | 重复写库、Cookie 竞态 | 同步入口互斥（Mutex），UI 只触发不直接并发 |
+| 时间/时区 | 低 | week1 偏差一周 | 用 `java.time.LocalDate`，固定 Asia/Shanghai，单测跨年 |
+| 与旧 H5 并存 | 中 | 两套数据被误认为同一份 | 文档与设置页明确「原生数据在 Room，旧版在 localStorage」；不互相读写 |
+
+## 8. 建议实施顺序（第二至第四轮）
+
+| 轮次 | 内容 | 退出条件 |
+| --- | --- | --- |
+| 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStore`（Kotlin） | MockWebServer 覆盖重定向/Cookie/超时；Crypto 与 JS 向量一致；Debug 构建通过 |
+| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl`、首启清理 | 假服务器完成「成功/密码错/结构变化/网络错」四态；确认首启无静默登录 |
+| 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | 真实样本单测全绿；与旧 JS 输出对拍 |
+| 3b | 初始化：`InitStore`/`InitRepository`、`TimetableRepository.replaceCore`、`InitializeApp` | 状态机单测覆盖 6 种核心/可选组合；进程重启语义可测 |
+| 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
+
+每轮结束统一跑：`node --test tools/test/*.test.js`、`bash tools/check-structure.sh`、`ARCH_STRICT=1 bash tools/arch-check.sh`、`:app:assembleDebug`，并记录未完成项。
+
+## 9. 本轮未做与声明
+
+- 未修改任何业务代码、构建脚本、Manifest、数据库结构。
+- 未发起真实 CAS 登录，未在设备上安装新包；本文所有协议细节来自代码阅读，外部服务行为仍为未验证。
+- 未创建 `tools/parity/fixtures/` 样本；第二轮第一件事是从旧版真机抓取并脱敏，缺样本时不得宣称解析器「已验证」。
