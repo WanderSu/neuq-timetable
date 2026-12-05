@@ -19,7 +19,7 @@
 
 | 用途 | 接触对象 | 时机 |
 | --- | --- | --- |
-| 认证状态清理 | `SecureStore("jar")`、`SecureStore("pwd")`、`CookieManager` 中 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 cookie | 本次安装首次初始化开始前，仅执行一次 |
+| 认证状态清理 | `SecureStore("jar")`、`SecureStore("jar_v2")`、`SecureStore("pwd")`、`CookieManager` 中 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 cookie | 本次安装首次初始化开始前，仅执行一次 |
 | Widget 快照更新 | 四组件读取的 `neuq_widget` 快照（键 `data`） | 核心同步成功后覆写 |
 | 提醒重排 | `neuq_reminders` / `neuq_exam_reminders` 中已登记的闹钟 | 核心同步成功后按新课表重排 |
 
@@ -27,7 +27,7 @@
 
 ### 1.3 对用户的影响（更新说明与首启页需写清）
 
-1. 覆盖安装后需要显式重新登录一次。旧 `SecureStore` 的 `pwd` 与 `jar` 在初始化开始时即被清除，不参与、也不能替代这次登录。
+1. 覆盖安装后需要显式重新登录一次。旧 `SecureStore` 的 `pwd`、`jar` 与新版自己的 `jar_v2` 在初始化开始时即被清除，不参与、也不能替代这次登录。
 2. 课表、成绩、考试来自教务，重新同步即可恢复；教务未保留的内容会真的消失（例如已下架旧学期成绩、用户手动加的期中考试）。
 3. 手动补课、调课、停课、隐藏格、背景图与全部外观设置需重设。
 4. 旧版备份键 `neuq_app_bak_*` 仍在设备里，但新版无入口。
@@ -105,7 +105,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 
 `NOT_INITIALIZED` 推进到 `INITIALIZED` 的过程中，认证只能来自用户当次输入：
 
-1. 开始前清除 `SecureStore("jar")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。**只在本次安装的首次初始化执行一次**；之后的失败重试不得再无条件清除刚建立的 Cookie 与密码。
+1. 开始前清除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。**只在本次安装的首次初始化执行一次**；之后的失败重试不得再无条件清除刚建立的 Cookie 与密码。
 2. 不预填密码、不自动提交、不做「有旧密码就静默登录」。
 3. 旧 Cookie、旧 `pwd`、旧 localStorage 里的任何凭据都不能替代这次显式登录，也不作为「已登录」的证据。
 4. 用户勾选「记住密码」时，**在 CAS 登录成功后**才写入本次输入的密码，供 `INITIALIZED` 之后的静默重登使用；登录失败不保存。
@@ -299,7 +299,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 ## 10. 手动数据重建与清除
 
 - 「我的 → 清除数据」：清 `init` 键与 Room 表，回到 `NOT_INITIALIZED`（等同首次启动），保留 `settings` 中的主题偏好。
-- 「退出登录」：只清 `SecureStore("jar")`、`("pwd")` 与内存 Cookie，保留已同步的课表（离线可看），状态转 `INCOMPLETE`，下次启动登录后重同步。
+- 「退出登录」：只清 `SecureStore("jar_v2")`、`("pwd")` 与内存 Cookie，保留已同步的课表（离线可看），状态转 `INCOMPLETE`，下次启动登录后重同步。
 - 两条路径都不触碰旧版存储；旧数据与旧 prefs 的最终清除交给用户在系统设置里「清除存储」。
 
 ## 11. 验收用例（真机，16 条）
@@ -317,7 +317,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 11. 提醒：核心同步成功后重排，数量与触发时间与旧版同账号同时间一致。
 12. 可选步骤失败后重启：成绩失败状态下杀进程再启动 → 直接进主界面，不弹初始化页、不要求重新登录，banner 仍提示成绩未同步。
 13. 可选步骤重试成功：主界面重试成绩成功 → `sync.pendingSteps` 移除 `grades`、`init.state` 不变、`init.completedAt` 未被改写。
-14. 保存的密码不能绕过首启：覆盖安装前设备上已有 `pwd` 与 `jar` → 首启仍停在登录页要求显式输入，未自动登录；输入后旧凭据已被清除。
+14. 保存的密码不能绕过首启：覆盖安装前设备上已有 `pwd`、`jar` 与 `jar_v2` → 首启仍停在登录页要求显式输入，未自动登录；输入后旧凭据与旧 jar_v2 均已被清除。
 15. 首启无静默路径：`NOT_INITIALIZED` 状态下不输入登录信息直接触发同步 → 不得发起任何自动登录请求。
 16. 初始化重试不清凭据：首启登录成功建立 Cookie 后核心步骤失败 → 直接重试 → 不得再次清除 Cookie 或密码，原会话仍可用。
 

@@ -33,7 +33,7 @@ class AcademicClientTest {
     fun setUp() {
         server = MockWebServer()
         server.start()
-        jar = PersistentCookieJar(MemStorage())
+        jar = PersistentCookieJar(MemStorage(), allowedHosts = setOf(server.url("/").host))
         client = newClient(base = server.url("/"))
     }
 
@@ -47,7 +47,7 @@ class AcademicClientTest {
         callFactory: OkHttpClient = OkHttpClient.Builder().followRedirects(false).build(),
     ) = AcademicClient(
         cookies = jar,
-        policy = RedirectPolicy(allowedHosts = setOf(base.host)),
+        policy = RedirectPolicy.forServer(base),
         callFactory = callFactory,
     )
 
@@ -184,6 +184,23 @@ class AcademicClientTest {
     }
 
     @Test
+    fun `跳转到非默认端口被拒绝且不会发出请求`() {
+        val otherPort = server.port + 1000
+        server.enqueue(
+            MockResponse().setResponseCode(302)
+                .setHeader("Location", "http://${server.url("/").host}:$otherPort/steal"),
+        )
+
+        try {
+            client.get(server.url("/eams/").toString())
+            throw AssertionError("应当拒绝非默认端口跳转")
+        } catch (expected: NetworkException.DisallowedOrigin) {
+            assertThat(expected.port).isEqualTo(otherPort)
+        }
+        assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    @Test
     fun `读取超时映射为 Timeout`() {
         val shortClient = OkHttpClient.Builder()
             .followRedirects(false)
@@ -203,9 +220,14 @@ class AcademicClientTest {
     }
 
     @Test
-    fun `UTF-8 正文按原样读取`() {
+    fun `正文始终按 UTF-8 解码并忽略响应头里的 charset`() {
         val body = "课表：高等数学（一）"
-        server.enqueue(MockResponse().setResponseCode(200).setBody(body))
+        /* 声明成 GBK 也必须仍按 UTF-8 读：旧版 Bridge.readAll() 就是这样，行为不能漂移。 */
+        server.enqueue(
+            MockResponse().setResponseCode(200)
+                .setHeader("Content-Type", "text/html; charset=GBK")
+                .setBody(body),
+        )
 
         val response = client.get(server.url("/eams/").toString())
 

@@ -104,7 +104,7 @@
 - `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
 - **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
 - `feature/init`：**阶段 3 内只做最小初始化页与登录页**（学号 + 密码 + 进度 + 核心失败重试），不做完整业务 UI；覆盖安装后必须落在初始化页，而不是空白课表。
-- **首次登录必须显式**：清 `SecureStore("jar")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
+- **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
 - **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话续跑，会话失效时必须要求用户显式登录，**不得读取已保存密码静默重登**（见 `INITIALIZATION.md` 2.3）。
 - 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。

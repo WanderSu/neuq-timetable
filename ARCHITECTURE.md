@@ -242,7 +242,7 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 | 允许 | 具体动作 | 为什么必须做 |
 | --- | --- | --- |
-| 认证状态清理 | 删除 `SecureStore("jar")` 与 `SecureStore("pwd")`；定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不再读取 `neuq_cookies.xml` 的 `theme_mode` | 旧 jar 的域名与加密上下文都可能失效；`pwd` 常驻会让「首次必须显式登录」形同虚设 |
+| 认证状态清理 | 删除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`；定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不再读取 `neuq_cookies.xml` 的 `theme_mode` | 旧 jar 的域名与加密上下文都可能失效；新版 `jar_v2` 也必须清掉才能保证首启显式登录；`pwd` 常驻会让「首次必须显式登录」形同虚设 |
 | Widget 快照更新 | 仅在新架构核心同步**完整成功**后，按 `docs/widget-snapshot-contract.md` 覆写 `neuq_widget` / 键 `data` | 四个 RemoteViews 组件只认这一份快照；不写就等于组件永远停在旧账号数据 |
 | 提醒重排 | 首启成功后按新数据重排，覆盖 `neuq_reminders.xml` / `neuq_exam_reminders.xml` 里的记录 | 旧闹钟指向旧课程，不重排会按旧课表响 |
 
@@ -270,9 +270,10 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 | 语义 | 必须保持的细节 | 新位置 |
 | --- | --- | --- |
-| 重定向 | 不自动跟随；最多 9 跳；301/302/303 转 GET；**307/308 保留方法与请求体**；Location 按标准解析；**只允许 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn`，跨域拒绝** | `core/network/AcademicClient` + `RedirectPolicy` |
+| 重定向 | 不自动跟随；最多 9 跳；301/302/303 转 GET；**307/308 保留方法与请求体**；Location 按标准解析；**只允许 `http://ids.neuq.edu.cn:80` 与 `http://jwxt.neuq.edu.cn:80` 两个精确 origin，非默认端口/HTTPS/跨域一律拒绝，HTTPS→HTTP 降级拒绝** | `core/network/AcademicClient` + `RedirectPolicy` |
 | 请求头 | 固定移动端 UA、`Accept-Encoding: identity`（避免 gzip 解不开）、`zh-CN` | 同上 |
-| Cookie | Domain/Path/Expires/Secure/HttpOnly 全保留；按 host + path 匹配；Secure 只走 HTTPS；密文存 `SecureStore("jar")` | `core/network/PersistentCookieJar` |
+| 正文编码 | **始终 UTF-8**，与旧版 `Bridge.readAll()` 一致；不按 `Content-Type: charset` 解码 | 同上 |
+| Cookie | Domain/Path/Expires/Secure/HttpOnly 全保留；按 host + path 匹配；Secure 只走 HTTPS；**Domain 只接受与请求 host 完全一致，`Domain=neuq.edu.cn` 这类父域 Cookie 直接丢弃**；密文存 `SecureStore("jar_v2")`，不读旧 `jar` | `core/network/PersistentCookieJar` |
 | CAS 加密 | AES-128-CBC，key = iv = `pwdDefaultEncryptSalt` 前 16 字节；明文 = 64 位随机前缀 + 密码；PKCS#7；Base64 | `core/network/CasCrypto` |
 | 登录表单 | `username` / `password` / `lt` / `dllt=userNamePasswordLogin` / `execution` / `_eventId=submit` / `rmShown=1` / `captchaResponse=` | `data/remote/CasLogin` |
 | 失败识别 | 响应 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt` | 同上 |

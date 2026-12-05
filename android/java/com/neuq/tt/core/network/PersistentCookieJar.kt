@@ -38,10 +38,14 @@ data class StoredCookie(
  * - 区分 host-only 与 Domain Cookie：没有 Domain 的 Cookie 不会被发到子域。
  * - 发送前按 path 长度、创建时间排序（RFC 6265 的推荐顺序），不再按插入顺序。
  * - 只持久化本层自己的 JSON；不读取、不迁移旧版明文 `neuq_cookies`。
+ * - Domain 属性只接受与请求 host 完全一致的值：`Domain=neuq.edu.cn` 这类父域 Cookie 直接丢弃，
+ *   不在 ids 与 jwxt 之间共享（旧版会共享，但没有业务理由）。
  */
 class PersistentCookieJar(
     private val storage: CookieStorage,
     private val clock: () -> Long = System::currentTimeMillis,
+    /** 允许出现 Cookie 的 host 白名单；默认就是两个教务域，杜绝父域 Cookie 串站。 */
+    private val allowedHosts: Set<String> = RedirectPolicy.PRODUCTION_ORIGINS.map { it.host }.toSet(),
 ) {
 
     private val lock = Any()
@@ -140,7 +144,12 @@ class PersistentCookieJar(
         val hostOnly: Boolean
         val domain: String
         if (domainAttr != null) {
-            if (!hostMatchesDomain(host, domainAttr)) return
+            /*
+             * 只接受与请求 host 完全一致的 Domain。旧版允许任意父域（.neuq.edu.cn 会同时发给
+             * ids 与 jwxt），本项目没有跨主机的业务需求：CAS 与 EAMS 各自的会话 Cookie 都按
+             * 当前 host 下发，收紧到 host 级别可以避免一处泄漏波及另一处。
+             */
+            if (domainAttr != host || host !in allowedHosts) return
             domain = domainAttr
             hostOnly = false
         } else {
@@ -219,8 +228,10 @@ class PersistentCookieJar(
                 for (i in 0 until array.length()) {
                     val obj = array.optJSONObject(i) ?: continue
                     val name = obj.optString("n", "")
-                    val domain = obj.optString("d", "")
+                    val domain = obj.optString("d", "").lowercase(Locale.US)
                     if (name.isEmpty() || domain.isEmpty()) continue
+                    /* 只恢复本白名单内的 host；落盘数据被改成父域也进不来。 */
+                    if (domain !in allowedHosts) continue
                     cookies += StoredCookie(
                         name = name,
                         value = obj.optString("v", ""),

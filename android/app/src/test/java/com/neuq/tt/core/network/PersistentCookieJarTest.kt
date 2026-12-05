@@ -20,11 +20,23 @@ private class MemoryStorage(initial: String? = null) : CookieStorage {
     }
 }
 
+/** 写入永远失败：验证存储异常不会被静默吞掉。 */
+private class FailingStorage : CookieStorage {
+    override fun read(): String? = null
+    override fun write(value: String) {
+        throw CookieStorageException("write failed")
+    }
+
+    override fun clear() {
+        /* no-op */
+    }
+}
+
 class PersistentCookieJarTest {
 
     private var now = 1_700_000_000_000L
     private val storage = MemoryStorage()
-    private val jar = PersistentCookieJar(storage) { now }
+    private val jar = PersistentCookieJar(storage, clock = { now })
 
     private val jwxt = "http://jwxt.neuq.edu.cn/eams/courseTableForStd.action".toHttpUrl()
     private val jwxtHome = "http://jwxt.neuq.edu.cn/eams/homeExt.action".toHttpUrl()
@@ -128,7 +140,7 @@ class PersistentCookieJarTest {
     @Test
     fun `重启后能从落盘数据恢复`() {
         jar.saveFromResponse(jwxt, listOf("sid=persisted; Path=/; HttpOnly"))
-        val restored = PersistentCookieJar(storage) { now }
+        val restored = PersistentCookieJar(storage, clock = { now })
 
         assertThat(restored.headerFor(jwxtHome)).isEqualTo("sid=persisted")
         assertThat(restored.snapshot().single().httpOnly).isTrue()
@@ -148,6 +160,67 @@ class PersistentCookieJarTest {
         jar.saveFromResponse(jwxt, listOf("sid=; Path=/"))
 
         assertThat(jar.headerFor(jwxtHome)).isNull()
+    }
+
+    @Test
+    fun `父域 Domain Cookie 一律丢弃`() {
+        jar.saveFromResponse(jwxt, listOf("shared=1; Domain=neuq.edu.cn; Path=/"))
+
+        assertThat(jar.snapshot()).isEmpty()
+        assertThat(jar.headerFor(jwxtHome)).isNull()
+        assertThat(jar.headerFor(ids)).isNull()
+    }
+
+    @Test
+    fun `Cookie 不会从一个教务主机泄漏到另一个`() {
+        jar.saveFromResponse(jwxt, listOf("sid=1; Path=/"))
+
+        assertThat(jar.headerFor(jwxtHome)).contains("sid=1")
+        assertThat(jar.headerFor(ids)).isNull()
+    }
+
+    @Test
+    fun `写入失败时抛出存储异常而不是静默忽略`() {
+        val failing = PersistentCookieJar(FailingStorage(), clock = { now })
+
+        try {
+            failing.saveFromResponse(jwxt, listOf("sid=1; Path=/"))
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            assertThat(expected.message.orEmpty()).doesNotContain("sid")
+        }
+    }
+
+    @Test
+    fun `不会读取旧版 CookieJar 的 JSON 数组格式`() {
+        val legacy = """
+            [{"name":"sid","value":"old","domain":"jwxt.neuq.edu.cn","path":"/",
+              "expires":9223372036854775807,"secure":false,"httpOnly":true}]
+        """.trimIndent()
+        val legacyStorage = MemoryStorage(legacy)
+        val restored = PersistentCookieJar(legacyStorage, clock = { now })
+
+        assertThat(restored.snapshot()).isEmpty()
+        assertThat(restored.headerFor(jwxtHome)).isNull()
+        assertThat(legacyStorage.value).isNull()
+    }
+
+    @Test
+    fun `落盘恢复时父域 Cookie 被过滤`() {
+        val poisoned = """
+            {"version":1,"cookies":[
+              {"n":"shared","v":"1","d":"neuq.edu.cn","p":"/","o":false,"c":0},
+              {"n":"sid","v":"2","d":"jwxt.neuq.edu.cn","p":"/","o":true,"c":0}
+            ]}
+        """.trimIndent()
+        val restored = PersistentCookieJar(MemoryStorage(poisoned), clock = { now })
+
+        assertThat(restored.snapshot().map { it.name }).containsExactly("sid")
+    }
+
+    @Test
+    fun `新存储使用 jar_v2 键`() {
+        assertThat(SecureStoreCookieStorage.KEY).isEqualTo("jar_v2")
     }
 
     @Test

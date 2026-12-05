@@ -5,8 +5,10 @@ import com.neuq.tt.SecureStore
 
 /**
  * 把 Cookie 的 JSON 交给现有 `SecureStore`（Keystore RSA 包装随机 AES-128-GCM）。
- * 键名沿用旧版的 `jar`，这样「首次初始化清认证」用同一个键就能把旧值一起清掉，
- * 但本层**从不读取**旧版明文 `neuq_cookies` 里的内容。
+ *
+ * 使用独立键 `jar_v2`：与旧版 `SecureStore("jar")` 严格隔离，本层从不读取旧 jar，
+ * 也不读旧明文 `SharedPreferences("neuq_cookies")`。首次初始化的认证清理需要同时删除
+ * `jar`、`jar_v2`、`pwd` 三者（见 `INITIALIZATION.md`）。
  */
 class SecureStoreCookieStorage(context: Context) : CookieStorage {
 
@@ -16,7 +18,10 @@ class SecureStoreCookieStorage(context: Context) : CookieStorage {
         SecureStore.getString(appContext, KEY).takeIf { it.isNotEmpty() }
 
     override fun write(value: String) {
-        SecureStore.putString(appContext, KEY, value)
+        /* 写入失败必须让上层知道：不降级明文、不静默吞掉，异常里也不带 Cookie 内容。 */
+        if (!SecureStore.putString(appContext, KEY, value)) {
+            throw CookieStorageException("cookie storage write failed")
+        }
     }
 
     override fun clear() {
@@ -24,6 +29,6 @@ class SecureStoreCookieStorage(context: Context) : CookieStorage {
     }
 
     companion object {
-        const val KEY = "jar"
+        const val KEY = "jar_v2"
     }
 }

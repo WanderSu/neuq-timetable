@@ -30,7 +30,7 @@
 | Cookie 回填 | `Bridge.java:148-149,189-191` | 每跳按当前 URL 生成 `Cookie` 头 |
 | Set-Cookie 收集 | `Bridge.java:159,193-203` | 每跳先存 Cookie 再决定是否跳转 |
 | Cookie 模型与匹配 | `CookieJar.java:49-73,75-134,201-212` | Domain/Path/Expires/Secure/HttpOnly |
-| Cookie 持久化 | `Bridge.java:205-222` + `CookieJar.java:136-176` | `SecureStore("jar")`；含旧明文格式迁移 |
+| Cookie 持久化 | `Bridge.java:205-222` + `CookieJar.java:136-176` | 旧版 `SecureStore("jar")`；含旧明文格式迁移（新版用 `jar_v2`，不迁移） |
 | 凭据加密 | `SecureStore.java:41-138` | Keystore RSA 包装随机 AES-128-GCM |
 | 登录表单（原生对话框） | `Bridge.java:65-105` | 仅输入学号密码，回填 JS |
 | JS 网络封装 | `index.html:1948-1971` | 桥调用 + 60s 超时 + 错误归一 |
@@ -89,12 +89,13 @@
 ### 3.5 Cookie（A）
 
 - 解析 `Set-Cookie`：`name=value` + `Domain`/`Path`/`Max-Age`/`Expires`/`Secure`/`HttpOnly`；`Max-Age` 优先于 `Expires`。
-- 无 `Domain` 时落到请求 host；`Domain` 必须与请求 host 匹配，否则丢弃。
+- 无 `Domain` 时落到请求 host；带 `Domain` 时只接受与请求 host **完全一致**的值，`Domain=neuq.edu.cn` 这类父域直接丢弃（旧版会在 ids / jwxt 间共享，本项目没有该业务需求）。
+  - 依据：旧 `CookieJar.domainMatch` 用 `host.endsWith("." + domain)`，所以 `Domain=neuq.edu.cn` 确实会同时发给 `ids.neuq.edu.cn` 与 `jwxt.neuq.edu.cn`；但旧代码没有任何一步依赖父域共享——请求分别打到两个 host，Cookie 按响应所在 host 落库，登录流程只要求各自 host 的会话有效。真机尚未验证服务端是否会下发父域 Cookie；若后续登录被证明确实依赖，应显式把该域加入允许名单，而不是恢复任意父域。
 - 无 `Path` 时按请求路径取默认目录；匹配要求路径前缀且边界为 `/`。
 - 空值、`null`、已过期视为删除；同名 + 同域 + 同路径先删后写。
 - 不处理 `SameSite`、不处理 `Partitioned`；值原样拼接，不 URL 编码。
-- 持久化：整份 JSON 进 `SecureStore("jar")`，启动时加载；旧明文 `neuq_cookies` 的 `jar` 键会被一次性迁移（**新实现不做**）。
-- **新实现（2a）已修掉的旧版边界**：`Max-Age=0` 与负数按删除处理（旧版把 0 当会话 Cookie）；`Max-Age` 存在时严格优先于 `Expires`；区分 host-only 与 Domain Cookie，无 Domain 的 Cookie 不发往子域；发送前按 path 长度、创建时间排序。单测固化在 `PersistentCookieJarTest`。
+- 持久化：整份 JSON 进 `SecureStore("jar_v2")`，启动时加载；**不读**旧 `SecureStore("jar")`，也不迁移旧明文 `neuq_cookies`。
+- **新实现（2a）已修掉的旧版边界**：`Max-Age=0` 与负数按删除处理（旧版把 0 当会话 Cookie）；`Max-Age` 存在时严格优先于 `Expires`；区分 host-only 与 Domain Cookie，无 Domain 的 Cookie 不发往子域；发送前按 path 长度、创建时间排序；加密存储写入失败抛出 `CookieStorageException` 而非静默忽略。单测固化在 `PersistentCookieJarTest`。
 
 ### 3.6 会话有效性（A）
 
@@ -135,7 +136,7 @@
 | 旧行为 | 新行为 | 原因 |
 | --- | --- | --- |
 | CAS 落到 jwxt 即复用登录态（`index.html:2190`） | 首启忽略该捷径；只有 `INITIALIZED` 之后才允许静默续用 | `INITIALIZATION.md` §2.5 |
-| 启动时把旧明文 `neuq_cookies` 的 jar 迁进 `SecureStore` | 首启直接清 `jar`/`pwd`，不读旧明文 | 旧凭据不得绕过首次登录 |
+| 启动时把旧明文 `neuq_cookies` 的 jar 迁进 `SecureStore` | 首启直接清 `jar`/`jar_v2`/`pwd`，不读旧明文 | 旧凭据不得绕过首次登录 |
 | `logout` 清全部 WebView Cookie | 只清 `ids`/`jwxt` 域 Cookie，不动其它站点 | `ARCHITECTURE.md` §10 |
 | `clearAllLocalData` 清 WebStorage、所有 prefs、组件全清 | 新链路只清自己的 Room + DataStore + SecureStore 与三类允许接触项 | 不越界清理 |
 | 同步结果写 localStorage `DB` | 只写 Room + DataStore，旧 localStorage 不读不写 | 不维护两套业务状态 |
@@ -148,10 +149,10 @@
 ```
 core/network/
   AcademicClient.kt       OkHttp 封装：无自动重定向、固定头、超时、错误映射
-  RedirectPolicy.kt       307/308 保方法；301/302/303 降 GET；最多 9 跳；精确两域
+  RedirectPolicy.kt       307/308 保方法；301/302/303 降 GET；最多 9 跳；精确 origin（HTTP:80）
   PersistentCookieJar.kt  Cookie 属性解析 + 匹配 + JSON 落盘（含 host-only 区分）
   CasCrypto.kt            AES-128-CBC + 64 位前缀 + PKCS#7
-  SecureStoreCookieStorage.kt  复用旧 `SecureStore` 的 Keystore 加密，键 `jar`
+  SecureStoreCookieStorage.kt  复用旧 `SecureStore` 的 Keystore 加密，独立键 `jar_v2`
   NetworkException.kt     统一错误类别（Timeout/Connection/HttpStatus/…）
   AuthManager.kt          登录、探测、静默重登的门面（不写 UI 状态）
 data/remote/
@@ -272,9 +273,9 @@ class InitializeApp(
 | 3 | 密码加密 | `index.html:1931-1945` | AES-128-CBC，key=iv=salt[0,16) | `CasCrypto` 用 JCE 实现 | 固定向量单测，与旧 JS 逐字节比对（2a 已完成） | 已支持注入随机前缀；salt 不足 16 字节直接报错 |
 | 4 | 登录提交 | `index.html:2197-2199` | 8 个表单字段，POST 回 CAS 地址 | `CasLogin.submit()` | MockWebServer 断言 method/body 字段 | 出现验证码则纯原生不可用（C） |
 | 5 | 失败识别 | `index.html:2065-2069` | URL 含 authserver 或含 salt | `isAuthPage` 同规则，映射 `BAD_CREDENTIALS` | 用登录页 HTML 与成功页 HTML 样本 | 若失败页既无 salt 也不跳 authserver 会误判 |
-| 6 | 重定向 | `Bridge.java:138-171` | 9 跳；301/302/303 降 GET；307/308 保留 | `RedirectPolicy` + OkHttp 手动链 | 2a 已实现：MockWebServer 覆盖 5 种状态码、根/路径相对、9 跳、无 Location、跨域拒绝 | 旧实现只处理 `/` 开头相对地址，新实现全量解析（行为更正确） |
-| 7 | Cookie 保存/匹配 | `CookieJar.java:49-134` | Domain/Path/Expires/Secure/HttpOnly；Max-Age 优先 | `PersistentCookieJar` 自建实现 | 2a 已实现：单测覆盖域/路径/过期/删除/Secure/host-only/排序 | SameSite、Partitioned 未处理（C） |
-| 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 同键同格式，便于清旧值 | 2a 已用内存存储测重启恢复；真机重启待 3b 后 | Keystore 在 JVM 不可用，故以接口注入测试 |
+| 6 | 重定向 | `Bridge.java:138-171` | 9 跳；301/302/303 降 GET；307/308 保留 | `RedirectPolicy` + OkHttp 手动链 | 2a 已实现：MockWebServer 覆盖 5 种状态码、根/路径相对、9 跳、无 Location、跨域；origin 单测覆盖端口/scheme/降级 | 旧实现只处理 `/` 开头相对地址，新实现全量解析（行为更正确） |
+| 7 | Cookie 保存/匹配 | `CookieJar.java:49-134` | Domain/Path/Expires/Secure/HttpOnly；Max-Age 优先 | `PersistentCookieJar` 自建实现，Domain 只接受与请求 host 一致 | 2a 已实现：单测覆盖域/路径/过期/删除/Secure/host-only/排序/父域丢弃/跨主机不泄漏 | SameSite、Partitioned 未处理（C） |
+| 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 独立键 `jar_v2`，不读旧 jar | 2a 已用内存存储测重启恢复、旧格式不读取；真机重启待 3b 后 | Keystore 在 JVM 不可用，故以接口注入测试 |
 | 9 | 会话探测 | `index.html:2089-2097` | 200 + 非登录页 + 无「过快」+ >200 字节 | `AuthManager.probe()` 映射 `SessionState` | MockWebServer 三种响应 | 200 但正文过短会被判失效；是否误伤需真机确认（C） |
 | 10 | 静默重登 | `index.html:2145-2179` | 5 分钟缓存；重试原请求一次 | 只在 `INITIALIZED` 后启用 | 单测用假 Auth + 单测状态机 | 首启误用会违反显式登录（必须用测试锁死） |
 | 11 | 首页解析 | `index.html:2203-2223` | 3 次重试；`teach-week` 块优先 | `HomeParser` 纯函数 | 手工构造样本单测（3a）+ 真机登录后对拍（C） | 解析为空时旧实现会兜底旧数据，新库没有兜底 → 必须判核心失败（C） |
@@ -288,7 +289,7 @@ class InitializeApp(
 | 19 | 限流 | `index.html:2286,2093` | 文案「请不要过快点击」 | 映射 `RATE_LIMITED`，指数退避 | 真机连续触发 | 阈值未知（C） |
 | 20 | 超时 | `Bridge.java:141-142` | 20s/45s，JS 60s | 20s/45s/60s（2a 已实现） | 2a 已用短超时客户端单测 `Timeout`；弱网表现待真机 | 与旧值一致，但真机弱网仍需观察 |
 | 21 | 错误映射 | `index.html:1962-1968` | `{"error": ...}` → JS Error | `sealed` 结果类型，不抛裸字符串 | 单测各分支 | 用户文案要与旧版一致，避免「更新后不会用」 |
-| 22 | 首启清旧凭据 | `Bridge.java:205-218` | 旧版会迁移明文 jar | `clearForFirstLaunch()` 删除 `jar`/`pwd` | 真机覆盖安装：确认不自动登录 | 若 SecureStore 读取抛错要吞掉并继续 |
+| 22 | 首启清旧凭据 | `Bridge.java:205-218` | 旧版会迁移明文 jar | `clearForFirstLaunch()` 删除 `jar`/`jar_v2`/`pwd` | 真机覆盖安装：确认不自动登录 | 若 SecureStore 读取抛错要吞掉并继续 |
 | 23 | 退出登录 | `Bridge.java:245-257` | 清全部 WebView Cookie | 定向清 `ids`/`jwxt` | 真机 + 单测断言其它域 Cookie 保留 | WebView 与新客户端 Cookie 是否共享需确认（C） |
 | 24 | 明文流量 | `network_security_config.xml` | 仅两域 + 回环 | 不变；新客户端不得放开 base-config | 真机访问非白名单 http 域名应失败 | OkHttp 是否遵循该配置需实测（通常遵循） |
 

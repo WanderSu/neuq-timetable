@@ -83,7 +83,7 @@ class AcademicClient(
                 if (hops > policy.maxHops) throw NetworkException.TooManyRedirects(policy.maxHops)
 
                 val next = currentUrl.resolve(location) ?: throw NetworkException.InvalidUrl()
-                policy.requireAllowed(next)
+                policy.requireAllowed(currentUrl, next)
 
                 if (policy.dropsBody(status)) {
                     currentMethod = "GET"
