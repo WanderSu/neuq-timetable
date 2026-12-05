@@ -3,10 +3,16 @@ package com.neuq.tt
 import android.content.Context
 import com.neuq.tt.core.database.AppDatabase
 import com.neuq.tt.core.datastore.SettingsStore
+import com.neuq.tt.core.network.AcademicClient
+import com.neuq.tt.core.network.AuthManager
+import com.neuq.tt.core.network.PersistentCookieJar
+import com.neuq.tt.core.network.SecureStoreCookieStorage
+import com.neuq.tt.data.repository.AuthRepositoryImpl
 import com.neuq.tt.data.repository.RoomExamRepository
 import com.neuq.tt.data.repository.RoomGradeRepository
 import com.neuq.tt.data.repository.RoomTimetableRepository
 import com.neuq.tt.data.repository.SettingsRepositoryImpl
+import com.neuq.tt.domain.repository.AuthRepository
 import com.neuq.tt.domain.repository.ExamRepository
 import com.neuq.tt.domain.repository.GradeRepository
 import com.neuq.tt.domain.repository.SettingsRepository
@@ -44,4 +50,15 @@ object AppGraph {
     val gradeRepository: GradeRepository by lazy { RoomGradeRepository(database.grades()) }
 
     val examRepository: ExamRepository by lazy { RoomExamRepository(database.exams()) }
+
+    /* 认证只暴露领域契约；Cookie 落在 jar_v2，密码记忆与首启编排留给 3b。 */
+    private val cookieJar: PersistentCookieJar by lazy {
+        PersistentCookieJar(SecureStoreCookieStorage(requireContext()))
+    }
+
+    private val academicClient: AcademicClient by lazy { AcademicClient(cookieJar) }
+
+    val authRepository: AuthRepository by lazy {
+        AuthRepositoryImpl(AuthManager(academicClient))
+    }
 }

@@ -59,7 +59,7 @@ com.neuq.tt
 │   ├── designsystem/{Theme.kt, Tokens.kt, GlassCard.kt, GridCell.kt}
 │   ├── database/{AppDatabase.kt, Converters.kt, dao/{CourseDao,GradeDao,ExamDao,TermDao,ManualDao}.kt}
 │   ├── datastore/{SettingsStore.kt, SettingsKeys.kt}
-│   ├── network/{AcademicClient.kt, RedirectPolicy.kt, PersistentCookieJar.kt, CasCrypto.kt, SecureStoreCookieStorage.kt, NetworkException.kt, AuthManager.kt}
+│   ├── network/{AcademicClient.kt, RedirectPolicy.kt, PersistentCookieJar.kt, CasCrypto.kt, SecureStoreCookieStorage.kt, NetworkException.kt, CasLogin.kt, AuthManager.kt}
 │   └── common/{TimeUtils.kt, Versioning.kt, SafeLog.kt}
 ├── domain
 │   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt, InitState.kt}
@@ -68,7 +68,7 @@ com.neuq.tt
 │   └── usecase/{InitializeApp.kt, SyncTimetable.kt, SyncGrades.kt, SyncExams.kt, SearchClassrooms.kt, BuildCalendarEvents.kt, ExportIcs.kt, BackfillTargetGpa.kt}
 ├── data
 │   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt, InitRepositoryImpl.kt}
-│   ├── remote/{AcademicClient.kt, CasLogin.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
+│   ├── remote/{AcademicClient.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
 │   └── local/{InitCoordinator.kt, WidgetSnapshotWriter.kt, PrefsBridge.kt}
 ├── feature
 │   ├── init/{InitScreen.kt, InitViewModel.kt, InitUiState.kt}      # 首启闸门：登录 + 首次同步 + 失败重试
@@ -275,9 +275,9 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 | 正文编码 | **始终 UTF-8**，与旧版 `Bridge.readAll()` 一致；不按 `Content-Type: charset` 解码 | 同上 |
 | Cookie | Domain/Path/Expires/Secure/HttpOnly 全保留；按 host + path 匹配；Secure 只走 HTTPS；**Domain 只接受与请求 host 完全一致，`Domain=neuq.edu.cn` 这类父域 Cookie 直接丢弃**；密文存 `SecureStore("jar_v2")`，不读旧 `jar` | `core/network/PersistentCookieJar` |
 | CAS 加密 | AES-128-CBC，key = iv = `pwdDefaultEncryptSalt` 前 16 字节；明文 = 64 位随机前缀 + 密码；PKCS#7；Base64 | `core/network/CasCrypto` |
-| 登录表单 | `username` / `password` / `lt` / `dllt=userNamePasswordLogin` / `execution` / `_eventId=submit` / `rmShown=1` / `captchaResponse=` | `data/remote/CasLogin` |
-| 失败识别 | 响应 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt` | 同上 |
-| 会话判定 | `homeExt.action` 200、非登录页、长度 > 200、不含「请不要过快点击」 | `AuthRepository` |
+| 登录表单 | `username` / `password` / `lt` / `dllt=userNamePasswordLogin` / `execution` / `_eventId=submit` / `rmShown=1` / `captchaResponse=` | `core/network/CasLogin`（构造）+ `AuthManager`（提交） |
+| 失败识别 | 响应 URL 含 `authserver` 或正文含 `pwdDefaultEncryptSalt`；另单独识别验证码 / 限流 / 协议变化 / 网络 / 存储失败 | 同上 |
+| 会话判定 | `homeExt.action` 200、非登录页、长度 > 200、不含「请不要过快点击」；网络异常单独归 `Unavailable` | `core/network/AuthManager`（`AuthRepository` 门面） |
 | 静默重登 | **仅 `INITIALIZED`**：请求落到登录页时先用已存密码重登一次，再提示用户；`NOT_INITIALIZED` / `INCOMPLETE` 一律要求显式登录 | `AuthRepository` |
 
 接口清单、参数与「尚未验证」的 10 项见 `INITIALIZATION.md` 第 5 节。验证方式是新版登录界面完成后由用户在真机手动登录；不抓包、不以自动化测试代替真实服务器验证。

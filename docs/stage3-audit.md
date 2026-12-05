@@ -1,7 +1,7 @@
 # 阶段 3 第一轮：现状审查与接口验证方案
 
-> 状态：第一轮审查完成；第二轮 2a（网络底座）已按本文落地。
-> 分支 `native-compose`。本文描述旧实现的真实行为、新框架接口与验证方法；2a 的实现与测试在 §8 已标注。
+> 状态：第一轮审查完成；第二轮 2a（网络底座）与 2b（CAS 认证核心）已按本文落地。
+> 分支 `native-compose`。本文描述旧实现的真实行为、新框架接口与验证方法；2a / 2b 的实现与测试在 §8、§9 已标注。
 
 ## 0. 结论摘要
 
@@ -155,9 +155,9 @@ core/network/
   CasCrypto.kt            AES-128-CBC + 64 位前缀 + PKCS#7
   SecureStoreCookieStorage.kt  复用旧 `SecureStore` 的 Keystore 加密，独立键 `jar_v2`
   NetworkException.kt     统一错误类别（Timeout/Connection/HttpStatus/…）
-  AuthManager.kt          登录、探测、静默重登的门面（不写 UI 状态）
+  CasLogin.kt             CAS 页面解析、表单构造、登录/探测响应分类（纯函数，不发请求）
+  AuthManager.kt          登录、探测、内存会话态的门面（不写 UI 状态）
 data/remote/
-  CasLogin.kt             CAS 页面解析与提交
   HomeParser.kt  SemesterParser.kt  GridParser.kt  GradeParser.kt  ExamParser.kt
 data/repository/
   AuthRepositoryImpl.kt   实现 domain AuthRepository
@@ -194,14 +194,18 @@ data class InitStatus(
 sealed interface SessionState {
     data object Valid : SessionState
     data object Expired : SessionState
-    data class Unavailable(val message: String) : SessionState
+    data class Unavailable(val reason: SessionUnavailableReason) : SessionState
+}
+enum class SessionUnavailableReason {
+    NETWORK, STORAGE, RATE_LIMITED, PROTOCOL_CHANGED, UNEXPECTED_RESPONSE
 }
 
 sealed interface LoginOutcome {
     data object Success : LoginOutcome
-    data class Rejected(val reason: Reason) : LoginOutcome
-    data class Failed(val message: String) : LoginOutcome
-    enum class Reason { BAD_CREDENTIALS, PROTOCOL_CHANGED, CAPTCHA_REQUIRED, RATE_LIMITED, NETWORK }
+    data class Failure(val kind: LoginFailureKind) : LoginOutcome
+}
+enum class LoginFailureKind {
+    BAD_CREDENTIALS, CAPTCHA_REQUIRED, RATE_LIMITED, PROTOCOL_CHANGED, NETWORK, STORAGE
 }
 ```
 
@@ -220,11 +224,12 @@ interface InitRepository {
 }
 
 interface AuthRepository {
-    suspend fun login(studentId: String, password: String, remember: Boolean): LoginOutcome
+    suspend fun login(studentId: String, password: String): LoginOutcome
     suspend fun probe(): SessionState
-    suspend fun logout()                                        // 只清 jar/pwd + 定向 Cookie
-    suspend fun clearForFirstLaunch()                           // 首启硬清 jar/pwd，不读旧值
+    fun currentSession(): SessionState
 }
+
+> 2b 只落地上述三个方法：`remember`、`logout` 与 `clearForFirstLaunch` 需要密码存储和首启清理语义，随 3b 初始化编排一起补；现在提前加空接口没有实现价值。
 
 interface AcademicRepository {
     suspend fun home(): HomeInfo
@@ -270,14 +275,14 @@ class InitializeApp(
 | # | 能力 | 旧实现位置 | 实际行为 | 新实现方案 | 验证方法 | 风险 / 未知 |
 | --- | --- | --- | --- | --- | --- | --- |
 | 1 | CAS 入口与 service | `index.html:1974` | 固定两条 http 地址 | 常量集中在 `AcademicClient`，可被测试替换 | 真机手动登录时确认入口与跳转（C） | 教务可能改 https 或换域名（C） |
-| 2 | CAS 页面字段 | `index.html:2192-2195` | 正则取 salt/execution/lt | `CasLogin` 用同一组正则，缺 salt/execution 报 `PROTOCOL_CHANGED` | 正则单测（2b）+ 真机登录确认字段仍在（C） | 页面改版、字段改名（C） |
+| 2 | CAS 页面字段 | `index.html:2192-2195` | 正则取 salt/execution/lt | `CasLogin.parseLoginPage` 兼容属性顺序/引号/实体；缺 salt/execution 报 `PROTOCOL_CHANGED` | 2b 已用合成 HTML 覆盖正常、乱序、缺失、空 lt；真机登录确认字段仍在（C） | 页面改版、字段改名（C） |
 | 3 | 密码加密 | `index.html:1931-1945` | AES-128-CBC，key=iv=salt[0,16) | `CasCrypto` 用 JCE 实现 | 固定向量单测，与旧 JS 逐字节比对（2a 已完成） | 已支持注入随机前缀；salt 不足 16 字节直接报错 |
-| 4 | 登录提交 | `index.html:2197-2199` | 8 个表单字段，POST 回 CAS 地址 | `CasLogin.submit()` | MockWebServer 断言 method/body 字段 | 出现验证码则纯原生不可用（C） |
-| 5 | 失败识别 | `index.html:2065-2069` | URL 含 authserver 或含 salt | `isAuthPage` 同规则，映射 `BAD_CREDENTIALS` | 用登录页 HTML 与成功页 HTML 样本 | 若失败页既无 salt 也不跳 authserver 会误判 |
+| 4 | 登录提交 | `index.html:2197-2199` | 8 个表单字段，POST 回 CAS 地址 | `CasLogin.buildLoginForm` + `AuthManager` 经 `AcademicClient.postForm` 提交 | 2b 已用 MockWebServer 断言 method、8 个字段与密文；真实提交待真机（C） | 出现验证码则纯原生不可用（C） |
+| 5 | 失败识别 | `index.html:2065-2069` | URL 含 authserver 或含 salt | `CasLogin.classifyLogin` 先判限流/验证码，再判登录页；成功要求最终落在 EAMS 根且非登录页、非空正文 | 2b 已覆盖成功、凭据错、验证码、限流、协议变化、空白落点 | 若失败页既无 salt 也不跳 authserver 会判协议变化，不猜成密码错 |
 | 6 | 重定向 | `Bridge.java:138-171` | 9 跳；301/302/303 降 GET；307/308 保留 | `RedirectPolicy` + OkHttp 手动链 | 2a 已实现：MockWebServer 覆盖 5 种状态码、根/路径相对、9 跳、无 Location、跨域；origin 单测覆盖端口/scheme/降级 | 旧实现只处理 `/` 开头相对地址，新实现全量解析（行为更正确） |
 | 7 | Cookie 保存/匹配 | `CookieJar.java:49-134` | Domain/Path/Expires/Secure/HttpOnly；Max-Age 优先 | `PersistentCookieJar` 自建实现，Domain 只接受与请求 host 一致 | 2a 已实现：单测覆盖域/路径/过期/删除/Secure/host-only/排序/父域丢弃/跨主机不泄漏 | SameSite、Partitioned 未处理（C） |
 | 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 独立键 `jar_v2`，不读旧 jar | 2a 已用内存存储测重启恢复、旧格式不读取；真机重启待 3b 后 | Keystore 在 JVM 不可用，故以接口注入测试 |
-| 9 | 会话探测 | `index.html:2089-2097` | 200 + 非登录页 + 无「过快」+ >200 字节 | `AuthManager.probe()` 映射 `SessionState` | MockWebServer 三种响应 | 200 但正文过短会被判失效；是否误伤需真机确认（C） |
+| 9 | 会话探测 | `index.html:2089-2097` | 200 + 非登录页 + 无「过快」+ >200 字节 | `AuthManager.probe()` 映射 `SessionState` | 2b 已覆盖有效、过期、限流、短正文与网络异常；真机响应待验证（C） | 200 但正文过短判 `UNEXPECTED_RESPONSE`，不判过期；是否误伤需真机确认（C） |
 | 10 | 静默重登 | `index.html:2145-2179` | 5 分钟缓存；重试原请求一次 | 只在 `INITIALIZED` 后启用 | 单测用假 Auth + 单测状态机 | 首启误用会违反显式登录（必须用测试锁死） |
 | 11 | 首页解析 | `index.html:2203-2223` | 3 次重试；`teach-week` 块优先 | `HomeParser` 纯函数 | 手工构造样本单测（3a）+ 真机登录后对拍（C） | 解析为空时旧实现会兜底旧数据，新库没有兜底 → 必须判核心失败（C） |
 | 12 | 学期列表 | `index.html:2231-2247` | option 过滤学年+春秋 | `SemesterParser` + 归一化匹配 | 手工构造样本单测（3a） | 匹配失败导致空 semId（C） |
@@ -317,7 +322,7 @@ class InitializeApp(
 | 轮次 | 内容 | 退出条件 |
 | --- | --- | --- |
 | 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStoreCookieStorage` | **已完成**：MockWebServer 覆盖重定向/Cookie/超时/跨域；Crypto 与旧 JS 向量逐字节一致；Debug 构建通过 |
-| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl`、首启清理 | 假服务器完成「成功/密码错/结构变化/网络错」四态；确认首启无静默登录 |
+| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（属 3b） |
 | 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | 手工构造样本单测全绿；与旧 JS 输出对拍 |
 | 3b | 初始化：`InitStore`/`InitRepository`、`TimetableRepository.replaceCore`、`InitializeApp` | 状态机单测覆盖 6 种核心/可选组合；进程重启语义可测 |
 | 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
@@ -327,6 +332,8 @@ class InitializeApp(
 ## 9. 实施状态与未验证边界
 
 - **2a 已实施**：新增 `core/network` 五个文件与四个测试类；未改业务代码、数据库、Manifest、构建配置（仅加 OkHttp 依赖，并把 `SecureStore` 的对外方法改为 public 以便复用）。
+- **2b 已实施**：新增 `core/network/CasLogin.kt`（纯解析/表单/分类）、`core/network/AuthManager.kt`（登录与探测门面）、`domain/model/AuthResult.kt`、`domain/repository/AuthRepository.kt`、`data/repository/AuthRepositoryImpl.kt`，并在 `AppGraph` 中装配 `authRepository`（懒加载，不触发网络）。`CasLoginTest` 16 条、`AuthManagerTest` 11 条，覆盖字段解析、表单、成功/密码错/验证码/限流/协议变化/网络/存储失败、会话三态、认证跳转 Cookie 与日志脱敏。
+- 2b 未实现：密码记忆、首启清理、静默重登、初始化状态机、登录 UI；这些明确留给 3b 及后续轮次。
 - 未发起真实 CAS 请求，未在设备上登录；协议细节来自代码阅读，外部服务行为仍未验证。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等新版登录界面完成后由用户真机手动登录确认。
-- 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录的结果为准。
+- 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。
