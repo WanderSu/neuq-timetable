@@ -49,56 +49,115 @@
 
 1. 迁移必须在**同一 origin 下用 WebView 读**，不能解析 leveldb、不能 `file://`。
 2. **必须扫全部五个端口**，不能「第一个读到非空就停」。理由：用户可能在 8791 装过、后来 8791 被占用改用 8792，又在 8792 重新登录同步——两个 origin 都可能各有一份有效数据；提前停止会静默丢掉另一份。
-3. 五端口全空才是「新装」；命中 8799 视为旧版自身故障，不是数据来源，只记录不读取。
+3. 只有**五个端口全部成功读取完成、且都没有业务数据**才是「新装」；任一端口读取失败（错误 / 超时 / 端口占用）都必须中止迁移，不允许当成空数据。命中 8799 视为旧版自身故障，不是数据来源，只记录不读取。
 
 ## 3. 旧数据采集器（临时脚手架，阶段 6 删除）
 
-要求：只读、不写 localStorage；一个端口一个 WebView；无论成功、空、异常都要记录该 origin 的结论。
+要求：只读、不写 localStorage；一个端口一个 WebView；每个 origin 必须落一个明确的状态，不允许「读失败」与「读到空」混为一谈。
 
 ```kotlin
-// ⚠️ 伪代码：只表示时序，不可直接编译。真实实现必须满足下列线程与资源约束。
-data class OriginDump(
-    val origin: String,                 // http://127.0.0.1:8791
-    val keys: Map<String, String>,      // 键 → 原始字符串（含 bak），空则空 map
-    val error: String?                  // 超时 / 页面加载失败 / JS 异常
-)
+// ⚠️ 伪代码：只表示时序与判定，不可直接编译。
+enum class CollectStatus { SUCCESS, EMPTY, ERROR, TIMEOUT, PORT_BUSY }
 
-suspend fun collectAll(context: Context): List<OriginDump> = withContext(Dispatchers.Main) {
-    (8791..8795).map { port ->
-        val server = LegacyHttpServer.startOn(port)      // 新写：只服务 /legacy/reader.html，可 stop()
-        if (server == null) return@map OriginDump(originOf(port), emptyMap(), "port_busy")
-        val web = WebView(context)                       // WebView 只能在主线程创建
+data class OriginDump(
+    val origin: String,                        // http://127.0.0.1:8791
+    val status: CollectStatus,
+    val keys: Map<String, String> = emptyMap(),// 仅 SUCCESS 可能有内容；EMPTY 一定为空
+    val detail: String? = null                 // ERROR/TIMEOUT/PORT_BUSY 必填具体原因；其余为 null
+) {
+    val readable: Boolean get() = status == CollectStatus.SUCCESS || status == CollectStatus.EMPTY
+    val hasBusinessData: Boolean
+        get() = keys.containsKey("neuq_app_v1") ||
+            keys.keys.any { it.startsWith("neuq_app_bak_") && !it.endsWith("_sid") }
+}
+
+// 每个端口走完必须给出 SUCCESS / EMPTY / ERROR / TIMEOUT / PORT_BUSY 之一，
+// 禁止用 runCatching { }.getOrElse { emptyMap() } 把异常折成「空数据」。
+suspend fun collectOne(context: Context, port: Int): OriginDump = withContext(Dispatchers.Main) {
+    val origin = "http://127.0.0.1:$port"
+    var startError: String? = null
+    val server = try {
+        LegacyHttpServer.startOn(port)          // 新写：只服务 /legacy/reader.html，可 stop()
+    } catch (e: Exception) {
+        startError = "port_busy: ${e.javaClass.simpleName}: ${e.message}"
+        null
+    }
+    if (server == null) {
+        return@withContext OriginDump(origin, CollectStatus.PORT_BUSY, detail = startError ?: "port_busy: $port")
+    }
+
+    var web: WebView? = null
+    val outcome = CompletableDeferred<OriginDump>()
+    try {
+        web = WebView(context)                  // WebView 只能在主线程创建
         web.settings.javaScriptEnabled = true
-        web.settings.domStorageEnabled = true            // 缺这一行，localStorage 恒为空
+        web.settings.domStorageEnabled = true   // 缺这一行，localStorage 恒为空
         web.settings.allowFileAccess = false
-        val result = CompletableDeferred<Map<String, String>>()
         web.addJavascriptInterface(object {
             @JavascriptInterface fun deliver(json: String) {
-                // 回调运行在 JavaBridge 线程，不能直接碰 UI/Deferred 之外的共享状态
-                result.complete(parseSafely(json))
+                // JavaBridge 线程：只解析，不直接改 UI
+                var parseError: String? = null
+                val keys = try { parseKeys(json) } catch (e: Exception) {
+                    parseError = "bad_json: ${e.javaClass.simpleName}: ${e.message}"
+                    null
+                }
+                outcome.complete(
+                    when {
+                        keys == null -> OriginDump(origin, CollectStatus.ERROR, detail = parseError ?: "bad_json")
+                        keys.isEmpty() -> OriginDump(origin, CollectStatus.EMPTY)   // 读完了，确实没有
+                        else -> OriginDump(origin, CollectStatus.SUCCESS, keys)
+                    }
+                )
             }
         }, "LegacyBridge")
         web.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, req: WebResourceRequest, err: WebResourceError) {
+                if (req.isForMainFrame) {
+                    outcome.complete(
+                        OriginDump(origin, CollectStatus.ERROR,
+                            detail = "http_${err.errorCode}: ${err.description}")
+                    )
+                }
+            }
             override fun onPageFinished(view: WebView, url: String) {
-                // 页面加载完再读，避免脚本早于 DOM/存储初始化
-                view.evaluateJavascript(READER_SCRIPT, null)
+                view.evaluateJavascript(READER_SCRIPT, null)   // 页面加载完再读
             }
         }
-        val timeout = launch { delay(3_000); result.completeExceptionally(Timeout()) }
-        web.loadUrl("http://127.0.0.1:$port/legacy/reader.html")
-        val keys = runCatching { withTimeout(3_500) { result.await() } }.getOrElse {
-            emptyMap<String, String>().also { /* 记 error=it */ }
+        web.loadUrl("$origin/legacy/reader.html")
+        withTimeoutOrNull(3_000) { outcome.await() }
+            ?: OriginDump(origin, CollectStatus.TIMEOUT, detail = "no_deliver_in_3s")  // 超时不是空
+    } catch (e: Exception) {
+        // 显式 ERROR + 具体异常，不吞成空 map
+        OriginDump(origin, CollectStatus.ERROR, detail = "exception: ${e.javaClass.simpleName}: ${e.message}")
+    } finally {
+        web?.let { w ->
+            w.removeJavascriptInterface("LegacyBridge")
+            w.loadUrl("about:blank")
+            w.destroy()                          // 主线程；此后该实例不可再用
         }
-        timeout.cancel()
-        // 释放顺序固定：解绑接口 → 断页面 → destroy → 关端口
-        web.removeJavascriptInterface("LegacyBridge")
-        web.loadUrl("about:blank")
-        web.destroy()                                     // 主线程；此后该实例不可再用
         server.stop()
-        OriginDump(originOf(port), keys, null)
     }
 }
+
+suspend fun collectAll(context: Context): List<OriginDump> = (8791..8795).map { collectOne(context, it) }
+
+// 判定只认这一处；只有 FreshInstall / Mergeable 能走到写库与写 migratedAt
+sealed interface CollectVerdict {
+    data object FreshInstall : CollectVerdict                       // 五端口全部 readable，且都没有主库/备份键（cfg/seen_ver 可存在，照常迁移）
+    data class Mergeable(val dumps: List<OriginDump>) : CollectVerdict
+    data class Aborted(val failures: List<OriginDump>, val readable: List<OriginDump>) : CollectVerdict
+}
+
+fun verdict(all: List<OriginDump>): CollectVerdict {
+    require(all.size == 5) { "必须覆盖 8791–8795" }
+    val failures = all.filter { !it.readable }
+    if (failures.isNotEmpty()) return CollectVerdict.Aborted(failures, all.filter { it.readable })
+    return if (all.none { it.hasBusinessData }) CollectVerdict.FreshInstall
+           else CollectVerdict.Mergeable(all)
+}
 ```
+
+> 不变式：`migratedAt` 只出现在 `FreshInstall` 与 `Mergeable` 两个分支；`Aborted` 分支没有任何「初始化空库」或「写标记」的代码路径。
 
 `reader.html` 只做一件事：把白名单键原样回传，不解析、不写回。
 
@@ -120,10 +179,10 @@ suspend fun collectAll(context: Context): List<OriginDump> = withContext(Dispatc
 
 1. **WebView 只在主线程创建、加载、销毁**；`LegacyBridge.deliver` 在 JavaBridge 线程回调，必须切回主线程再完成 `Deferred` / 更新状态。
 2. **必须等 `onPageFinished` 再读**；`loadUrl` 返回不等于页面可执行。
-3. **每个端口独立超时（3 秒级）**；超时、加载失败、JS 异常都归入该 origin 的 `error`，继续下一个端口，不整体失败。
+3. **每个端口独立超时（3 秒级）**；超时记 `TIMEOUT`、页面加载失败记 `ERROR`、回传 JSON 解析失败也记 `ERROR`，`detail` 必填具体原因。仍继续扫其余端口以便一次列全失败项，但**判定只能是 `Aborted`**，不能转成空数据。
 4. **每端口一个 WebView 实例**，读完立即 `removeJavascriptInterface → about:blank → destroy()`；不要复用实例跨端口，避免 origin 切换后残留会话。
 5. **`LocalServer` 没有 `stop()`**（现实现只有 `start()`，端口线程是 daemon、随进程结束）。采集器必须自带可关闭的 `LegacyHttpServer`，否则五个端口会一直占着，反而让旧版下次启动落到 8799。
-6. 进程被杀导致采集中断：不写任何 localStorage，下次启动重跑；`migratedAt` 只在全部成功后写入。
+6. 进程被杀导致采集中断：不写任何 localStorage、不写 `migratedAt`；已落盘的 origin 结果保留，下次启动重试。`migratedAt` 只在五端口全部 `readable` 且判定为 `FreshInstall` / `Mergeable` 时写入。
 
 ## 4. 五个 origin 的合并规则
 
@@ -137,12 +196,14 @@ suspend fun collectAll(context: Context): List<OriginDump> = withContext(Dispatc
 | --- | --- |
 | `origin` | `http://127.0.0.1:8791` … `8795` |
 | `collectedAt` | 采集时间 |
-| `hasApp` / `hasCfg` | 是否读到主库 / 配置 |
+| `status` | `SUCCESS` / `EMPTY` / `ERROR` / `TIMEOUT` / `PORT_BUSY`；五个 origin 各一条，不允许空值 |
+| `hasApp` | 是否读到 `neuq_app_v1`（唯一主库键） |
+| `hasCfg` | 是否读到 `neuq_cfg_v1` |
 | `ownerTag` | 主库 `DB.owner`（无主库为空） |
 | `sidMasked` | 学号末四位（不存明文） |
 | `schemaV` / `parseV` / `ts` | 主库内的版本与时间戳 |
 | `courseCount` / `gradeCount` / `examCount` | 内容摘要（解析后计数，解析失败记 -1） |
-| `error` | 超时 / 端口占用 / 解析失败 |
+| `detail` | 失败原因（HTTP 错误码 / 异常类名 / 超时秒数 / 端口号）；`SUCCESS`、`EMPTY` 为 NULL，失败**不得为 NULL** |
 
 同时把每个 origin 的**原始键值整包**写到 `filesDir/legacy/<port>.json`（迁移前备份，见 4.3）。
 
@@ -158,15 +219,16 @@ suspend fun collectAll(context: Context): List<OriginDump> = withContext(Dispatc
 
 ### 4.3 迁移前备份（强制）
 
-1. 每个非空 origin 的原始键值 → `filesDir/legacy/<port>.json`，只读副本，迁移后保留到阶段 6。
+1. 每个 origin **采集一完成就立即**写 `filesDir/legacy/<port>.json`，内容为 `{status, detail, keys, collectedAt}`：`SUCCESS` 原样保存键值，`EMPTY` 留空记录，失败项也留 `status` 与 `detail`。这样即使第 4 个端口超时中止，前 3 个已读到的数据已经在盘上。
 2. 合并后的「主数据 + 所有备份键」→ `filesDir/legacy/merged.json`，含 sha256 清单。
-3. 备份写失败即中止迁移（不允许在无备份的情况下写新库）。
+3. 任一落盘失败即中止迁移（不允许在无备份的情况下写新库）；未落盘的数据不得参与后续合并。
 
 **不允许静默覆盖**：任何被舍弃的版本都必须能在备份里找回，并在 UI 里说明。
 
 ### 4.4 失败恢复
 
-- 采集阶段失败：不写库、不写 `migratedAt`，下次启动重跑；旧版仍可正常使用。
+- 采集阶段失败（任一 origin 为 `ERROR` / `TIMEOUT` / `PORT_BUSY`）：判定 `Aborted`，**整体中止**。不建库、不初始化空库、不写 `migratedAt`；已 `SUCCESS` 的 origin 数据已在 `filesDir/legacy/`（见 4.3 的即时落盘）；`migration_sources` 写满 5 条并保留失败 `detail`；UI 列出失败 origin 与原因，提供「重试」。重试可复用已落盘且 sha256 一致的结果，也可全量重跑，但不得跳过 `ERROR` 项。
+- **禁止的写法**：把失败当 `EMPTY`、用 `runCatching { }.getOrElse { emptyMap() }` 把异常折成「无数据」、失败时 `detail=null`、跳过失败端口继续按新装初始化。出现任一条即视为迁移缺陷，验收不通过。
 - 写入阶段失败（Room 事务回滚）：新库清空，`migratedAt` 不写，提示「数据未迁移，可继续用旧版」；原始备份仍在 `filesDir/legacy/`。
 - 标记阶段失败（Room 已提交、DataStore 未写）：重跑时按稳定主键 `INSERT OR REPLACE` 幂等重建，不产生重复。
 - 用户主动回退：卸载原生版装回旧版，localStorage 未被改写，数据原样可读。
@@ -231,9 +293,12 @@ CREATE TABLE account_profiles (ownerTag TEXT PRIMARY KEY, sidMasked TEXT, label 
                     legacyOrigin TEXT, createdAt TEXT NOT NULL);
 CREATE TABLE account_backups (id INTEGER PRIMARY KEY AUTOINCREMENT, ownerTag TEXT, sidMasked TEXT,
                     createdAt TEXT NOT NULL, sourceOrigin TEXT, note TEXT, payload TEXT NOT NULL);
-CREATE TABLE migration_sources (origin TEXT PRIMARY KEY, collectedAt TEXT NOT NULL, hasApp INTEGER NOT NULL,
-                    hasCfg INTEGER NOT NULL, ownerTag TEXT, sidMasked TEXT, schemaV INTEGER, parseV INTEGER,
-                    ts INTEGER, courseCount INTEGER, gradeCount INTEGER, examCount INTEGER, error TEXT);
+CREATE TABLE migration_sources (origin TEXT PRIMARY KEY, collectedAt TEXT NOT NULL,
+                    status TEXT NOT NULL, hasApp INTEGER NOT NULL, hasCfg INTEGER NOT NULL,
+                    ownerTag TEXT, sidMasked TEXT, schemaV INTEGER, parseV INTEGER,
+                    ts INTEGER, courseCount INTEGER, gradeCount INTEGER, examCount INTEGER, detail TEXT,
+                    CHECK (status IN ('SUCCESS','EMPTY','ERROR','TIMEOUT','PORT_BUSY')),
+                    CHECK (status IN ('SUCCESS','EMPTY') OR detail IS NOT NULL));
 CREATE TABLE migration_conflicts (id INTEGER PRIMARY KEY AUTOINCREMENT, ownerTag TEXT, originA TEXT, originB TEXT,
                     diffSummary TEXT, resolvedBy TEXT, createdAt TEXT NOT NULL);
 CREATE INDEX idx_courses_term ON courses(termId, day, start);
@@ -310,24 +375,36 @@ CREATE INDEX idx_exams_term ON exams(termId, date);
 
 ```
 1. DataStore.migratedAt 非空 → 跳过
-2. collectAll()：8791–8795 逐端口采集，每次结果都登记（空/超时也算）
-3. 全部为空 → 新装：初始化空库，写 migratedAt，不弹迁移结果
-4. 原始整包落盘 filesDir/legacy/<port>.json + merged.json（写失败即中止）
+2. collectAll()：8791–8795 逐端口；每完成一个立即落盘 filesDir/legacy/<port>.json（含 status / detail）
+3. verdict(all)：
+   ├─ Aborted（任一 origin 为 ERROR / TIMEOUT / PORT_BUSY）
+   │   · 不初始化空库、不写 migratedAt
+   │   · migration_sources 写满 5 条，失败项 detail 非空
+   │   · 保留已 SUCCESS 的 origin 数据与原始备份
+   │   · UI 列出失败 origin 与原因，提供「重试」；本次结束，不进入第 4 步
+   ├─ FreshInstall（五端口全部 SUCCESS/EMPTY，且没有 neuq_app_v1 与 neuq_app_bak_*）
+   │   · 初始化空库；cfg / seen_ver / had_pwd 若存在也一并迁移
+   │   · 写 migratedAt，弹一次「未发现旧课表数据，已按新装初始化」
+   └─ Mergeable（五端口全部 SUCCESS/EMPTY，且至少一份有主库或备份键）
+        · 继续 4–10
+4. merged.json 落盘（sha256 清单；写失败即中止）
 5. 合并：按 ownerTag+sid+hash 去重；不同版本记冲突并保留旧份为备份
-6. 解析与校验（第 10 节），任一硬校验失败 → 中止，保留旧键
+6. 解析与校验（第 10 节），任一硬校验失败 → 中止，保留旧键、不写 migratedAt
 7. Room 单事务写入 terms/courses/grades/exams/manual/hidden/account_*（按学期展开，见第 6 节）
 8. 事务提交后写 DataStore（37 项 + migratedAt / legacyOrigins / schemaV=7）
 9. WidgetSnapshotWriter 写旧格式快照，触发四个组件刷新
 10. 弹一次「已迁移 N 门课、M 条成绩、K 场考试；来源 origin 为 …；发现 X 处版本冲突」
 ```
 
-幂等：写入前按 `termId` 清空目标表再插，或 `INSERT OR REPLACE` + 稳定主键；`migratedAt` 最后写。
+幂等：写入前按 `termId` 清空目标表再插，或 `INSERT OR REPLACE` + 稳定主键。`migratedAt` 只有两个写入点——`FreshInstall` 与 `Mergeable` 的成功路径；`Aborted` 分支不存在该调用。
 
 ## 10. 校验规则
 
 | 级别 | 规则 | 失败处理 |
 | --- | --- | --- |
-| 硬 | 每个非空 origin 的原始备份文件存在且 sha256 匹配 | 中止 |
+| 硬 | `migration_sources` 覆盖全部 5 个 origin，`status` 非空且取值合法 | 中止 |
+| 硬 | 任一 origin 非 `SUCCESS` / `EMPTY` 时 `migratedAt` 必须为空（失败后写标记视为缺陷） | 中止 |
+| 硬 | 每个 `SUCCESS` / `EMPTY` 的 origin 都有落盘记录且 sha256 匹配 | 中止 |
 | 硬 | `courses` 条数与主数据一致 | 中止 |
 | 硬 | **逐学期** `grades` 条数与 `byTerm[k].std` 一致 | 中止 |
 | 硬 | `owner`（`ownerTag`）与主数据一致 | 中止 |
@@ -355,7 +432,7 @@ CREATE INDEX idx_exams_term ON exams(termId, date);
 
 - `applicationId = "com.neuq.tt"`、`versionCode` 递增（beta6 是 60512）。
 - 同一签名证书（SHA-256 `1a3328e4…dd358`），否则无法覆盖安装。
-- 首次打开若 `legacyOrigins` 为空且五个端口都空 → 按新装处理，不反复弹「迁移失败」。
+- 首次打开只有五个端口**全部成功读取**（`SUCCESS`/`EMPTY`）且都没有业务数据时才按新装处理；任一端口失败（`ERROR`/`TIMEOUT`/`PORT_BUSY`）时中止并提示重试，不得按新装处理。
 
 ## 14. 验收用例（必须真机跑）
 
@@ -368,4 +445,7 @@ CREATE INDEX idx_exams_term ON exams(termId, date);
 7. 回退：卸载原生版装回旧版 → 数据仍在。
 8. 端口占用：手动占 8791，旧版跑 8792，再升级 → 扫到 8792。
 9. **双 origin**：8791 与 8792 各有一份不同数据 → 两份都被登记，较新者生效，另一份在备份里可查。
-10. **8799 回落**：五端口全被占用时旧版会落到 8799（无服务）→ 迁移器记录该情况并提示「未找到可读数据」，不误判为新装丢掉数据。
+10. **8799 回落**：五端口全被占用时旧版会落到 8799（无服务）→ 可用端口记 `PORT_BUSY`，整体中止并提示重试，绝不判为新装。
+11. **端口被占**：让 8793 被另一进程监听 → 8793 记 `PORT_BUSY`、迁移中止；8791 已读数据保留在 `filesDir/legacy/`；重试后成功。
+12. **读超时**：模拟 reader 不回传 → 该 origin 记 `TIMEOUT`、`migratedAt` 为空；重试恢复正常。
+13. **部分成功**：8791 有数据、8794 超时 → 不合并、不写库、不初始化空库；UI 同时列出「已读到的 8791」与「失败的 8794」。
