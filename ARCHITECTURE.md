@@ -11,7 +11,7 @@
 | 原生层 | `java/com/neuq/tt/` 26 个 Java 文件，共 5,144 行（`Bridge.java` 已顶到 1,000 行硬上限） |
 | JS 桥 | 40 个注解入口 / 39 个唯一方法名（`shareScreenshot` 两个重载）；`BridgeContract` 与 `core.js` 按名字各登记 39 个，三处一致 |
 | 存储 | localStorage 三个键（`neuq_app_v1` / `neuq_cfg_v1` / `neuq_app_bak_<tag>`）+ `neuq_seen_ver`，桌面组件另读一份 SharedPreferences 快照 |
-| 构建 | AGP 8.6.1 / Gradle 8.7 / JDK 17 / compileSdk 35 / minSdk 21 / targetSdk 35，**零第三方运行时依赖** |
+| 构建 | AGP 8.6.1 / Gradle 8.7 / JDK 17 / compileSdk 35 / minSdk 31 / targetSdk 35，**零第三方运行时依赖** |
 | 产物 | release APK 349,988 字节（6.5.1-beta6），R8 关闭，签名证书 SHA-256 `1a3328e4…dd358` |
 | 测试 | JS 59 条（`tools/test/*.test.js`，7 个文件）、Java 31 条（4 个测试类） |
 | 系统组件 | 2 个 Activity、4 个 AppWidget Receiver、2 个 RemoteViews Service、1 个 ExportProvider、11 项权限 |
@@ -232,7 +232,7 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 ## 10. 不可退让的约束
 
-1. `applicationId = "com.neuq.tt"`、签名证书、`minSdk 21` 保持不变，否则老用户无法覆盖安装。
+1. `applicationId = "com.neuq.tt"`、签名证书保持不变，否则老用户无法覆盖安装；`minSdk` 已按要求提升到 31（Android 12），低于该版本的设备不再支持。
 2. 不进任何自建后端：教务数据继续由客户端直连（CAS + EAMS）。
 3. 精确闹钟、系统闹钟模式、开机重排、考试提醒的行为与现在一致（这部分是长期真机调出来的，不以「架构更现代」为由简化）。
 4. 五个 tab 的功能清单以当前版本为验收基线（详见 `REFACTOR_PLAN.md` 第 3 节）。

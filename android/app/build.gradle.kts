@@ -15,7 +15,7 @@ android {
 
     defaultConfig {
         applicationId = "com.neuq.tt"
-        minSdk = 21
+        minSdk = 31
         targetSdk = 35
 
         /* 更新通道的配置从构建脚本注入，Java 与 JS 都不再各写一份：

@@ -28,7 +28,7 @@
 | release APK | 349,988 字节 |
 | SHA-256 | `92ff0a1e0fbe548d1aa7340d95a4a362ecffdff2a1c21f98922037599683d2d9` |
 | 签名证书 SHA-256 | `1a3328e4…dd358`（com.neuq.tt 长期同一把，覆盖安装依赖此值） |
-| 构建组合 | AGP 8.6.1 / Gradle 8.7 / JDK 17 / compileSdk 35 / minSdk 21 / targetSdk 35 |
+| 构建组合 | AGP 8.6.1 / Gradle 8.7 / JDK 17 / compileSdk 35 / minSdk 31 / targetSdk 35 |
 | 运行时依赖 | 无第三方库（仅 `junit`、`truth`、`org.json` 为测试作用域） |
 | dex | `classes.dex` 139,024 字节（未压缩） |
 | 页面资产 | `assets/index.html` 296,391 字节（未压缩） |
