@@ -25,10 +25,11 @@
 │ feature（Compose 页面 + ViewModel）            │  feature/timetable、classroom、grades…
 │   UiState ↑        ↓ Event                     │
 ├───────────────────────────────────────────────┤
-│ domain（纯 Kotlin：模型 / 计算 / 用例）         │  不 import android.*
+│ domain（纯 Kotlin：模型 / 计算 / 用例 / 仓储契约）│  不 import android.*、androidx.*
 │   Course、GradeCalculator、ScheduleCalculator  │
+│   repository/（接口，不含实现）                 │
 ├───────────────────────────────────────────────┤
-│ data（Repository / 网络 / 本地）                │  Room、DataStore、OkHttp
+│ data（仓储实现 / 网络 / 本地）                  │  Room、DataStore、OkHttp
 ├───────────────────────────────────────────────┤
 │ core（数据库、网络、设计系统、通用工具）         │  被 data 与 feature 共用
 ├───────────────────────────────────────────────┤
@@ -38,10 +39,13 @@
 
 **依赖方向（硬规则）**
 
-- `feature → domain`，`feature → data`（只拿 Repository 接口），`feature → core/designsystem`。
-- `domain` 不依赖 `data`、`platform`、`android.*`，保证能在 JVM 单测里跑（这正是当前 `core.js` / `schedule.js` 已经做到的事）。
-- `data → core/database`、`core/network`；`platform → domain` + `data` 的只读接口。
-- `core/designsystem` 只被 `feature` 引用，不反向。
+- `feature → domain`：页面与 ViewModel 只依赖 `domain/model`、`domain/usecase` 与 `domain/repository` 的**接口**。
+- `data → domain`：仓储实现放在 `data/repository/*Impl`，实现 `domain/repository` 的接口；`data` 依赖 `core/database`、`core/network`。
+- `domain` 只依赖 Kotlin 标准库：不依赖 `data`、`platform`、`feature`、`core`，也**不 import `android.*` / `androidx.*`**，保证能在纯 JVM 单测里跑。
+- `platform → domain` + `data` 的只读接口；`core/designsystem` 只被 `feature` 引用，不反向。
+- 禁止表：`feature ✗→ data`（只认接口，不认实现）、`feature ✗→ platform`、`data ✗→ feature/platform`、`platform ✗→ feature`。
+
+**为什么 Repository 接口必须放 `domain/repository`**：接口若放在 `data`，`feature` 拿接口就等于 `feature → data`，`domain/usecase` 编排仓储时又会被迫依赖 `data`，前面那条「domain 不依赖 data」立刻自相矛盾。把契约定义在 `domain`（依赖倒置）、实现放 `data`，`feature` 与 `usecase` 就只朝内依赖，替换存储实现时上层零改动。`tools/arch-check.sh` 会按包前缀检查这条，而不是只看文档。
 
 ## 3. 包结构
 
@@ -57,12 +61,13 @@ com.neuq.tt
 │   └── common/{TimeUtils.kt, Versioning.kt, SafeLog.kt}
 ├── domain
 │   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt}
+│   ├── repository/{TimetableRepository.kt, GradeRepository.kt, ExamRepository.kt, ClassroomRepository.kt, SettingsRepository.kt, AuthRepository.kt}  # 只有接口
 │   ├── calculator/{ScheduleCalculator.kt, GradeCalculator.kt, TrendCalculator.kt, SlotMath.kt}
 │   └── usecase/{SyncTimetable.kt, SyncGrades.kt, SyncExams.kt, SearchClassrooms.kt, BuildCalendarEvents.kt, ExportIcs.kt, BackfillTargetGpa.kt}
 ├── data
-│   ├── repository/{TimetableRepository.kt, GradeRepository.kt, ExamRepository.kt, ClassroomRepository.kt, SettingsRepository.kt, AuthRepository.kt}
+│   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt}
 │   ├── remote/{NeupApi.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
-│   └── local/{LegacyStore.kt, MigrationRunner.kt, WidgetSnapshotWriter.kt}
+│   └── local/{LegacyStore.kt, LegacyOriginScanner.kt, MigrationRunner.kt, AccountStore.kt, WidgetSnapshotWriter.kt}
 ├── feature
 │   ├── timetable/{TimetableScreen.kt, TimetableViewModel.kt, TimetableUiState.kt, CourseDetailSheet.kt}
 │   ├── classroom/{ClassroomScreen.kt, ClassroomViewModel.kt}
@@ -219,7 +224,7 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 因此重构的第一阶段不必碰组件：
 
-1. 新架构里由 `WidgetSnapshotWriter` 继续写同一份 SharedPreferences（字段、颜色、时间字符串格式保持不变）；
+1. 新架构里由 `WidgetSnapshotWriter` 继续写同一份 SharedPreferences（`neuq_widget` / 键 `data`），根字段 `week`、`total`、`sem`、`sid`、`days[].date`、`days[].w`、`days[].items[]`、`exams[]` 与字符串格式全部保持，完整契约（含缺失默认行为与读取方）见 `docs/widget-snapshot-contract.md`；
 2. 四个 RemoteViews 组件零改动即可继续工作；
 3. 等 Compose 页面稳定后，再评估迁到 Glance（Glance 不是完整 Compose，`WidgetRow` 这类自绘逻辑仍需重写，属于独立工作量）。
 

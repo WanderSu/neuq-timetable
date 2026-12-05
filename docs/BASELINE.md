@@ -16,6 +16,7 @@
 | 项目 | 结果 | 命令 |
 | --- | --- | --- |
 | JS 单测 | **59 pass / 0 fail** | `node --test tools/test/*.test.js` |
+| JS 单测（阶段 0 收尾） | **71 pass / 0 fail** | 新增 `tools/test/widget-snapshot.test.js` 12 条：快照字段契约与消费者语义 |
 | Java 单测 | **31 pass / 0 fail**（4 个测试类） | `./gradlew :app:testReleaseUnitTest` |
 | 结构检查 | 通过（行数、卡片变量、事件两参均过） | `bash tools/check-structure.sh` |
 | Lint 基线 | **226** 条已登记告警 | `android/app/lint-baseline.xml` |

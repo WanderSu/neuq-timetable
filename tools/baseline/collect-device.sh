@@ -23,3 +23,8 @@ adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:"
 
 echo "== 帧统计（可选）=="
 adb shell dumpsys gfxinfo "$PKG" framestats | head -20
+
+echo "== 桌面组件快照（仅 debuggable 包可读）=="
+# 阶段 3 用这份真实 data 替换 tools/test/fixtures/widget-snapshot.json 做契约对拍
+adb shell run-as "$PKG" cat "shared_prefs/neuq_widget.xml" 2>/dev/null | head -30 \
+  || echo "（读不到：非 debuggable 包或设备不允许 run-as，属预期）"

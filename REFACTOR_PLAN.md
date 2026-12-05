@@ -65,10 +65,12 @@
 - 建分支 `native-compose`，从 `main`（6.5.1-beta6）切出。
 - 打 tag `pre-native-baseline`，保留可回退点。
 - 固定基线数字：APK 349,988 B、签名 SHA-256、JS 59 条 / Java 31 条测试、`index.html` 5,003 行、桥方法 39 个（40 个注解入口）。
-- 冻结演示数据 `db2.json`（12 门课、5 场考试）与两份教务页面 HTML 样本，作为后续对拍输入。
+- 原计划冻结演示数据 `db2.json`（12 门课、5 场考试）与两份教务页面 HTML 样本；核实后确认这两个文件当前不在仓库，阶段 0 只登记缺失。
 - 导出桥方法清单到 `docs/bridge-inventory.md`（已完成：39 个名字 / 40 个入口，含参数、返回、JS 调用行）。
 
-**验收**：`main` 可构建；基线文档有具体数字；样本数据入库。
+**样本现状（核实结论）**：`db2.json` 与两份教务 HTML 样本**不在当前仓库**（`tools/test/` 只有 7 个测试脚本，无数据夹具）。阶段 0 不伪造样本；阶段 2 开工首日从真机导出并脱敏后放入 `tools/parity/fixtures/`，在此之前对拍只能用 `tools/test/` 里的既有夹具，验收不得写「样本已入库」。
+
+**验收**：`main` 可构建；基线文档有具体数字；`tools/arch-check.sh` 本地与 CI 输出一致；样本缺失已记录并挂到阶段 2。
 
 ### 阶段 1 · Compose 骨架（规模 M，3–5 天）
 
@@ -76,6 +78,7 @@
 - `core/designsystem`：`AppTokens`、`GlassCard`、`GridCell`，把 37 个外观项映射成令牌。
 - `AppNavHost` + 五个 tab + 底部导航；页面先用假数据渲染课表网格。
 - 深色 / 浅色 / 跟随系统三态切换。
+- 同一阶段把 CI 架构检查切到严格模式（`ARCH_STRICT=1`）：包一旦出现，依赖方向检查即生效，不再输出「未生效」。
 
 **验收**：真机可切换五个 tab；深浅色切换生效；出包并记录体积（此时应明显大于 349 KB，属预期）。
 
@@ -85,6 +88,7 @@
 - 迁 `mergeBlocks`、`trimToExams`、`conflicts`、`slotOfMin`、`periodRange`、`calendarEvents`、`courseGp`、`targetGpa`、`trendSVG` 的等价实现。
 - 写 Kotlin JVM 测试，把 59 条 JS 用例里与纯函数相关的逐条对应过来。
 - 建 `tools/parity/`：同一份 `db2.json` → JS 输出 `expected.json`，Kotlin 测试读同一输入比对各字段。
+- **开工首日补齐对拍样本**：从真机数据库导出 `db2.json`（替换真实姓名/学号为占位值），两份教务页面 HTML 去掉 cookie、学号与姓名后存入 `tools/parity/fixtures/`；不得用合成数据冒充真实样本，补齐前阶段 2 验收不通过。
 
 **验收**：对拍 100% 一致（GPA、加权均分、周次列表、冲突集合、日程事件条数与起止时间）；不一致项必须在阶段结束前清零。
 
@@ -95,7 +99,7 @@
 - `LegacyStore` + `MigrationRunner`：首次启动冷读旧 localStorage，校验后写入新库。
 - `WidgetSnapshotWriter`：按旧格式继续写 SharedPreferences 快照。
 
-**验收**：用旧版 APK 造数据（含两个学期的 `byTerm`、手动调课、5 场考试、备份键），覆盖升级后新库条数、学号、GPA 与旧版一致；四个桌面组件在未改动的情况下仍显示正确。
+**验收**：用旧版 APK 造数据（含两个学期的 `byTerm`、手动调课、5 场考试、备份键），覆盖升级后新库条数、学号、GPA 与旧版一致；**成绩按 byTerm 逐学期归属正确、无重复/无丢失**；五个 origin 全部登记（含双 origin 与 8799 回落），冲突有记录；旧 `neuq_app_bak_*` 全部进 `account_backups`；四个桌面组件在未改动的情况下仍显示正确（含 `week`/`days[].w`/`exams` 契约测试与真机快照对拍）。
 
 ### 阶段 4 · 网络与登录（规模 L，5–8 天）
 
@@ -132,6 +136,8 @@
 | 教务重定向语义（307/308 保 POST） | 登录/同步静默失败 | 关掉自动跟随，自写重定向状态机，按 5 种状态码写用例 |
 | Glance 不是完整 Compose | 组件迁移超预期 | 组件单独一个里程碑，先只换数据源，不并入主阶段 |
 | 迁移期双份数据不一致 | 用户丢数据 | 旧库只读、新库权威、迁移失败不删旧键；失败可回退旧版本 |
+| 快照漏字段（`total`/`sid`/`exams`/`days[].w`） | 组件空白、考试不显示 | 结构化契约测试 + 阶段 3 真机快照对拍，不以 grep 字段名为准 |
+| 旧版多 origin 提前停止扫描 | 另一份账号数据静默丢失 | 扫全部五个端口、逐份登记、冲突保留备份、不静默覆盖 |
 | 精确闹钟政策（Android 12+/14） | 提醒不响 | 保持现有 `USE_EXACT_ALARM` + `SCHEDULE_EXACT_ALARM` 双声明与降级路径，逐机型验证 |
 | 缺失 JS 侧护栏 | 结构劣化无人拦 | 阶段 1 起加 Kotlin 侧检查（单文件行数、`domain` 不得 import `android.*`） |
 
@@ -140,8 +146,10 @@
 ```
 REFACTOR_PLAN.md   ← 本文：映射、基线、阶段、验收
 ARCHITECTURE.md    ← 分层、包结构、状态契约、令牌映射、桥方法落点
-MIGRATION.md       ← 存储清单、Room schema、迁移流程、校验与回滚
-docs/bridge-inventory.md  ← 阶段 0 产出：40 个桥方法清单
+MIGRATION.md       ← 存储清单、五 origin 合并、生命周期、账号备份、成绩归属、Room schema、校验与回滚
+docs/BASELINE.md、bridge-inventory.md、acceptance-baseline.md、
+     localstorage-origin.md、glass-parity.md、widget-snapshot-contract.md   ← 阶段 0 证据与契约
+tools/arch-check.sh、tools/check-structure.sh、tools/test/widget-snapshot.test.js
 tools/parity/             ← 阶段 2 产出：JS ↔ Kotlin 对拍脚本与样本
 ```
 

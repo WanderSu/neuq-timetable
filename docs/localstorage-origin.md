@@ -44,7 +44,7 @@
 
 ## 5. 对迁移实现的硬要求
 
-- 迁移版保留最小 WebView + 只暴露一个 `deliver(json)` 的 `LegacyBridge`，按 8791→8795 依次起服务、读、命中即停。
-- 读到的 origin 落 DataStore（`legacyOrigin`），出问题可追溯。
+- 迁移版保留最小 WebView + 只暴露一个 `deliver(json)` 的 `LegacyBridge`，按 8791→8795 **全部读一遍**并逐份登记（不「命中即停」：同一用户可能在两个端口各有一份数据），合并规则见 `MIGRATION.md` 第 4 节。
+- 每个命中的 origin 都落 DataStore（`legacyOrigins` 列表 + 主数据来源 `legacyOrigin`），出问题可追溯。
 - 迁移过程**只读不写** localStorage，确保用户回退旧版后数据原样还在。
 - 该通道在阶段 6 与 H5 一起删除。

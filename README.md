@@ -147,12 +147,13 @@ android/
   assets/js/schedule.js       # 纯函数：统一日程模型、冲突判断、考试压盖裁切
   assets/js/chart.js          # 纯函数：GPA 趋势折线
   assets/js/parse.js          # 纯函数：教务页面解析（课表/周次/考试/空教室） SVG
-  java/com/neuq/tt/           # 25 个类：壳、网络桥、凭据、提醒、组件、导出
+  java/com/neuq/tt/           # 26 个类：壳、网络桥、凭据、提醒、组件、导出
   res/                        # 主题、组件布局、XML 规则、图标（含 mipmap-anydpi-v26 自适应图标）
 tools/
   ecj.jar                     # build.sh 的编译依赖
-  test/                       # JS 单测（59 条）
-  check-structure.sh          # 依赖方向检查（8 条）
+  test/                       # JS 单测（71 条，含组件快照契约）
+  check-structure.sh          # 结构检查（8 条）
+  arch-check.sh               # 架构护栏（依赖方向 + 快照契约，阶段 0 输出「未生效」不算通过）
   update-lint-baseline.sh     # 重新冻结 lint 基线
 docs/
   回归矩阵.md                 # 发版前的真机验证清单
@@ -228,9 +229,10 @@ ANDROID_SDK_ROOT=/path/to/sdk ./android/build.sh
 签名材料只在本地 `buildenv/keystore/debug.jks`（或 `KS_PATH`），不进入仓库。版本号仍由 `AndroidManifest.xml` 提供，Gradle 不重复定义。
 
 ```bash
-# 三道检查，都不需要真机
-npm --prefix tools test                  # 59 条 JS 纯函数
-./tools/check-structure.sh               # 8 条依赖方向
+# 四道检查，都不需要真机
+npm --prefix tools test                  # 71 条 JS 纯函数与快照契约
+./tools/check-structure.sh               # 8 条结构检查
+./tools/arch-check.sh                    # 架构护栏（阶段 0 标「未生效」，ARCH_STRICT=1 时按失败）
 cd android && ./gradlew :app:testReleaseUnitTest :app:lintRelease   # 31 条 JVM 单测 + 静态检查
 ```
 
