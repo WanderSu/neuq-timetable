@@ -62,13 +62,13 @@ com.neuq.tt
 │   ├── network/{AcademicClient.kt, RedirectPolicy.kt, PersistentCookieJar.kt, CasCrypto.kt, SecureStoreCookieStorage.kt, NetworkException.kt, CasLogin.kt, AuthManager.kt}
 │   └── common/{TimeUtils.kt, Versioning.kt, SafeLog.kt}
 ├── domain
-│   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt, InitState.kt}
+│   ├── model/{Course.kt, Term.kt, Exam.kt, Grade.kt, GradeRow.kt, HomeInfo.kt, Semester.kt, StudentIds.kt, ManualChange.kt, HiddenCell.kt, AppSettings.kt, Classroom.kt, InitState.kt}
 │   ├── repository/{TimetableRepository.kt, GradeRepository.kt, ExamRepository.kt, ClassroomRepository.kt, SettingsRepository.kt, AuthRepository.kt, InitRepository.kt}  # 只有接口
 │   ├── calculator/{ScheduleCalculator.kt, GradeCalculator.kt, TrendCalculator.kt, SlotMath.kt}
 │   └── usecase/{InitializeApp.kt, SyncTimetable.kt, SyncGrades.kt, SyncExams.kt, SearchClassrooms.kt, BuildCalendarEvents.kt, ExportIcs.kt, BackfillTargetGpa.kt}
 ├── data
 │   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt, InitRepositoryImpl.kt}
-│   ├── remote/{AcademicClient.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
+│   ├── remote/{AcademicParseException.kt, HtmlText.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
 │   └── local/{InitCoordinator.kt, WidgetSnapshotWriter.kt, PrefsBridge.kt}
 ├── feature
 │   ├── init/{InitScreen.kt, InitViewModel.kt, InitUiState.kt}      # 首启闸门：登录 + 首次同步 + 失败重试
@@ -85,9 +85,9 @@ com.neuq.tt
     └── export/{IcsWriter.kt, ShareImage.kt, UpdateInstaller.kt, FileProvider.kt}
 ```
 
-> 当前已落地（41 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation}`、`data/{local,repository}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`core/network`、`data/remote`、`platform/reminder` 等目录在阶段 3 起按计划补，未落地前本节即目标态。
+> 当前已落地（63 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`platform/reminder` 等目录在后续阶段按计划补，未落地前本节即目标态。
 
-**为什么暂时不分多模块**：当前 67 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
+**为什么暂时不分多模块**：当前 89 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
 
 ## 4. 状态与事件契约
 

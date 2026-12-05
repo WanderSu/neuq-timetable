@@ -1,7 +1,7 @@
 # 阶段 3 第一轮：现状审查与接口验证方案
 
-> 状态：第一轮审查完成；第二轮 2a（网络底座）与 2b（CAS 认证核心）已按本文落地。
-> 分支 `native-compose`。本文描述旧实现的真实行为、新框架接口与验证方法；2a / 2b 的实现与测试在 §8、§9 已标注。
+> 状态：第一轮审查完成；第二轮 2a（网络底座）、2b（CAS 认证核心）与 3a（教务解析器）已按本文落地。
+> 分支 `native-compose`。本文描述旧实现的真实行为、新框架接口与验证方法；2a / 2b / 3a 的实现与测试在 §8、§9 已标注。
 
 ## 0. 结论摘要
 
@@ -323,7 +323,7 @@ class InitializeApp(
 | --- | --- | --- |
 | 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStoreCookieStorage` | **已完成**：MockWebServer 覆盖重定向/Cookie/超时/跨域；Crypto 与旧 JS 向量逐字节一致；Debug 构建通过 |
 | 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（属 3b） |
-| 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | 手工构造样本单测全绿；与旧 JS 输出对拍 |
+| 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | **已完成**：五个纯函数解析器与四个中间模型；合成 HTML 单测覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍；未发起真实教务请求 |
 | 3b | 初始化：`InitStore`/`InitRepository`、`TimetableRepository.replaceCore`、`InitializeApp` | 状态机单测覆盖 6 种核心/可选组合；进程重启语义可测 |
 | 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
 
@@ -334,6 +334,9 @@ class InitializeApp(
 - **2a 已实施**：新增 `core/network` 五个文件与四个测试类；未改业务代码、数据库、Manifest、构建配置（仅加 OkHttp 依赖，并把 `SecureStore` 的对外方法改为 public 以便复用）。
 - **2b 已实施**：新增 `core/network/CasLogin.kt`（纯解析/表单/分类）、`core/network/AuthManager.kt`（登录与探测门面）、`domain/model/AuthResult.kt`、`domain/repository/AuthRepository.kt`、`data/repository/AuthRepositoryImpl.kt`，并在 `AppGraph` 中装配 `authRepository`（懒加载，不触发网络）。`CasLoginTest` 20 条、`AuthManagerTest` 13 条，覆盖字段解析、HTML 实体单次解码、表单、成功/已有会话/密码错/验证码/限流/协议变化/网络/存储失败、会话三态（含 403 区分）、认证跳转 Cookie 与日志脱敏。
 - 2b 未实现：密码记忆、首启清理、静默重登、初始化状态机、登录 UI；这些明确留给 3b 及后续轮次。
-- 未发起真实 CAS 请求，未在设备上登录；协议细节来自代码阅读，外部服务行为仍未验证。
+- **3a 已实施**：新增 `data/remote` 的 `AcademicParseException.kt`、`HtmlText.kt`、五个解析器，以及 `domain/model/{HomeInfo,Semester,StudentIds,GradeRow}.kt`。新增 6 个测试类共 50 条：`HomeParserTest` 7、`SemesterParserTest` 8、`GridParserTest` 12、`GradeParserTest` 9、`ExamParserTest` 12、`ParserParityTest` 2；其中对拍测试实际启动 Node，用 `android/assets/js/parse.js` 的 `parseGrid` / `parseExamTable` 比较同输入输出。全量 JVM 226 条通过（24 个测试类，0 失败 0 跳过）。
+- 3a 未做：空教室 `RoomParser`、`AcademicRepository`、初始化编排、真实教务样本对拍；`GridParser` 保留每条 `TaskActivity`，不按 `name|code` 合并；`ExamParser` 的批次选择是纯函数，不发起请求。
+- 3a 仍未验证：真实教务首页、课表、成绩列序、考试批次与页面结构；只证明合成样本与旧 JS 语义一致。
+- 3a 未发起真实教务请求，未使用真实账号、密码或 Cookie；未发起真实 CAS 请求，未在设备上登录。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等新版登录界面完成后由用户真机手动登录确认。
 - 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。
