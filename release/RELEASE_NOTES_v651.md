@@ -41,7 +41,7 @@
 
 - 版本更新记录从 `index.html` 移到 `assets/js/changelog.js`，主文件从 5,198 行降到约 5,000 行。
 - 新增 `isNewFramework()` 纯函数与用例，锁定「6.5.1 之后才算新框架」的判定。
-- JS 单测、Java 单测、`node --test`、结构护栏、架构检查与 `assembleDebug` 全部通过。
+- JS 单测、Java 单测、`node --test`、结构护栏、lint 与 `assembleDebug` 全部通过。
 
 ### 已知边界
 
