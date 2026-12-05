@@ -68,8 +68,14 @@ class AcademicClient(
             }
             val elapsed = clock() - startedAt
 
-            /* 先落 Cookie，再判断是否跳转：跳转后的请求必须能带上这一跳新发的 Cookie。 */
-            cookies.saveFromResponse(currentUrl, response.headers("Set-Cookie"))
+            /* 先落 Cookie，再判断是否跳转：跳转后的请求必须能带上这一跳新发的 Cookie。
+             * 落盘失败必须终止本次请求：关闭 Response 后把 CookieStorageException 原样上抛。 */
+            try {
+                cookies.saveFromResponse(currentUrl, response.headers("Set-Cookie"))
+            } catch (failure: Exception) {
+                response.close()
+                throw failure
+            }
 
             logger("$currentMethod ${currentUrl.host}${currentUrl.encodedPath} -> ${response.code} (${elapsed}ms)")
 

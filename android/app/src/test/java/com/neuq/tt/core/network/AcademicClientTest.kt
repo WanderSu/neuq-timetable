@@ -1,13 +1,27 @@
 package com.neuq.tt.core.network
 
 import com.google.common.truth.Truth.assertThat
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.MediaType.Companion.toMediaTypeOrNull
 import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Request
+import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okio.Buffer
+import okio.BufferedSource
+import okio.Source
+import okio.Timeout
+import okio.buffer
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
+import java.io.IOException
 import java.net.InetAddress
 import java.util.concurrent.TimeUnit
 
@@ -21,6 +35,60 @@ private class MemStorage : CookieStorage {
     override fun clear() {
         value = null
     }
+}
+
+/** 写入永远失败的存储。 */
+private class AlwaysFailStorage : CookieStorage {
+    override fun read(): String? = null
+    override fun write(value: String) {
+        throw CookieStorageException("write failed")
+    }
+
+    override fun clear() {
+        /* no-op */
+    }
+}
+
+/** 能记录是否被关闭的响应体。 */
+private class TrackingSource(private val delegate: Source, private val failOnRead: Boolean) : Source {
+    var closed = false
+        private set
+
+    override fun read(sink: Buffer, byteCount: Long): Long {
+        if (failOnRead) throw IOException("broken stream")
+        return delegate.read(sink, byteCount)
+    }
+
+    override fun timeout(): Timeout = delegate.timeout()
+
+    override fun close() {
+        closed = true
+        delegate.close()
+    }
+}
+
+private class TrackingBody(text: String, failOnRead: Boolean = false) : ResponseBody() {
+    private val source = TrackingSource(Buffer().writeUtf8(text), failOnRead)
+    private val length = text.length.toLong()
+
+    val closed: Boolean get() = source.closed
+
+    override fun contentType() = "text/plain".toMediaTypeOrNull()
+
+    override fun contentLength(): Long = length
+
+    override fun source(): BufferedSource = source.buffer()
+}
+
+private class FakeCall(private val req: Request, private val resp: Response) : Call {
+    override fun request(): Request = req
+    override fun execute(): Response = resp
+    override fun enqueue(responseCallback: Callback) = throw UnsupportedOperationException()
+    override fun cancel() {}
+    override fun isExecuted(): Boolean = false
+    override fun isCanceled(): Boolean = false
+    override fun timeout(): Timeout = Timeout.NONE
+    override fun clone(): Call = FakeCall(req, resp)
 }
 
 class AcademicClientTest {
@@ -198,6 +266,110 @@ class AcademicClientTest {
             assertThat(expected.port).isEqualTo(otherPort)
         }
         assertThat(server.requestCount).isEqualTo(1)
+    }
+
+    private fun fakeResponse(
+        url: HttpUrl,
+        code: Int,
+        body: TrackingBody,
+        location: String? = null,
+        setCookie: String? = null,
+    ): Response = Response.Builder()
+        .request(Request.Builder().url(url).build())
+        .protocol(Protocol.HTTP_1_1)
+        .code(code)
+        .message(if (code == 200) "OK" else "Redirect")
+        .apply {
+            location?.let { header("Location", it) }
+            setCookie?.let { header("Set-Cookie", it) }
+        }
+        .body(body)
+        .build()
+
+    @Test
+    fun `Cookie 保存失败时关闭响应并交出存储异常`() {
+        val url = "http://localhost:80/eams/".toHttpUrl()
+        val body = TrackingBody("ok")
+        val response = fakeResponse(url, 200, body, setCookie = "sid=1; Path=/")
+        val failing = AcademicClient(
+            cookies = PersistentCookieJar(AlwaysFailStorage(), allowedHosts = setOf("localhost")),
+            policy = RedirectPolicy.forServer(url),
+            callFactory = Call.Factory { req -> FakeCall(req, response) },
+        )
+
+        try {
+            failing.get(url.toString())
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            /* 预期 */
+        }
+        assertThat(body.closed).isTrue()
+    }
+
+    @Test
+    fun `重定向响应在 Cookie 保存失败时也会关闭`() {
+        val url = "http://localhost:80/eams/".toHttpUrl()
+        val body = TrackingBody("")
+        val response = fakeResponse(url, 302, body, location = "/next", setCookie = "sid=1; Path=/")
+        val failing = AcademicClient(
+            cookies = PersistentCookieJar(AlwaysFailStorage(), allowedHosts = setOf("localhost")),
+            policy = RedirectPolicy.forServer(url),
+            callFactory = Call.Factory { req -> FakeCall(req, response) },
+        )
+
+        try {
+            failing.get(url.toString())
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            /* 预期 */
+        }
+        assertThat(body.closed).isTrue()
+    }
+
+    @Test
+    fun `读取正文失败时也会关闭响应`() {
+        val url = "http://localhost:80/eams/".toHttpUrl()
+        val body = TrackingBody("broken", failOnRead = true)
+        val response = fakeResponse(url, 200, body)
+        val failing = AcademicClient(
+            cookies = PersistentCookieJar(MemStorage(), allowedHosts = setOf("localhost")),
+            policy = RedirectPolicy.forServer(url),
+            callFactory = Call.Factory { req -> FakeCall(req, response) },
+        )
+
+        try {
+            failing.get(url.toString())
+            throw AssertionError("应当抛出 ReadFailed")
+        } catch (expected: NetworkException.ReadFailed) {
+            /* 预期 */
+        }
+        assertThat(body.closed).isTrue()
+    }
+
+    @Test
+    fun `Cookie 写入失败时终止请求且不跟随重定向`() {
+        server.enqueue(
+            MockResponse().setResponseCode(302)
+                .setHeader("Location", "/next")
+                .addHeader("Set-Cookie", "sid=1; Path=/"),
+        )
+        server.enqueue(MockResponse().setResponseCode(200).setBody("ok"))
+        val host = server.url("/").host
+        val failingJar = PersistentCookieJar(AlwaysFailStorage(), allowedHosts = setOf(host))
+        val failingClient = AcademicClient(
+            cookies = failingJar,
+            policy = RedirectPolicy.forServer(server.url("/")),
+            callFactory = OkHttpClient.Builder().followRedirects(false).build(),
+        )
+
+        try {
+            failingClient.get(server.url("/eams/").toString())
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            /* 预期 */
+        }
+        assertThat(server.requestCount).isEqualTo(1)
+        assertThat(failingJar.snapshot()).isEmpty()
     }
 
     @Test

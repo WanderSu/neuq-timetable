@@ -95,6 +95,7 @@
 - 空值、`null`、已过期视为删除；同名 + 同域 + 同路径先删后写。
 - 不处理 `SameSite`、不处理 `Partitioned`；值原样拼接，不 URL 编码。
 - 持久化：整份 JSON 进 `SecureStore("jar_v2")`，启动时加载；**不读**旧 `SecureStore("jar")`，也不迁移旧明文 `neuq_cookies`。
+- 持久化失败：`saveFromResponse` 先留内存快照，写失败回滚到快照并把 `CookieStorageException` 原样上抛；`AcademicClient` 关闭当前 `Response` 并终止请求，不继续使用本次未保存的 Cookie、也不跟随重定向。
 - **新实现（2a）已修掉的旧版边界**：`Max-Age=0` 与负数按删除处理（旧版把 0 当会话 Cookie）；`Max-Age` 存在时严格优先于 `Expires`；区分 host-only 与 Domain Cookie，无 Domain 的 Cookie 不发往子域；发送前按 path 长度、创建时间排序；加密存储写入失败抛出 `CookieStorageException` 而非静默忽略。单测固化在 `PersistentCookieJarTest`。
 
 ### 3.6 会话有效性（A）

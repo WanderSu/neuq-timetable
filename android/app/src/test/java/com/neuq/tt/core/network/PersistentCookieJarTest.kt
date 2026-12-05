@@ -32,6 +32,24 @@ private class FailingStorage : CookieStorage {
     }
 }
 
+/** 可切换失败的内存存储：用于验证「写失败回滚到写前状态」。 */
+private class FlakyStorage : CookieStorage {
+    var failing = false
+    var value: String? = null
+        private set
+
+    override fun read(): String? = value
+
+    override fun write(value: String) {
+        if (failing) throw CookieStorageException("write failed")
+        this.value = value
+    }
+
+    override fun clear() {
+        value = null
+    }
+}
+
 class PersistentCookieJarTest {
 
     private var now = 1_700_000_000_000L
@@ -177,6 +195,45 @@ class PersistentCookieJarTest {
 
         assertThat(jar.headerFor(jwxtHome)).contains("sid=1")
         assertThat(jar.headerFor(ids)).isNull()
+    }
+
+    @Test
+    fun `写入失败后内存回滚到修改前`() {
+        val storage = FlakyStorage()
+        val jar = PersistentCookieJar(storage, clock = { now })
+        jar.saveFromResponse(jwxt, listOf("sid=1; Path=/"))
+        assertThat(jar.headerFor(jwxtHome)).isEqualTo("sid=1")
+
+        storage.failing = true
+        try {
+            jar.saveFromResponse(jwxt, listOf("new=2; Path=/"))
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            /* 预期 */
+        }
+
+        assertThat(jar.snapshot().map { it.name }).containsExactly("sid")
+        assertThat(jar.headerFor(jwxtHome)).isEqualTo("sid=1")
+        assertThat(jar.headerFor(jwxtHome)).doesNotContain("new=2")
+        assertThat(storage.value).contains("sid")
+    }
+
+    @Test
+    fun `删除 Cookie 时持久化失败原 Cookie 仍保持原状态`() {
+        val storage = FlakyStorage()
+        val jar = PersistentCookieJar(storage, clock = { now })
+        jar.saveFromResponse(jwxt, listOf("sid=1; Path=/"))
+
+        storage.failing = true
+        try {
+            jar.saveFromResponse(jwxt, listOf("sid=; Path=/; Max-Age=0"))
+            throw AssertionError("应当抛出 CookieStorageException")
+        } catch (expected: CookieStorageException) {
+            /* 预期 */
+        }
+
+        assertThat(jar.snapshot().single().name).isEqualTo("sid")
+        assertThat(jar.headerFor(jwxtHome)).isEqualTo("sid=1")
     }
 
     @Test

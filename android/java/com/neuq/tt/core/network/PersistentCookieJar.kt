@@ -75,14 +75,24 @@ class PersistentCookieJar(
     /**
      * 处理一条响应的全部 `Set-Cookie`。
      * 调用方必须在决定是否跟随重定向前调用，保证跳转后的请求能带上新 Cookie。
+     *
+     * 内存状态与落盘保持一致：先快照，全部解析完再持久化；持久化失败则回滚到快照并把
+     * [CookieStorageException] 原样抛出。不允许「写入失败但内存里已经用上了新 Cookie」。
      */
     fun saveFromResponse(url: HttpUrl, setCookieHeaders: List<String>) {
         if (setCookieHeaders.isEmpty()) return
         val now = clock()
         synchronized(lock) {
-            setCookieHeaders.forEach { parseAndApply(url, it, now) }
-            pruneLocked(now)
-            persistLocked()
+            val before = cookies.toList()
+            try {
+                setCookieHeaders.forEach { parseAndApply(url, it, now) }
+                pruneLocked(now)
+                persistLocked()
+            } catch (failure: Exception) {
+                cookies.clear()
+                cookies.addAll(before)
+                throw failure
+            }
         }
     }
 
