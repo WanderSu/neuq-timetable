@@ -1,8 +1,8 @@
 # 东秦课表 · 原生架构（Kotlin + Jetpack Compose）
 
-> 目标：把当前「Java 壳 + 单文件 H5」演进成 Kotlin + Compose 的原生应用，**功能不减、数据不丢、签名不变**。
+> 目标：把当前「Java 壳 + 单文件 H5」演进成 Kotlin + Compose 的原生应用，**功能不减、签名不变、新版自己产生的数据不丢**。
 > 本文只描述结构与契约，具体实施步骤见 `REFACTOR_PLAN.md`，首启初始化与数据策略见 `MIGRATION.md`。
-> 已定策略：**不做旧数据迁移**——旧 localStorage 不读、不删，用户重新登录后由教务重新拉取（理由与影响见 `MIGRATION.md` 第 1–2 节）。
+> 已定策略：**不迁移旧版业务数据**——旧 localStorage 与旧 SharedPreferences 里的业务数据一律**不读、不删、不覆盖**；覆盖安装后由用户**显式登录一次**，课表 / 成绩 / 考试从教务系统重新拉取，个性化项由用户重新设置（理由与影响见 `MIGRATION.md` 第 1–2 节；允许触碰的旧存储只有第 10 节列的三类）。
 
 ## 1. 改造起点（现有工程的真实数字）
 
@@ -11,10 +11,10 @@
 | 应用层 | `assets/index.html` 5,003 行 + `assets/js/` 7 个文件共 1,171 行（core / schedule / parse / chart / calendar-ui / look-preview / changelog） |
 | 原生层 | `java/com/neuq/tt/` 26 个 Java 文件，共 5,144 行（`Bridge.java` 已顶到 1,000 行硬上限） |
 | JS 桥 | 40 个注解入口 / 39 个唯一方法名（`shareScreenshot` 两个重载）；`BridgeContract` 与 `core.js` 按名字各登记 39 个，三处一致 |
-| 存储 | localStorage 三个键（`neuq_app_v1` / `neuq_cfg_v1` / `neuq_app_bak_<tag>`）+ `neuq_seen_ver`，桌面组件另读一份 SharedPreferences 快照 |
+| 存储 | 旧 localStorage 业务键（`neuq_app_v1` / `neuq_cfg_v1` / `neuq_app_bak_<tag>` / `neuq_seen_ver` / `neuq_had_pwd` / `neuq_pwd`）；桌面组件另读一份 SharedPreferences 快照 —— **新版对以上全部不读**，只保留组件快照的写入 |
 | 构建 | AGP 8.6.1 / Gradle 8.7 / JDK 17 / compileSdk 35 / minSdk 31 / targetSdk 35，**零第三方运行时依赖** |
 | 产物 | release APK 349,988 字节（6.5.1-beta6），R8 关闭，签名证书 SHA-256 `1a3328e4…dd358` |
-| 测试 | JS 59 条（`tools/test/*.test.js`，7 个文件）、Java 31 条（4 个测试类） |
+| 测试 | JS 71 条（`tools/test/*.test.js`，8 个文件）；JVM 单测 85 条（Java 31 + Kotlin 54）。beta6 基线时为 59 条 / 31 条 |
 | 系统组件 | 2 个 Activity、4 个 AppWidget Receiver、2 个 RemoteViews Service、1 个 ExportProvider、11 项权限 |
 
 这套结构能跑，但三件事已经到极限：单文件 H5 每次改动都要腾行数、桥方法只能靠字符串名对齐、桌面组件的数据得由 JS 反向写入。
@@ -181,7 +181,7 @@ data class AppTokens(
 val LocalTokens = staticCompositionLocalOf { LightTokens() }
 ```
 
-**「液态玻璃」的现实差距**：现在卡片质感来自 CSS 的 `backdrop-filter` 模糊 + 渐变描边。Compose 在 API 31+ 才可用 `Modifier.blur` / `RenderEffect` 做实时背景模糊，API 21–30 只能退化成「半透明 + 1dp 描边 + 渐变遮罩」。这一点必须在阶段 1 做视觉对照，不能默认「Compose 里长得一样」。
+**「液态玻璃」的现实差距**：现在卡片质感来自 CSS 的 `backdrop-filter` 模糊 + 渐变描边。`minSdk` 已提升到 31，Compose 侧 `Modifier.blur` / `RenderEffect` 全档可用，**不存在按 API 分档的降级分支**；但两者渲染结果并不等价：CSS `backdrop-filter` 采样的是背后已绘制的内容，而 Compose 的 `blur` 只作用于自身绘制层，要接近原效果得把背景层单独包进 `graphicsLayer` 再叠加，且低端 GPU 上有性能开销。因此仍必须在阶段 1 做视觉对照（对照表见 `docs/glass-parity.md`），不能默认「Compose 里长得一样」。
 
 ## 7. 技术栈与版本（建议矩阵，实施首日必须实测解析）
 
@@ -235,16 +235,33 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 这条策略能把「重构期组件挂掉」的风险直接消掉。
 
-## 10. 不可退让的约束
+## 10. 旧存储的接触面（硬边界）
+
+覆盖安装后旧数据物理上仍在设备上（逐项清单见 `MIGRATION.md` 第 2 节）。新版只允许在下列三类场景触碰旧存储，**读的是状态位、写的是新生成的内容，绝不复用旧业务数据**：
+
+| 允许 | 具体动作 | 为什么必须做 |
+| --- | --- | --- |
+| 认证状态清理 | 删除 `SecureStore("jar")` 与 `SecureStore("pwd")`；定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不再读取 `neuq_cookies.xml` 的 `theme_mode` | 旧 jar 的域名与加密上下文都可能失效；`pwd` 常驻会让「首次必须显式登录」形同虚设 |
+| Widget 快照更新 | 仅在新架构核心同步**完整成功**后，按 `docs/widget-snapshot-contract.md` 覆写 `neuq_widget` / 键 `data` | 四个 RemoteViews 组件只认这一份快照；不写就等于组件永远停在旧账号数据 |
+| 提醒重排 | 首启成功后按新数据重排，覆盖 `neuq_reminders.xml` / `neuq_exam_reminders.xml` 里的记录 | 旧闹钟指向旧课程，不重排会按旧课表响 |
+
+禁止清单：
+
+1. **不读旧业务数据**：`neuq_app_v1`、`neuq_cfg_v1`、`neuq_app_bak_*`、`neuq_seen_ver`、`neuq_dev_widget`，以及 8791–8795 五个 origin 的 localStorage——不解析、不回填、不做兼容读。
+2. **不写旧业务键**：不把新版数据塞进旧键「借壳」，也不用旧键当缓存。
+3. **不用旧数据参与初始化判定**：判定只看新库与 `init.*`（`MIGRATION.md` 第 3 节），「设备上有旧数据」不构成已初始化。
+4. **不清理**：除上表三项外，不删除旧 localStorage、不改写 `neuq_app_bak_*`，保证回退旧版仍能读到自己的数据。
+
+## 11. 不可退让的约束
 
 1. `applicationId = "com.neuq.tt"`、签名证书保持不变，否则老用户无法覆盖安装；`minSdk` 已按要求提升到 31（Android 12），低于该版本的设备不再支持。
 2. 不进任何自建后端：教务数据继续由客户端直连（CAS + EAMS）。
 3. 精确闹钟、系统闹钟模式、开机重排、考试提醒的行为与现在一致（这部分是长期真机调出来的，不以「架构更现代」为由简化）。
 4. 五个 tab 的功能清单以当前版本为验收基线（详见 `REFACTOR_PLAN.md` 第 3 节）。
-5. **不做旧数据迁移**：不读、不删、不覆盖旧 localStorage 与旧 prefs；首启必须真实登录并真实拉取，禁止用空表或假数据把状态标成已初始化。
-6. 网络与认证沿用旧语义（CAS 加密、重定向状态机、静默重登），不得为了「更现代」换成另一套流程；详见第 11 节。
+5. **不迁移旧数据**：不读、不删旧 localStorage 与旧 prefs 的业务数据，唯一例外是第 10 节列出的三项（认证清理、组件快照覆写、提醒重排）；首启必须真实登录并真实拉取，禁止用空表或假数据把状态标成已初始化。
+6. 网络与认证沿用旧语义（CAS 加密、重定向状态机、静默重登），不得为了「更现代」换成另一套流程；详见第 12 节。
 
-## 11. 网络与认证：可复用的旧资产
+## 12. 网络与认证：可复用的旧资产
 
 旧实现没有独立网络层，协议语义散在 `Bridge.java`（`doRequest`、`CookieJar`、`SecureStore`）与 `assets/index.html`（`login`、`ensureSession`、`fetch*`）里。原生化时**复用的是语义，不是代码形态**：
 

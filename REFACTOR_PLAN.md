@@ -6,7 +6,7 @@
 
 ## 1. 重构原则
 
-1. **业务规则先测后迁**。`core.js` / `schedule.js` / `parse.js` 里已经被 59 条用例覆盖的判断（连堂合并、周次展开、考试覆盖课程时的裁剪、30 天窗口、目标绩点反推），先迁测试再迁实现。
+1. **业务规则先测后迁**。`core.js` / `schedule.js` / `parse.js` 里已经被 71 条用例覆盖的判断（连堂合并、周次展开、考试覆盖课程时的裁剪、30 天窗口、目标绩点反推），先迁测试再迁实现。
 2. **同一输入，两边输出必须逐字段相等**。JS 实现作为「参照实现」，用同一份输入对拍（parity 测试），不一致就是缺陷，不是「四舍五入差异」。对拍样本改为「真实教务页面 HTML + 手工构造数据」，不再要求导出真机数据库（旧数据已决定不迁移）。
 3. **不追求一次性替换**。WebView 与 Compose 可以共存若干阶段；删除 H5 是最后一步，不是第一步。
 4. **界面形态沿用现有产品决策**。五个 tab 的信息结构、外观设置「上固定预览 + 下滚动设置」、考试叠在课表上、版本旁「正式版 / 测试版」按已装版本判断——这些是经过多轮验收的结论，不在重构中重新发明。
@@ -39,7 +39,7 @@
 | `CalendarExport` | — | `platform/calendar/CalendarWriter` |
 | `Reminders` / `ExamReminders` / `ReminderReceiver` / `BootReceiver` / `Reschedule` | 418 + — | `platform/reminder/*` |
 | `Notif` / `PowerSettings` | — | `platform/reminder/Notif`、`platform/PowerSettings` |
-| `TodayWidget` / `DaysWidget` / `WeekWidget` / `ExamWidget` / `*Service` / `WidgetPreviewActivity` | 434 + 258 + 238 + — | 第一阶段**不动**，只换数据源 |
+| `TodayWidget` / `DaysWidget` / `WeekWidget` / `ExamWidget` / `*Service` / `WidgetPreviewActivity` | 434 + 258 + 238 + — | 阶段 6 之前**整体不动**，只换数据源（快照契约冻结，见 `docs/widget-snapshot-contract.md`） |
 | `WidgetData` / `WidgetRow` / `Painter` / `WidgetTrace` | 418 | `platform/widget/*`（保留快照格式） |
 | `ExportProvider` | — | `platform/export/FileProvider` |
 
@@ -65,7 +65,7 @@
 
 - 建分支 `native-compose`，从 `main`（6.5.1-beta6）切出。
 - 打 tag `pre-native-baseline`，保留可回退点。
-- 固定基线数字：APK 349,988 B、签名 SHA-256、JS 59 条 / Java 31 条测试、`index.html` 5,003 行、桥方法 39 个（40 个注解入口）。
+- 冻结 beta6 基线：APK 349,988 B、签名 SHA-256、JS 59 条 / Java 31 条测试、`index.html` 5,003 行、桥方法 39 个（40 个注解入口）。当前实际为 JS 71 条（阶段 0 收尾新增 12 条，见 `docs/BASELINE.md`）、JVM 85 条（Java 31 + Kotlin 54）。
 - 原计划冻结演示数据 `db2.json`（12 门课、5 场考试）与两份教务页面 HTML 样本；核实后确认这两个文件当前不在仓库，阶段 0 只登记缺失。
 - 导出桥方法清单到 `docs/bridge-inventory.md`（已完成：39 个名字 / 40 个入口，含参数、返回、JS 调用行）。
 
@@ -97,16 +97,20 @@
 
 这是新策略下最关键的一段：**没有迁移，首启必须靠自己把数据从教务系统拿回来**。
 
-- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），判定条件同时看 DataStore 标记与库内实际数据（见 `MIGRATION.md` 第 3 节）。
-- `feature/init`：登录页 + 进度 + 逐项失败重试；覆盖安装后必须落在初始化页，而不是空白课表。
-- 旧认证清理：`SecureStore("jar")` + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
+- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `MIGRATION.md` 第 3 节）。
+- **核心 / 可选的划分必须先落地**：核心 = `home` + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `MIGRATION.md` 3.1 与 5.2）。
+- `feature/init`：登录 + 进度 + 核心失败重试；覆盖安装后必须落在初始化页，而不是空白课表。
+- **首次登录必须显式**：清 `SecureStore("jar")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `MIGRATION.md` 3.5）。
+- **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话（或已记住的密码）静默续跑，只有两者都不成立才要求登录（见 `MIGRATION.md` 3.3）。
+- 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
 - `PersistentCookieJar`：属性保留、加密落盘、会话恢复；`CasCrypto` 复刻 AES-128-CBC + 64 位随机前缀。
 - 五个解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser`（规则从 `index.html` 与 `assets/js/parse.js` 迁，不重写语义）。
-- 同步写库：单事务、`replaceTerm` 覆盖、先库后标记；失败矩阵按 `MIGRATION.md` 第 5 节落地。
-- `WidgetSnapshotWriter` 首次按契约写快照（仅数据完整时）。
+- 同步写库：核心走单事务、`replaceTerm` 覆盖、先库后标记；可选步骤独立事务、失败不回滚核心（见 `MIGRATION.md` 第 5 节）。
+- 主界面可选同步的重试入口：banner 与设置页两个入口，共用一条重试路径（见 `MIGRATION.md` 5.1）。
+- `WidgetSnapshotWriter` 首次按契约写快照（仅核心同步成功后；失败记 `pending=widget`，不降级状态）。
 
-**验收**：`MIGRATION.md` 第 11 节的 10 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；`init` 状态在杀进程、断网、单接口失败下都不失真。
+**验收**：`MIGRATION.md` 第 11 节的 15 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
 
 ### 阶段 4 · Compose 业务页面（规模 L，8–12 天）
 
@@ -119,8 +123,6 @@
 
 ### 阶段 5 · 系统能力（规模 L，5–8 天）
 
-### 阶段 5 · 系统能力（规模 L，5–8 天）
-
 - 提醒：`AlarmManager` 精确闹钟、系统闹钟模式、考试提醒、`BootReceiver` 与时间/时区变化重排。
 - 日历写入（课程 `NEUQ-TT|C|` / 考试 `NEUQ-TT|E|` 前缀清理不变）、ICS 导出、分享长图。
 - 更新检查与 APK 安装（镜像仍由 `BuildConfig.UPDATE_MIRRORS` 注入）。
@@ -129,7 +131,7 @@
 
 ### 阶段 6 · 移除 H5 与发布（规模 M，2–4 天）
 
-- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`，以及随迁移方案一起作废的 `tools/baseline/*`（采集脚本本身保留为历史证据，见 `docs/localstorage-origin.md`）。
+- 删 `assets/index.html`、`assets/js/*`、`LocalServer`、`Bridge*`；`tools/baseline/` 下的 `collect-device.sh` 与 `origin-probe.js` **保留为历史证据**（旧五端口存储的事实记录，见 `docs/localstorage-origin.md`），不接入 CI、不随代码删除；`tools/parity/` 属于现行资产，不在此列。
 - 清 lint baseline（226 条，逐条判断保留或修复，不整份删除）。
 - 开 R8 + 资源压缩，实测体积与启动耗时。
 - 回归矩阵：API 31 / 33 / 35 各装一次（minSdk 已提升到 31），覆盖首启初始化、登录、同步、提醒、组件、日历。
@@ -141,7 +143,7 @@
 | 风险 | 影响 | 对策 |
 | --- | --- | --- |
 | APK 体积从 349 KB 涨到数 MB | 用户可感知 | R8 + 资源压缩 + 依赖裁剪；按阶段实测记录，不给口头承诺 |
-| API 21–30 无真实背景模糊 | 「液态玻璃」观感退化 | 半透明 + 描边 + 渐变近似；阶段 1 就做视觉对照，不拖到最后 |
+| Compose 模糊 ≠ CSS `backdrop-filter` | 「液态玻璃」观感偏差 | minSdk 已到 31，无 API 分档；但仍需背景分层 + `graphicsLayer` 组合，并在阶段 1 做逐项视觉对照（`docs/glass-parity.md`） |
 | 教务重定向语义（307/308 保 POST） | 登录/同步静默失败 | 关掉自动跟随，自写重定向状态机，按 5 种状态码写用例 |
 | Glance 不是完整 Compose | 组件迁移超预期 | 组件单独一个里程碑，先只换数据源，不并入主阶段 |
 | 覆盖安装后用户以为「数据丢了」 | 差评、误判为 bug | 首启页与更新说明写清「需重新登录、需重设个性化」，初始化页显示来源是教务同步 |
