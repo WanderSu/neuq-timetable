@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.neuq.tt" android:versionCode="60512" android:versionName="6.5.1-beta6">
-    <uses-sdk android:minSdkVersion="31" android:targetSdkVersion="35" />
+    <!-- minSdk / targetSdk 由 Gradle（app/build.gradle.kts）注入，这里不再重复声明。
+         本文件同时被 android/build.sh 的 aapt2 link 读取，那份脚本显式传
+         min sdk / target sdk 参数，两处保持 31 / 35 一致。 -->
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

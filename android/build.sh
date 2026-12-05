@@ -99,10 +99,12 @@ rm -rf out res.zip base.apk aligned.apk out.apk
 mkdir -p out/classes out/gen
 
 "$AAPT2" compile --dir res -o res.zip
-"$AAPT2" link -o base.apk -I "$(npath "$AJ")" --manifest "$MANIFEST" res.zip -A assets --auto-add-overlay --java out/gen
+# Manifest 不再声明 uses-sdk（由 Gradle 注入），这条旧构建链显式传 SDK 版本，保持与 build.gradle.kts 一致
+"$AAPT2" link -o base.apk -I "$(npath "$AJ")" --manifest "$MANIFEST" \
+  --min-sdk-version 31 --target-sdk-version 35 res.zip -A assets --auto-add-overlay --java out/gen
 "$JAVA_BIN" -jar "$(npath "$ECJ")" -source 8 -target 8 -bootclasspath "$(npath "$AJ")" \
   -proc:none -d out/classes out/gen/com/neuq/tt/R.java java/com/neuq/tt/*.java
-"$D8" --min-api 21 --lib "$(npath "$AJ")" --output out out/classes/com/neuq/tt/*.class
+"$D8" --min-api 31 --lib "$(npath "$AJ")" --output out out/classes/com/neuq/tt/*.class
 
 # 把 classes.dex 塞进 aapt2 产出的 base.apk；没有 zip 命令时用 python 兜底
 if command -v zip >/dev/null 2>&1; then
