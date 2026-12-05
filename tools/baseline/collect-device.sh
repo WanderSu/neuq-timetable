@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# 真机基线采集（阶段 0 备好，云主机无设备，未执行）
+# 用法：bash tools/baseline/collect-device.sh [包名]
+set -u
+PKG="${1:-com.neuq.tt}"
+
+echo "== 设备 =="
+adb shell getprop ro.product.model
+adb shell getprop ro.build.version.sdk
+
+echo "== 版本 =="
+adb shell dumpsys package "$PKG" | grep -E "versionName|versionCode" | head -2
+
+echo "== 冷启动（force-stop 后三次，取 TotalTime 中位）=="
+for i in 1 2 3; do
+  adb shell am force-stop "$PKG"
+  sleep 1
+  adb shell am start -W -n "$PKG/.MainActivity" | grep -E "TotalTime|WaitTime"
+done
+
+echo "== 内存（启动 10 分钟后更准，这里给即时值）=="
+adb shell dumpsys meminfo "$PKG" | grep -E "TOTAL PSS|TOTAL:"
+
+echo "== 帧统计（可选）=="
+adb shell dumpsys gfxinfo "$PKG" framestats | head -20

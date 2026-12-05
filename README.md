@@ -156,7 +156,6 @@ tools/
   update-lint-baseline.sh     # 重新冻结 lint 基线
 docs/
   回归矩阵.md                 # 发版前的真机验证清单
-  依赖方向.md                 # 允许/禁止的调用方向
   screenshots/                # README 用的界面截图
 release/                      # 各版本发布说明
 ```
@@ -245,7 +244,7 @@ CI 在 `.github/workflows/android.yml`：推 `v*` tag 自动跑检查、出包�
 
 **正式版不回落到 `60500`，而是接着 beta 序号往上取**（`6.5.0` → `60505`）。回落看着整齐，但装过 beta4（`60504`）的手机覆盖安装正式版时会报 `INSTALL_FAILED_VERSION_DOWNGRADE`——测试版试得越勤，越装不回正式版。升级时只改 `AndroidManifest.xml` 里这两个值。
 
-数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [docs/依赖方向.md](docs/依赖方向.md)；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
+数据结构、备份与清理规则、验证矩阵和已知边界见 [技术说明.md](技术说明.md)；允许与禁止的调用方向见 [ARCHITECTURE.md](ARCHITECTURE.md) 第 2 节；发版前的真机清单见 [docs/回归矩阵.md](docs/回归矩阵.md)。
 
 ## 免责声明
 
