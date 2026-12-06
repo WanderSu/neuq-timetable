@@ -1,9 +1,12 @@
 package com.neuq.tt;
 
 import android.app.Activity;
+import android.graphics.Insets;
 import android.os.Bundle;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.widget.BaseAdapter;
 import android.widget.FrameLayout;
 import android.widget.ListView;
@@ -26,6 +29,7 @@ public class WidgetPreviewActivity extends Activity {
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
         setContentView(R.layout.activity_widget_preview);
+        applyInsets();
 
         WidgetData d = WidgetData.load(this);
         mountToday(d);
@@ -40,6 +44,28 @@ public class WidgetPreviewActivity extends Activity {
             hint.setText(d.valid()
                 ? "数据来自最近一次同步的快照；桌面上此刻看到的与上面一致。尺寸按 2×2 / 4×4 / 2×2 摆放。"
                 : "还没有课表快照：先在 App 里登录同步一次，预览才会有内容。");
+        }
+    }
+
+    /** 页面是浅色渐变，系统栏图标要压成深色；内容让开状态栏与导航栏，标题不被时间挡住。 */
+    private void applyInsets() {
+        WindowInsetsController bars = getWindow().getDecorView().getWindowInsetsController();
+        if (bars != null) {
+            bars.setSystemBarsAppearance(
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                    | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS);
+            bars.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+        }
+        View content = findViewById(android.R.id.content);
+        if (content != null) {
+            content.setOnApplyWindowInsetsListener((v, ins) -> {
+                Insets b = ins.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout());
+                v.setPadding(b.left, b.top, b.right, b.bottom);
+                return ins;
+            });
         }
     }
 
