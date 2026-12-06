@@ -28,6 +28,7 @@ import com.neuq.tt.domain.model.Term
 import com.neuq.tt.domain.repository.AuthRepository
 import com.neuq.tt.domain.repository.InitRepository
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.withContext
 import java.time.Clock
 import java.time.LocalDate
 
@@ -195,9 +197,15 @@ class InitRepositoryImpl(
         return CoreData(term = term, courses = courses)
     }
 
+    /*
+     * AcademicClient 是阻塞 OkHttp，而 initialize() 由 viewModelScope（Dispatchers.Main）拉起。
+     * 只有 auth.probe() 自己切了 IO，probe 之后的第一个请求会直接抛
+     * NetworkOnMainThreadException，再被 runSync 的兜底归成 PROTOCOL_CHANGED，
+     * 表现为「教务页面结构异常」。所有请求在这里统一切到 IO。
+     */
     private suspend fun get(path: String, step: SyncStep): AcademicResponse =
         try {
-            client.get(root + path)
+            withContext(Dispatchers.IO) { client.get(root + path) }
         } catch (failure: CookieStorageException) {
             throw SyncStop(SyncFailureKind.STORAGE, step)
         } catch (failure: NetworkException) {
@@ -206,7 +214,7 @@ class InitRepositoryImpl(
 
     private suspend fun post(path: String, form: Map<String, String>, step: SyncStep): AcademicResponse =
         try {
-            client.postForm(root + path, form)
+            withContext(Dispatchers.IO) { client.postForm(root + path, form) }
         } catch (failure: CookieStorageException) {
             throw SyncStop(SyncFailureKind.STORAGE, step)
         } catch (failure: NetworkException) {
