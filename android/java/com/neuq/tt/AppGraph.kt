@@ -62,6 +62,9 @@ object AppGraph {
 
     private val academicClient: AcademicClient by lazy { AcademicClient(cookieJar) }
 
+    /* 会话状态集中在 AuthManager：初始化靠它拿首页，登录/探活的状态也由它维护。 */
+    private val authManager: AuthManager by lazy { AuthManager(academicClient) }
+
     private val firstAuthCleanup: FirstAuthCleanup by lazy {
         FirstAuthCleanup(
             terms = database.terms(),
@@ -72,11 +75,17 @@ object AppGraph {
     }
 
     val authRepository: AuthRepository by lazy {
-        AuthRepositoryImpl(AuthManager(academicClient), firstAuthCleanup)
+        AuthRepositoryImpl(authManager, firstAuthCleanup)
     }
 
     /* 3c：初始化复用同一 CAS 会话与 HTTP 客户端，业务数据只经 Room 落地。 */
     val initRepository: InitRepository by lazy {
-        InitRepositoryImpl(authRepository, academicClient, database, settingsStore)
+        InitRepositoryImpl(
+            authRepository,
+            academicClient,
+            database,
+            settingsStore,
+            takeProbedHome = authManager::takeProbedHome,
+        )
     }
 }

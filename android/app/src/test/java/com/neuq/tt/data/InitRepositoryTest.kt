@@ -8,6 +8,7 @@ import com.neuq.tt.core.database.CourseEntity
 import com.neuq.tt.core.database.TermEntity
 import com.neuq.tt.core.datastore.SettingsStore
 import com.neuq.tt.core.network.AcademicClient
+import com.neuq.tt.core.network.AcademicResponse
 import com.neuq.tt.core.network.CookieStorage
 import com.neuq.tt.core.network.PersistentCookieJar
 import com.neuq.tt.core.network.RedirectPolicy
@@ -176,6 +177,50 @@ class InitRepositoryTest {
     }
 
     @Test
+    fun `探活已拿到的首页被复用，不再重复请求同一地址`() = runBlocking {
+        var pending: AcademicResponse? = academicResponse(homeHtml())
+        val reusing = InitRepositoryImpl(
+            auth = auth,
+            client = client,
+            database = db,
+            settings = settings,
+            eamsRoot = server.url("/eams/").toString(),
+            clock = clock,
+            takeProbedHome = { pending.also { pending = null } },
+        )
+        enqueueResponse(semesterHtml())
+        enqueueResponse(formHtml())
+        enqueueResponse(gridHtml())
+
+        val result = reusing.initialize()
+
+        assertThat(result).isEqualTo(SyncResult.Success)
+        assertThat(server.requestCount).isEqualTo(3)
+        assertThat(server.takeRequest().path).isEqualTo("/eams/dataQuery.action?dataType=semester")
+        assertThat(db.courses().observeByTerm("202402").first().single().name).isEqualTo("高等数学")
+    }
+
+    @Test
+    fun `复用的首页仍走限流与登录页校验`() = runBlocking {
+        val reusing = InitRepositoryImpl(
+            auth = auth,
+            client = client,
+            database = db,
+            settings = settings,
+            eamsRoot = server.url("/eams/").toString(),
+            clock = clock,
+            takeProbedHome = { academicResponse("<html><body>请不要过快点击</body></html>") },
+        )
+
+        val result = reusing.initialize()
+
+        assertThat(result).isEqualTo(
+            SyncResult.Failure(SyncFailureKind.RATE_LIMITED, com.neuq.tt.domain.model.SyncStep.HOME),
+        )
+        assertThat(server.requestCount).isEqualTo(0)
+    }
+
+    @Test
     fun `重启时已有完成标记和 Room 课程直接为已初始化`() = runBlocking {
         db.terms().upsert(
             TermEntity(id = "202402", name = "2024-2025学年 秋季学期", week1 = "2024-09-02", lastWeek = 4, active = true)
@@ -260,7 +305,8 @@ class InitRepositoryTest {
             settings = settings,
             eamsRoot = server.url("/eams/").toString(),
             clock = clock,
-        ) { _, _ -> throw IllegalStateException("disk full") }
+            persist = { _, _ -> throw IllegalStateException("disk full") },
+        )
 
         val result = failing.initialize()
 
@@ -296,6 +342,13 @@ class InitRepositoryTest {
     private fun enqueueResponse(body: String) {
         server.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "text/html; charset=utf-8").setBody(body))
     }
+
+    private fun academicResponse(body: String) = AcademicResponse(
+        status = 200,
+        url = server.url("/eams/homeExt.action").toString(),
+        body = body,
+        headers = emptyMap(),
+    )
 
     private fun homeHtml() = """
         <h6 id="teach-week">2024-2025学年 秋季学期 <span>4</span></h6>

@@ -29,6 +29,10 @@ class AuthManager(
     @Volatile
     private var session: SessionState = SessionState.Expired
 
+    /** 仅内存、仅一次：探活成功时的首页响应，供同一轮初始化复用。 */
+    @Volatile
+    private var probedHome: AcademicResponse? = null
+
     fun currentSession(): SessionState = session
 
     /**
@@ -114,6 +118,7 @@ class AuthManager(
      */
     fun probe(): SessionState {
         logger("auth.probe")
+        probedHome = null
         val response = try {
             client.get(eamsRootUrl.resolve(PROBE_PATH).toString())
         } catch (failure: CookieStorageException) {
@@ -128,6 +133,8 @@ class AuthManager(
 
         val state = CasLogin.classifyProbe(response)
         session = state
+        /* 探活拿到的首页正文保留给紧接着的初始化复用，避免对同一地址连发两次被 EAMS 限流。 */
+        if (state == SessionState.Valid) probedHome = response
         logger(
             when (state) {
                 SessionState.Valid -> "auth.probe.valid"
@@ -136,6 +143,13 @@ class AuthManager(
             },
         )
         return state
+    }
+
+    /** 取走探活时缓存的首页响应；只可用一次，之后由调用方自己请求。 */
+    fun takeProbedHome(): AcademicResponse? {
+        val cached = probedHome
+        probedHome = null
+        return cached
     }
 
     private fun failFromStatus(status: Int): LoginOutcome {

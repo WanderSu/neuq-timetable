@@ -59,6 +59,8 @@ class InitRepositoryImpl(
     private val persist: suspend (TermEntity, List<CourseEntity>) -> Unit = { term, courses ->
         database.replaceActiveTerm(term, courses)
     },
+    /* 探活刚请求过 homeExt.action；能复用时就不再重复请求，否则两次相邻请求会被 EAMS 判为「过快点击」。 */
+    private val takeProbedHome: () -> AcademicResponse? = { null },
 ) : InitRepository {
 
     private val root = eamsRoot.trimEnd('/') + "/"
@@ -161,7 +163,7 @@ class InitRepositoryImpl(
                 throw SyncStop(session.reason.toSyncFailure(), SyncStep.SESSION)
         }
 
-        val homeResponse = get("homeExt.action", SyncStep.HOME)
+        val homeResponse = takeProbedHome() ?: get("homeExt.action", SyncStep.HOME)
         requireUsable(homeResponse, SyncStep.HOME)
         val home = parse(SyncStep.HOME) { HomeParser.parse(homeResponse.body, homeResponse.url) }
 
