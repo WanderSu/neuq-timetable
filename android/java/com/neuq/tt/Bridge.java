@@ -50,20 +50,8 @@ public class Bridge {
     private final SharedPreferences sp;
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private final CookieJar jar = new CookieJar();
-
-    /**
-     * Cookie 落盘是 RSA 包装 + AES-GCM 加密 + SharedPreferences 写，单次几毫秒起步。
-     * 同步链路一次要发七八个请求，逐个请求都落盘会白烧 CPU 和 flash，
-     * 所以合并成一次延迟写：请求返回后只标记，600ms 内没有新请求再真正写盘。
-     */
-    private final java.util.concurrent.ScheduledExecutorService jarWriter =
-        Executors.newSingleThreadScheduledExecutor(r -> {
-            Thread t = new Thread(r, "jar-writer");
-            t.setDaemon(true);
-            return t;
-        });
-    private java.util.concurrent.ScheduledFuture<?> jarSaveTask;
-    private static final long JAR_SAVE_DELAY_MS = 600;
+    /** Cookie 落盘：600ms 防抖合并写，一次同步只写一次盘。 */
+    private final JarPersistence jarStore;
 
     /** 版本号只在安装时变，设置页会反复问，缓存一次即可。 */
     private volatile String cachedVersionName;
@@ -75,7 +63,8 @@ public class Bridge {
         this.ctx = ctx;
         this.web = web;
         this.sp = ctx.getSharedPreferences("neuq_cookies", Context.MODE_PRIVATE);
-        loadJar();
+        this.jarStore = new JarPersistence(ctx, sp, jar);
+        jarStore.load();
     }
 
     /* 原生登录输入：绕开 WebView 输入法首个字符被吞/键盘被顶掉的问题 */
@@ -219,46 +208,18 @@ public class Bridge {
         if (raw != null) jar.store(url, raw);
     }
 
-    private void loadJar() {
-        String secure = SecureStore.getString(ctx, "jar");
-        if (secure != null && secure.length() > 0) {
-            jar.loadJson(secure);
-            return;
-        }
-        /* 旧版明文 jar 一次性迁移到 Keystore 加密存储，然后删除明文键。 */
-        String legacy = sp.getString("jar", "");
-        if (legacy.length() > 0) {
-            jar.loadLegacy(legacy);
-            saveJar();
-            sp.edit().remove("jar").apply();
-        }
-    }
-
-    /** 标记 Cookie 已变更；600ms 内的多次变更只落盘一次。 */
-    private synchronized void saveJar() {
-        if (jarSaveTask != null) jarSaveTask.cancel(false);
-        jarSaveTask = jarWriter.schedule(this::writeJar, JAR_SAVE_DELAY_MS,
-            java.util.concurrent.TimeUnit.MILLISECONDS);
+    private void saveJar() {
+        jarStore.schedule();
     }
 
     /** 立即落盘（Activity 进后台/销毁前调用，避免延迟写被系统连进程一起杀掉）。 */
-    synchronized void flushJar() {
-        if (jarSaveTask == null) return;
-        jarSaveTask.cancel(false);
-        jarSaveTask = null;
-        writeJar();
+    void flushJar() {
+        jarStore.flush();
     }
 
     /** 取消尚未执行的落盘（登出、清数据时用，避免把已清除的状态又写回去）。 */
-    private synchronized void cancelJarSave() {
-        if (jarSaveTask != null) {
-            jarSaveTask.cancel(false);
-            jarSaveTask = null;
-        }
-    }
-
-    private void writeJar() {
-        SecureStore.putString(ctx, "jar", jar.dump());
+    private void cancelJarSave() {
+        jarStore.cancel();
     }
 
     @JavascriptInterface
