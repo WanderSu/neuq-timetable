@@ -338,7 +338,7 @@ class InitializeApp(
 - 3a 未做：空教室 `RoomParser`、`AcademicRepository`、初始化编排、真实教务样本对拍；`GridParser` 保留每条 `TaskActivity`，不按 `name|code` 合并；`ExamParser` 的批次选择是纯函数，不发起请求。
 - 3a 仍未验证：真实教务首页、课表、成绩列序、考试批次与页面结构；只证明合成样本与旧 JS 语义一致。
 - 3a 未发起真实教务请求，未使用真实账号、密码或 Cookie；未发起真实 CAS 请求，未在设备上登录。
-- **3b 已实施**：新增 `feature/auth` 的 `LoginScreen.kt`、`LoginViewModel.kt`、`LoginUiState.kt`，`ShellActivity` 启动后直接进入原生登录页；ViewModel 只依赖 `AuthRepository` 与 `SettingsRepository`，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，网络线程切换仍在 `AuthRepositoryImpl`。界面提供学号 / 密码、密码显隐、回车提交、空值校验、加载禁用与重复提交保护；`LoginFailureKind` 六类分别显示中文提示，成功后清空密码并显示“登录成功”，不伪造课表 / 成绩 / 考试已同步。新增 `LoginViewModelTest` 11 条；全量 JVM 243 条通过（25 个测试类，0 失败 0 跳过）。浅色 / 深色预览使用同一 `NeuqTheme` 与设计令牌。
+- **3b 已实施**：新增 `feature/auth` 的 `LoginScreen.kt`、`LoginViewModel.kt`、`LoginUiState.kt`，`ShellActivity` 启动后直接进入原生登录页；ViewModel 只依赖 `AuthRepository` 与 `SettingsRepository`，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，网络线程切换仍在 `AuthRepositoryImpl`。界面提供学号 / 密码、密码显隐、回车提交、空值校验、加载禁用与重复提交保护；`LoginFailureKind` 六类分别显示中文提示，成功后清空密码并显示“登录成功”，不伪造课表 / 成绩 / 考试已同步；仓储契约之外的意外异常显示独立通用提示，不伪装成网络错误。新增 `LoginViewModelTest` 14 条；全量 JVM 246 条通过（25 个测试类，0 失败 0 跳过）。浅色 / 深色预览使用同一 `NeuqTheme` 与设计令牌。
 - 3b 未实现：`InitRepository` / `InitCoordinator` / 初始化状态机、课表成绩考试同步、静默重登、密码持久化、退出登录与主界面切换；这些留给后续轮次。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等用户真机登录确认后再核对。
 - 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。

@@ -51,7 +51,7 @@ object AppGraph {
 
     val examRepository: ExamRepository by lazy { RoomExamRepository(database.exams()) }
 
-    /* 认证只暴露领域契约；Cookie 落在 jar_v2，密码记忆与首启编排留给 3b。 */
+    /* 认证只暴露领域契约；原生登录 UI 已在 3b 接入，密码记忆与首启编排留给后续阶段。 */
     private val cookieJar: PersistentCookieJar by lazy {
         PersistentCookieJar(SecureStoreCookieStorage(requireContext()))
     }

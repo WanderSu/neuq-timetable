@@ -8,6 +8,7 @@ import com.neuq.tt.domain.model.SessionState
 import com.neuq.tt.domain.model.ThemeMode
 import com.neuq.tt.domain.repository.AuthRepository
 import com.neuq.tt.domain.repository.SettingsRepository
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.delay
@@ -44,11 +45,16 @@ class LoginViewModelTest {
         var loginCalls = 0
         var lastStudentId: String? = null
         var lastPassword: String? = null
+        var nextFailure: Throwable? = null
 
         override suspend fun login(studentId: String, password: String): LoginOutcome {
             loginCalls++
             lastStudentId = studentId
             lastPassword = password
+            nextFailure?.let { failure ->
+                nextFailure = null
+                throw failure
+            }
             if (delayMillis > 0) {
                 delay(delayMillis)
             }
@@ -139,6 +145,7 @@ class LoginViewModelTest {
             val state = vm.state.value
             assertThat(state.success).isFalse()
             assertThat(state.loading).isFalse()
+            assertThat(state.unexpectedError).isFalse()
             assertThat(state.failureKind).isEqualTo(kind)
             assertThat(state.error).isEqualTo(expectedMessage)
             assertThat(auth.loginCalls).isEqualTo(1)
@@ -173,6 +180,65 @@ class LoginViewModelTest {
     @Test
     fun `安全存储失败显示明确提示`() {
         assertFailure(LoginFailureKind.STORAGE, "本地安全存储失败，请稍后重试")
+    }
+
+    @Test
+    fun `意外异常显示通用错误而不是网络错误`() = runTest(dispatcher) {
+        val auth = FakeAuth(LoginOutcome.Success)
+        auth.nextFailure = IllegalStateException("boom")
+        val vm = LoginViewModel(auth, FakeSettings())
+
+        vm.enter()
+        vm.onEvent(LoginEvent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.state.value
+        assertThat(state.loading).isFalse()
+        assertThat(state.success).isFalse()
+        assertThat(state.unexpectedError).isTrue()
+        assertThat(state.failureKind).isNull()
+        assertThat(state.error).isEqualTo("登录暂时无法完成，请稍后重试。")
+        assertThat(state.error).isNotEqualTo("网络连接失败，请检查网络后重试")
+    }
+
+    @Test
+    fun `意外异常后可以再次登录`() = runTest(dispatcher) {
+        val auth = FakeAuth(LoginOutcome.Success)
+        auth.nextFailure = IllegalStateException("boom")
+        val vm = LoginViewModel(auth, FakeSettings())
+
+        vm.enter()
+        vm.onEvent(LoginEvent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.state.value.loading).isFalse()
+        assertThat(vm.state.value.unexpectedError).isTrue()
+
+        vm.onEvent(LoginEvent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.state.value
+        assertThat(auth.loginCalls).isEqualTo(2)
+        assertThat(state.loading).isFalse()
+        assertThat(state.success).isTrue()
+        assertThat(state.unexpectedError).isFalse()
+        assertThat(state.error).isNull()
+    }
+
+    @Test
+    fun `取消异常不转换成登录失败`() = runTest(dispatcher) {
+        val auth = FakeAuth(LoginOutcome.Success)
+        auth.nextFailure = CancellationException("test-cancel")
+        val vm = LoginViewModel(auth, FakeSettings())
+
+        vm.enter()
+        vm.onEvent(LoginEvent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        val state = vm.state.value
+        assertThat(state.unexpectedError).isFalse()
+        assertThat(state.failureKind).isNull()
+        assertThat(state.error).isNull()
+        assertThat(state.success).isFalse()
     }
 
     @Test

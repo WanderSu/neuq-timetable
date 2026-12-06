@@ -43,6 +43,7 @@ class LoginViewModel(
                     studentId = event.value,
                     studentIdError = null,
                     error = null,
+                    unexpectedError = false,
                     failureKind = null,
                 )
             }
@@ -51,6 +52,7 @@ class LoginViewModel(
                     password = event.value,
                     passwordError = null,
                     error = null,
+                    unexpectedError = false,
                     failureKind = null,
                 )
             }
@@ -73,6 +75,7 @@ class LoginViewModel(
                     studentIdError = studentIdError,
                     passwordError = passwordError,
                     error = null,
+                    unexpectedError = false,
                     failureKind = null,
                 )
             }
@@ -84,6 +87,7 @@ class LoginViewModel(
                 loading = true,
                 success = false,
                 error = null,
+                unexpectedError = false,
                 failureKind = null,
                 studentIdError = null,
                 passwordError = null,
@@ -96,8 +100,17 @@ class LoginViewModel(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (failure: Exception) {
-                /* 仓储契约本应返回分类结果；这里兜底，避免 UI 因实现异常而崩溃。 */
-                LoginOutcome.Failure(LoginFailureKind.NETWORK)
+                /* 仓储契约之外的意外异常：只显示通用提示，不伪装成 NETWORK，也不输出异常细节。 */
+                _state.update { latest ->
+                    latest.copy(
+                        loading = false,
+                        success = false,
+                        error = UNEXPECTED_ERROR_MESSAGE,
+                        unexpectedError = true,
+                        failureKind = null,
+                    )
+                }
+                return@launch
             }
 
             _state.update { latest ->
@@ -106,6 +119,7 @@ class LoginViewModel(
                         loading = false,
                         success = true,
                         error = null,
+                        unexpectedError = false,
                         failureKind = null,
                         password = "",
                     )
@@ -113,6 +127,7 @@ class LoginViewModel(
                         loading = false,
                         success = false,
                         error = messageFor(outcome.kind),
+                        unexpectedError = false,
                         failureKind = outcome.kind,
                     )
                 }
@@ -127,5 +142,9 @@ class LoginViewModel(
         LoginFailureKind.PROTOCOL_CHANGED -> "认证页面发生变化，暂时无法登录"
         LoginFailureKind.NETWORK -> "网络连接失败，请检查网络后重试"
         LoginFailureKind.STORAGE -> "本地安全存储失败，请稍后重试"
+    }
+
+    private companion object {
+        const val UNEXPECTED_ERROR_MESSAGE = "登录暂时无法完成，请稍后重试。"
     }
 }

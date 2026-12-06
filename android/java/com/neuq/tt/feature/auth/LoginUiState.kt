@@ -17,6 +17,8 @@ data class LoginUiState(
     val loading: Boolean = false,
     val success: Boolean = false,
     val error: String? = null,
+    /** 仓储契约之外的意外异常；与六类 [LoginFailureKind] 分开，避免伪装成网络错误。 */
+    val unexpectedError: Boolean = false,
     val failureKind: LoginFailureKind? = null,
     val studentIdError: String? = null,
     val passwordError: String? = null,
