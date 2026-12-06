@@ -10,7 +10,6 @@ import android.content.pm.PackageManager;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
 
 /**
@@ -41,7 +40,6 @@ public class Notif {
     }
 
     private static void ensureChannel(Context c, String id, String name, String desc) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
 
@@ -82,7 +80,6 @@ public class Notif {
 
     /** 汇总用的低优先级静默渠道。 */
     private static void ensureSummaryChannel(Context c) {
-        if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null || nm.getNotificationChannel(CH_SUMMARY) != null) return;
         NotificationChannel ch = new NotificationChannel(CH_SUMMARY, "提醒汇总",
@@ -116,21 +113,18 @@ public class Notif {
     static boolean ready(Context c) {
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return false;
-        if (Build.VERSION.SDK_INT >= 24 && !nm.areNotificationsEnabled()) return false;
-        if (Build.VERSION.SDK_INT >= 33) {
-            try {
-                if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
-                    != PackageManager.PERMISSION_GRANTED) {
-                    return false;
-                }
-            } catch (Exception ignored) {}
-        }
+        if (!nm.areNotificationsEnabled()) return false;
+        try {
+            if (c.checkSelfPermission("android.permission.POST_NOTIFICATIONS")
+                != PackageManager.PERMISSION_GRANTED) {
+                return false;
+            }
+        } catch (Exception ignored) {}
         return true;
     }
 
     /** 指定渠道是否还开着（用户在系统设置里关掉渠道时这里为 false）。 */
     static boolean channelOn(Context c, String channel) {
-        if (Build.VERSION.SDK_INT < 26) return true;
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(channel);
         return ch != null && ch.getImportance() != NotificationManager.IMPORTANCE_NONE;
@@ -144,15 +138,9 @@ public class Notif {
         }
         Intent open = new Intent(c, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int pf = PendingIntent.FLAG_UPDATE_CURRENT
-            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        int pf = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi = PendingIntent.getActivity(c, 1000 + id, open, pf);
-        Notification.Builder b;
-        if (Build.VERSION.SDK_INT >= 26) {
-            b = new Notification.Builder(c, channel);
-        } else {
-            b = new Notification.Builder(c);
-        }
+        Notification.Builder b = new Notification.Builder(c, channel);
         b.setSmallIcon(R.drawable.ic_stat_class)
             .setContentTitle(title)
             .setContentText(text)
@@ -164,12 +152,6 @@ public class Notif {
             .setVisibility(Notification.VISIBILITY_PUBLIC)
             .setContentIntent(pi);
         if (CH.equals(channel)) b.setGroup(GROUP);
-        if (Build.VERSION.SDK_INT < 26) {
-            /* Android 8 以下没有渠道，声音/震动要挂在通知自身，否则同样静默。 */
-            b.setPriority(Notification.PRIORITY_HIGH);
-            b.setDefaults(Notification.DEFAULT_SOUND | Notification.DEFAULT_VIBRATE);
-            b.setVibrate(new long[]{0, 300, 200, 300});
-        }
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         try {
             nm.notify(id, b.build());
@@ -184,8 +166,6 @@ public class Notif {
      * 汇总不带声音，否则会重复响铃。
      */
     private static void maybeSummary(Context c, String channel) {
-        /* 汇总用渠道构造器（API 26 起才有）；低版本没有渠道，也就不需要折叠条。 */
-        if (Build.VERSION.SDK_INT < 26) return;
         ensureSummaryChannel(c);
         NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
         if (nm == null) return;
@@ -202,8 +182,7 @@ public class Notif {
 
         Intent open = new Intent(c, MainActivity.class);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        int pf = PendingIntent.FLAG_UPDATE_CURRENT
-            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        int pf = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi = PendingIntent.getActivity(c, 2000, open, pf);
         Notification.Builder b = new Notification.Builder(c, channel);
         b.setSmallIcon(R.drawable.ic_stat_class)
@@ -214,11 +193,7 @@ public class Notif {
             .setGroupSummary(true)
             .setCategory(Notification.CATEGORY_REMINDER)
             .setContentIntent(pi);
-        if (Build.VERSION.SDK_INT >= 26) {
-            b.setChannelId(CH_SUMMARY);
-        } else {
-            b.setDefaults(0);
-        }
+        b.setChannelId(CH_SUMMARY);
         try {
             nm.notify(SUMMARY_ID, b.build());
         } catch (Exception ignored) {}

@@ -5,7 +5,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -102,8 +101,7 @@ public class ExamReminders {
                                String title, String text, boolean exact) {
         Intent in = new Intent(ctx, ReminderReceiver.class);
         in.putExtra("kind", "exam").putExtra("title", title).putExtra("text", text).putExtra("code", code);
-        int pf = PendingIntent.FLAG_UPDATE_CURRENT
-            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        int pf = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
         PendingIntent pi;
         try {
             pi = PendingIntent.getBroadcast(ctx, code, in, pf);
@@ -113,24 +111,14 @@ public class ExamReminders {
         }
         try {
             if (exact) {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
-                }
-            } else if (Build.VERSION.SDK_INT >= 23) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             } else {
-                am.set(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             }
             return true;
         } catch (SecurityException e) {
             try {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } else {
-                    am.set(AlarmManager.RTC_WAKEUP, at, pi);
-                }
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
                 WidgetTrace.add(ctx, "exam.reminders", "exactDenied code=" + code);
                 return true;
             } catch (Exception ignored) {
@@ -159,8 +147,7 @@ public class ExamReminders {
     private static void cancelCode(Context ctx, AlarmManager am, int code) {
         if (code < 0) return;
         Intent in = new Intent(ctx, ReminderReceiver.class);
-        int pf = PendingIntent.FLAG_NO_CREATE
-            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        int pf = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
         try {
             PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in, pf);
             if (pi == null) return;

@@ -2,7 +2,8 @@ package com.neuq.tt;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.security.KeyPairGeneratorSpec;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
 import android.util.Base64;
 
 import java.math.BigInteger;
@@ -121,19 +122,12 @@ final class SecureStore {
             KeyStore.PrivateKeyEntry e = (KeyStore.PrivateKeyEntry) ks.getEntry(ALIAS, null);
             return new KeyPair(e.getCertificate().getPublicKey(), e.getPrivateKey());
         }
-        Calendar start = Calendar.getInstance();
-        Calendar end = Calendar.getInstance();
-        end.add(Calendar.YEAR, 20);
-        KeyPairGeneratorSpec spec = new KeyPairGeneratorSpec.Builder(c)
-            .setAlias(ALIAS)
-            .setKeySize(2048)
-            .setSubject(new X500Principal("CN=NEUQ Secure Store"))
-            .setSerialNumber(BigInteger.valueOf(1))
-            .setStartDate(start.getTime())
-            .setEndDate(end.getTime())
-            .build();
         KeyPairGenerator kg = KeyPairGenerator.getInstance("RSA", "AndroidKeyStore");
-        kg.initialize(spec);
+        kg.initialize(new KeyGenParameterSpec.Builder(
+                ALIAS, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+            .setKeySize(2048)
+            .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_RSA_PKCS1)
+            .build());
         return kg.generateKeyPair();
     }
 

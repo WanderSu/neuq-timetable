@@ -251,7 +251,7 @@ public class Bridge {
         try {
             CookieManager cm = CookieManager.getInstance();
             cm.removeAllCookies(null);
-            if (Build.VERSION.SDK_INT >= 21) cm.flush();
+            cm.flush();
         } catch (Exception ignored) {}
         WidgetTrace.add(ctx, "security.logout", "cookie+password cleared; timetable kept");
     }
@@ -281,8 +281,8 @@ public class Bridge {
         try {
             CookieManager cm = CookieManager.getInstance();
             cm.removeAllCookies(null);
-            if (Build.VERSION.SDK_INT >= 21) cm.flush();
-            if (Build.VERSION.SDK_INT >= 21) WebStorage.getInstance().deleteAllData();
+            cm.flush();
+            WebStorage.getInstance().deleteAllData();
         } catch (Exception ignored) {}
         web.post(new Runnable() {
             public void run() {
@@ -339,7 +339,7 @@ public class Bridge {
 
     @JavascriptInterface
     public void requestNotifPermission() {
-        if (Build.VERSION.SDK_INT < 33 || !(ctx instanceof Activity)) return;
+        if (!(ctx instanceof Activity)) return;
         Activity a = (Activity) ctx;
         if (a.checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1001);
@@ -348,7 +348,6 @@ public class Bridge {
 
     @JavascriptInterface
     public boolean isIgnoringBatteryOptimizations() {
-        if (Build.VERSION.SDK_INT < 23) return true;
         try {
             PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
             return pm != null && pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
@@ -358,7 +357,6 @@ public class Bridge {
 
     @JavascriptInterface
     public void requestIgnoreBatteryOptimizations() {
-        if (Build.VERSION.SDK_INT < 23) return;
         if (!(ctx instanceof Activity)) return;
         final Activity a = (Activity) ctx;
         a.runOnUiThread(new Runnable() {
@@ -450,41 +448,24 @@ public class Bridge {
     public String notifStatus() {
         JSONObject o = new JSONObject();
         try {
-            boolean enabled = true;
-            if (Build.VERSION.SDK_INT >= 24) {
-                android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                enabled = nm != null && nm.areNotificationsEnabled();
-            }
-            o.put("enabled", enabled);
-            boolean postGranted = true;
-            if (Build.VERSION.SDK_INT >= 33) {
-                postGranted = ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
-            }
+            android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+            o.put("enabled", nm != null && nm.areNotificationsEnabled());
+            boolean postGranted = ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED;
             o.put("postGranted", postGranted);
-            boolean exactAlarm = true;
-            if (Build.VERSION.SDK_INT >= 31) {
-                android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-                exactAlarm = am != null && am.canScheduleExactAlarms();
-            }
-            o.put("exactAlarm", exactAlarm);
-            if (Build.VERSION.SDK_INT >= 26) {
-                android.app.NotificationManager nm = (android.app.NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-                android.app.NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(Notif.CH);
-                android.app.NotificationChannel chExam = nm == null ? null : nm.getNotificationChannel(Notif.CH_EXAM);
-                o.put("classChannel", ch != null ? ch.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
-                o.put("examChannel", chExam != null ? chExam.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
-                /* 声音 / 震动 / 横幅全部由渠道决定，把真实值回传给设置页，免得用户以为「授权了就会响」。 */
-                o.put("classImportance", ch == null ? -1 : ch.getImportance());
-                o.put("classChannelId", Notif.CH);
-                o.put("examImportance", chExam == null ? -1 : chExam.getImportance());
-                o.put("classSound", ch == null || ch.getSound() != null);
-                o.put("classVibrate", ch != null && ch.shouldVibrate());
-                if (nm != null) {
-                    o.put("dnd", nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
-                }
-            } else {
-                o.put("classChannel", true);
-                o.put("examChannel", true);
+            android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+            o.put("exactAlarm", am != null && am.canScheduleExactAlarms());
+            android.app.NotificationChannel ch = nm == null ? null : nm.getNotificationChannel(Notif.CH);
+            android.app.NotificationChannel chExam = nm == null ? null : nm.getNotificationChannel(Notif.CH_EXAM);
+            o.put("classChannel", ch != null ? ch.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
+            o.put("examChannel", chExam != null ? chExam.getImportance() != android.app.NotificationManager.IMPORTANCE_NONE : true);
+            /* 声音 / 震动 / 横幅全部由渠道决定，把真实值回传给设置页，免得用户以为「授权了就会响」。 */
+            o.put("classImportance", ch == null ? -1 : ch.getImportance());
+            o.put("classChannelId", Notif.CH);
+            o.put("examImportance", chExam == null ? -1 : chExam.getImportance());
+            o.put("classSound", ch == null || ch.getSound() != null);
+            o.put("classVibrate", ch != null && ch.shouldVibrate());
+            if (nm != null) {
+                o.put("dnd", nm.getCurrentInterruptionFilter() != android.app.NotificationManager.INTERRUPTION_FILTER_ALL);
             }
             o.put("sdk", Build.VERSION.SDK_INT);
         } catch (Exception ignored) {}
@@ -519,8 +500,8 @@ public class Bridge {
             return;
         }
         final Activity a = (Activity) ctx;
-        if (Build.VERSION.SDK_INT >= 23 && (a.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED
-            || a.checkSelfPermission("android.permission.WRITE_CALENDAR") != PackageManager.PERMISSION_GRANTED)) {
+        if (a.checkSelfPermission("android.permission.READ_CALENDAR") != PackageManager.PERMISSION_GRANTED
+            || a.checkSelfPermission("android.permission.WRITE_CALENDAR") != PackageManager.PERMISSION_GRANTED) {
             calPending = json;
             a.runOnUiThread(new Runnable() {
                 public void run() {
@@ -577,14 +558,8 @@ public class Bridge {
             public void run() {
                 try {
                     Intent i = new Intent();
-                    if (Build.VERSION.SDK_INT >= 26) {
-                        i.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-                        i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
-                    } else {
-                        i.setAction("android.settings.APP_NOTIFICATION_SETTINGS");
-                        i.putExtra("app_package", ctx.getPackageName());
-                        i.putExtra("app_uid", ctx.getApplicationInfo().uid);
-                    }
+                    i.setAction(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
                     a.startActivity(i);
                 } catch (Exception e) {
                     try {
@@ -760,7 +735,7 @@ public class Bridge {
     /** 拉起系统安装器；没允许「安装未知应用」时先跳去授权页，回来再点一次。 */
     private void installApk(File apk) {
         try {
-            if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            if (!ctx.getPackageManager().canRequestPackageInstalls()) {
                 Intent s = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES);
                 s.setData(Uri.parse("package:" + ctx.getPackageName()));
                 s.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -787,14 +762,10 @@ public class Bridge {
         a.runOnUiThread(new Runnable() {
             public void run() {
                 try {
-                    if (Build.VERSION.SDK_INT >= 26) {
-                        Intent i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
-                        i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
-                        i.putExtra(Settings.EXTRA_CHANNEL_ID, channel);
-                        a.startActivity(i);
-                    } else {
-                        openNotifSettings();
-                    }
+                    Intent i = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS);
+                    i.putExtra(Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+                    i.putExtra(Settings.EXTRA_CHANNEL_ID, channel);
+                    a.startActivity(i);
                 } catch (Exception e) {
                     openNotifSettings();
                 }
@@ -809,15 +780,9 @@ public class Bridge {
         a.runOnUiThread(new Runnable() {
             public void run() {
                 try {
-                    if (Build.VERSION.SDK_INT >= 31) {
-                        Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
-                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
-                        a.startActivity(i);
-                    } else {
-                        Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                        i.setData(Uri.parse("package:" + ctx.getPackageName()));
-                        a.startActivity(i);
-                    }
+                    Intent i = new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM);
+                    i.setData(Uri.parse("package:" + ctx.getPackageName()));
+                    a.startActivity(i);
                 } catch (Exception e) {
                     try {
                         Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);

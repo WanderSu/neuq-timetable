@@ -5,7 +5,6 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -162,9 +161,8 @@ public class Reminders {
         return o.toString();
     }
 
-    /** Android 12+ 精确闹钟是否可用；低于 12 直接视为可用。 */
+    /** 精确闹钟是否可用（用户在系统设置里收回权限时为 false）。 */
     static boolean canExact(Context ctx) {
-        if (Build.VERSION.SDK_INT < 31) return true;
         try {
             AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
             return am != null && am.canScheduleExactAlarms();
@@ -188,25 +186,15 @@ public class Reminders {
                 return 2;
             }
             if (exact) {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } else {
-                    am.setExact(AlarmManager.RTC_WAKEUP, at, pi);
-                }
-            } else if (Build.VERSION.SDK_INT >= 23) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             } else {
-                am.set(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             }
             return 1;
         } catch (SecurityException e) {
             /* 精确闹钟被系统拒绝：明确退到不精确，至少还能响，并留痕。 */
             try {
-                if (Build.VERSION.SDK_INT >= 23) {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-                } else {
-                    am.set(AlarmManager.RTC_WAKEUP, at, pi);
-                }
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
                 WidgetTrace.add(ctx, "reminders.exactDenied", "code=" + code);
                 return 1;
             } catch (Exception ignored) {
@@ -222,8 +210,6 @@ public class Reminders {
     private static boolean armAlt(Context ctx, AlarmManager am, int code, long at,
                                   String title, String text) {
         if (code < 0) return false;
-        /* 备份闹钟只为绕 Doze 节流，API 23 以下没有这个方法，也就不需要备份。 */
-        if (Build.VERSION.SDK_INT < 23) return false;
         PendingIntent pi = pi(ctx, code, "class", at, title, text);
         if (pi == null) return false;
         try {
@@ -245,11 +231,7 @@ public class Reminders {
         PendingIntent pi = pi(ctx, code, "warm", at, title, text);
         if (pi == null) return false;
         try {
-            if (Build.VERSION.SDK_INT >= 23) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-            } else {
-                am.set(AlarmManager.RTC_WAKEUP, at, pi);
-            }
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             return true;
         } catch (Exception e) {
             WidgetTrace.add(ctx, "reminders.warmSet", "FAIL code=" + code + " " + e);
@@ -258,8 +240,7 @@ public class Reminders {
     }
 
     private static int pf() {
-        return PendingIntent.FLAG_UPDATE_CURRENT
-            | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0);
+        return PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
     }
 
     private static PendingIntent pi(Context ctx, int code, String kind, long at,
@@ -302,8 +283,7 @@ public class Reminders {
         in.setAction(ACT);
         try {
             PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
-                PendingIntent.FLAG_NO_CREATE
-                    | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
             if (pi == null) return;
             am.cancel(pi);
             pi.cancel();
@@ -315,8 +295,7 @@ public class Reminders {
         Intent in = new Intent(ctx, ReminderReceiver.class);
         try {
             PendingIntent pi = PendingIntent.getBroadcast(ctx, code, in,
-                PendingIntent.FLAG_NO_CREATE
-                    | (Build.VERSION.SDK_INT >= 23 ? PendingIntent.FLAG_IMMUTABLE : 0));
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
             if (pi == null) return;
             am.cancel(pi);
             pi.cancel();

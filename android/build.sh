@@ -102,7 +102,7 @@ mkdir -p out/classes out/gen
 "$AAPT2" link -o base.apk -I "$(npath "$AJ")" --manifest "$MANIFEST" res.zip -A assets --auto-add-overlay --java out/gen
 "$JAVA_BIN" -jar "$(npath "$ECJ")" -source 8 -target 8 -bootclasspath "$(npath "$AJ")" \
   -proc:none -d out/classes out/gen/com/neuq/tt/R.java java/com/neuq/tt/*.java
-"$D8" --min-api 21 --lib "$(npath "$AJ")" --output out out/classes/com/neuq/tt/*.class
+"$D8" --min-api 33 --lib "$(npath "$AJ")" --output out out/classes/com/neuq/tt/*.class
 
 # 把 classes.dex 塞进 aapt2 产出的 base.apk；没有 zip 命令时用 python 兜底
 if command -v zip >/dev/null 2>&1; then
