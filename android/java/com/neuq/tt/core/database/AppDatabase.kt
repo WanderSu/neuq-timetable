@@ -10,6 +10,7 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Upsert
 import androidx.room.migration.Migration
+import androidx.room.withTransaction
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
@@ -63,6 +64,19 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun exams(): ExamDao
     abstract fun manualChanges(): ManualChangeDao
     abstract fun hiddenCells(): HiddenCellDao
+
+    /**
+     * 核心同步的写库边界：学期激活与课程整批替换必须在同一个事务里。
+     * 任一步失败都回滚，不留下「学期已换、课程还是旧学期」的半截状态。
+     */
+    suspend fun replaceActiveTerm(term: TermEntity, courses: List<CourseEntity>) {
+        withTransaction {
+            terms().upsert(term.copy(active = false))
+            terms().clearActive()
+            terms().markActive(term.id)
+            courses().replaceTerm(term.id, courses)
+        }
+    }
 
     companion object {
         const val NAME = "neuq.db"

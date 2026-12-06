@@ -16,7 +16,7 @@ import kotlinx.coroutines.flow.map
  * Room 版课表仓储。
  *
  * 没有激活学期时吐 `TimetableSnapshot.EMPTY`（界面显示空课表），
- * 有学期时把该学期的课程流合并成快照。阶段 2 不接网络，`refresh()` 是空实现。
+ * 有学期时把该学期的课程流合并成快照。阶段 3c 的网络同步由 InitRepository 负责，`refresh()` 保持空实现。
  */
 class RoomTimetableRepository(
     private val termDao: TermDao,
@@ -40,7 +40,7 @@ class RoomTimetableRepository(
         }
 
     override suspend fun refresh() {
-        /* 阶段 4 接教务同步；现在保持空实现，避免界面误以为「已同步」 */
+        /* 阶段 3c 的网络同步走 InitRepository；这里保持空实现，避免界面误以为「已同步」。 */
     }
 
     /** 供页面选择学期用；阶段 5 的学期切换会调它。 */

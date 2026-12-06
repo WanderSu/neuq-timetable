@@ -69,9 +69,9 @@ com.neuq.tt
 ├── data
 │   ├── repository/{TimetableRepositoryImpl.kt, GradeRepositoryImpl.kt, ExamRepositoryImpl.kt, ClassroomRepositoryImpl.kt, SettingsRepositoryImpl.kt, AuthRepositoryImpl.kt, InitRepositoryImpl.kt}
 │   ├── remote/{AcademicParseException.kt, HtmlText.kt, HomeParser.kt, SemesterParser.kt, GridParser.kt, GradeParser.kt, ExamParser.kt, RoomParser.kt}
-│   └── local/{InitCoordinator.kt, WidgetSnapshotWriter.kt, PrefsBridge.kt}
+│   └── local/{WidgetSnapshotWriter.kt, PrefsBridge.kt}
 ├── feature
-│   ├── init/{InitScreen.kt, InitViewModel.kt, InitUiState.kt}      # 首启闸门：登录 + 首次同步 + 失败重试
+│   ├── init/{BootstrapViewModel.kt, InitScreen.kt}      # 首启闸门：登录 + 首次同步 + 失败重试
 │   ├── timetable/{TimetableScreen.kt, TimetableViewModel.kt, TimetableUiState.kt, CourseDetailSheet.kt}
 │   ├── classroom/{ClassroomScreen.kt, ClassroomViewModel.kt}
 │   ├── grades/{GradesScreen.kt, GradesViewModel.kt, TrendChart.kt, TargetGpaCard.kt}
@@ -85,9 +85,9 @@ com.neuq.tt
     └── export/{IcsWriter.kt, ShareImage.kt, UpdateInstaller.kt, FileProvider.kt}
 ```
 
-> 当前已落地（66 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{auth,timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`platform/reminder` 等目录在后续阶段按计划补，未落地前本节即目标态。
+> 当前已落地（71 个 `.kt` + 26 个 `.java`）：`core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{auth,init,timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt` 与旧 Java 类并存。`platform/reminder` 等目录在后续阶段按计划补，未落地前本节即目标态。
 
-**为什么暂时不分多模块**：当前 92 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
+**为什么暂时不分多模块**：当前 97 个源码文件、页面数还在增加，拆 module 只会增加构建与版本管理成本。用包边界 + 依赖方向约束（`tools/arch-check.sh` 已在 CI 守）即可获得同样的收益，等代码量过万行再拆。
 
 ## 4. 状态与事件契约
 
@@ -131,11 +131,14 @@ class TimetableViewModel(repo: TimetableRepository, settings: SettingsRepository
 
 ## 5. 导航
 
+阶段 3c 的实际入口是 `ShellActivity` 的根状态闸门，`AppNavHost` 只在 `TIMETABLE` 目的地挂载：
+
 ```
-AppNavHost
-├── init                      （首启闸门：登录 + 首次同步 + 失败重试，见 INITIALIZATION.md 第 2–4 节）
-├── login                     （初始化完成后会话失效时才出现，不重跑首次同步）
-└── main（Scaffold + NavigationBar）
+ShellActivity
+├── SPLASH        （读取本地初始化状态）
+├── LOGIN         （原生 CAS 登录页）
+├── INITIALIZE    （首次同步 / 续跑 / 失败重试）
+└── TIMETABLE → AppNavHost（Scaffold + NavigationBar）
     ├── timetable             tab 1
     ├── classroom             tab 2
     ├── grades                tab 3
@@ -149,7 +152,7 @@ AppNavHost
 - 五个 tab 用 `NavHost` 的同一层目的地，`popUpTo(startDestination)` + `saveState`，保留各 tab 的滚动位置。
 - 「外观设置」保持现在的产品形态：**上方固定课表缩略预览，下方可滚动的设置项**，预览复用同一个 `Compose` 组件（`AppearancePreview`）而不是另画一套。
 - 返回键语义与当前一致：二级页优先关闭（交给 `NavController` 的 `popBackStack`），退到 tab 根再退出应用。
-- **`init` 是独立闸门，不是登录页的别名**：它承担「首次登录 + 首轮同步 + 逐项失败重试」，成功后不再回到这里；而 `login` 只在会话失效且静默重登失败时出现，登录完直接回原页面，不重跑全量同步。
+- **首启闸门不是登录页的别名**：`INITIALIZE` 承担「登录成功后的首轮核心同步 + 失败重试」，成功后不再回到这里；会话失效后 `relogin()` 只切回 `LOGIN`，不自动登录、不读取保存的密码。
 - 闸门的判定不看导航参数，只看 `InitRepository.state`（DataStore 的 `init.*` 与库内实际数据，见 `INITIALIZATION.md` 第 2 节），避免「用户杀进程后卡在空课表」。
 
 ## 6. 设计系统映射（把现有 CSS 变量搬成 Compose 令牌）

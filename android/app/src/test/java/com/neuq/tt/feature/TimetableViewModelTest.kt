@@ -3,13 +3,20 @@ package com.neuq.tt.feature
 import com.google.common.truth.Truth.assertThat
 import com.neuq.tt.domain.model.AppSettings
 import com.neuq.tt.domain.model.Course
+import com.neuq.tt.domain.model.InitState
+import com.neuq.tt.domain.model.SyncFailureKind
+import com.neuq.tt.domain.model.SyncResult
+import com.neuq.tt.domain.model.SyncStep
 import com.neuq.tt.domain.model.Term
 import com.neuq.tt.domain.model.ThemeMode
 import com.neuq.tt.domain.model.TimetableSnapshot
+import com.neuq.tt.domain.repository.InitRepository
 import com.neuq.tt.domain.repository.SettingsRepository
 import com.neuq.tt.domain.repository.TimetableRepository
+import com.neuq.tt.feature.timetable.TimetableBannerAction
 import com.neuq.tt.feature.timetable.TimetableEvent
 import com.neuq.tt.feature.timetable.TimetableViewModel
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -55,6 +62,21 @@ class TimetableViewModelTest {
         override val snapshot: Flow<TimetableSnapshot> = flow { emit(fixed) }
         override suspend fun refresh() {
             refreshCount++
+        }
+    }
+
+    private class FakeInit : InitRepository {
+        override val state: Flow<InitState> = MutableStateFlow(InitState.INITIALIZED)
+        var refreshCalls = 0
+        var nextResult: SyncResult = SyncResult.Success
+        var gate: CompletableDeferred<Unit>? = null
+
+        override suspend fun initialize(): SyncResult = SyncResult.Success
+
+        override suspend fun refreshTimetable(): SyncResult {
+            refreshCalls++
+            gate?.await()
+            return nextResult
         }
     }
 
@@ -129,11 +151,103 @@ class TimetableViewModelTest {
     }
 
     @Test
-    fun `refresh 会调用仓储一次`() = runTest(dispatcher) {
+    fun `冷启动只读 Room 不自动发起同步`() = runTest(dispatcher) {
         val repo = FakeTimetable(TimetableSnapshot.EMPTY)
-        TimetableViewModel(repo, FakeSettings())
+        val init = FakeInit()
+        TimetableViewModel(repo, FakeSettings(), init)
         dispatcher.scheduler.advanceUntilIdle()
 
-        assertThat(repo.refreshCount).isAtLeast(1)
+        assertThat(repo.refreshCount).isEqualTo(0)
+        assertThat(init.refreshCalls).isEqualTo(0)
+    }
+
+    @Test
+    fun `手动刷新调用初始化仓储并显示成功横幅`() = runTest(dispatcher) {
+        val repo = FakeTimetable(sampleSnapshot())
+        val init = FakeInit()
+        val vm = TimetableViewModel(repo, FakeSettings(), init)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onEvent(TimetableEvent.Refresh)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(init.refreshCalls).isEqualTo(1)
+        assertThat(vm.state.value.syncing).isFalse()
+        assertThat(vm.state.value.banner).isEqualTo("课表已更新")
+    }
+
+    @Test
+    fun `会话过期时显示重新登录而不是密码错误`() = runTest(dispatcher) {
+        val repo = FakeTimetable(sampleSnapshot())
+        val init = FakeInit().apply {
+            nextResult = SyncResult.Failure(SyncFailureKind.SESSION_EXPIRED, SyncStep.SESSION)
+        }
+        val vm = TimetableViewModel(repo, FakeSettings(), init)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onEvent(TimetableEvent.Refresh)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(vm.state.value.banner).isEqualTo("登录状态已失效，请重新登录")
+        assertThat(vm.state.value.bannerAction).isEqualTo(TimetableBannerAction.LOGIN)
+        assertThat(vm.state.value.dayCourses.flatten()).hasSize(2)
+    }
+
+    @Test
+    fun `重复刷新只产生一次同步任务`() = runTest(dispatcher) {
+        val repo = FakeTimetable(sampleSnapshot())
+        val init = FakeInit().apply { gate = CompletableDeferred() }
+        val vm = TimetableViewModel(repo, FakeSettings(), init)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        vm.onEvent(TimetableEvent.Refresh)
+        vm.onEvent(TimetableEvent.Refresh)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(init.refreshCalls).isEqualTo(1)
+        assertThat(vm.state.value.syncing).isTrue()
+
+        init.gate?.complete(Unit)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.state.value.syncing).isFalse()
+    }
+
+    @Test
+    fun `七天都有槽位且跨周课程只在对应周出现`() = runTest(dispatcher) {
+        val settings = FakeSettings()
+        val snapshot = TimetableSnapshot(
+            term = Term(id = "2026-1", name = "2026 秋季学期", week1 = "2026-09-07", totalWeeks = 20),
+            currentWeek = 3,
+            courses = listOf(
+                Course(name = "只在第二周", day = 2, startSlot = 3, span = 1, weeks = setOf(2)),
+                Course(name = "长期课", day = 7, startSlot = 1, span = 1, weeks = setOf(1, 2, 3)),
+            ),
+        )
+        val vm = TimetableViewModel(FakeTimetable(snapshot), settings)
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(vm.state.value.dayCourses).hasSize(7)
+        assertThat(vm.state.value.dayCourses[1]).isEmpty()
+        assertThat(vm.state.value.dayCourses[6].single().name).isEqualTo("长期课")
+
+        vm.onEvent(TimetableEvent.SelectWeek(2))
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.state.value.dayCourses[1].single().name).isEqualTo("只在第二周")
+    }
+
+    @Test
+    fun `同一时间的两门课都保留而不互相覆盖`() = runTest(dispatcher) {
+        val snapshot = TimetableSnapshot(
+            term = Term(id = "2026-1", name = "2026 秋季学期", week1 = "2026-09-07"),
+            currentWeek = 1,
+            courses = listOf(
+                Course(name = "课程 A", day = 1, startSlot = 1, span = 1, weeks = setOf(1)),
+                Course(name = "课程 B", day = 1, startSlot = 1, span = 1, weeks = setOf(1)),
+            ),
+        )
+        val vm = TimetableViewModel(FakeTimetable(snapshot), FakeSettings())
+        dispatcher.scheduler.advanceUntilIdle()
+
+        assertThat(vm.state.value.dayCourses[0].map { it.name }).containsExactly("课程 A", "课程 B")
     }
 }

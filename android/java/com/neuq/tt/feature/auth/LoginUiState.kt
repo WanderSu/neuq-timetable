@@ -30,4 +30,6 @@ sealed interface LoginEvent {
     data class StudentIdChanged(val value: String) : LoginEvent
     data class PasswordChanged(val value: String) : LoginEvent
     data object Submit : LoginEvent
+    /** 会话失效后回到登录页时清掉成功态，保留学号，不保留密码。 */
+    data object Reset : LoginEvent
 }

@@ -56,6 +56,7 @@ private val TABS = listOf(
 fun AppNavHost(
     state: TimetableUiState,
     onEvent: (TimetableEvent) -> Unit,
+    onRelogin: () -> Unit,
     onOpenLegacy: () -> Unit,
 ) {
     val navController = rememberNavController()
@@ -93,7 +94,7 @@ fun AppNavHost(
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.TIMETABLE) {
-                TimetableScreen(state = state, onEvent = onEvent)
+                TimetableScreen(state = state, onEvent = onEvent, onRelogin = onRelogin)
             }
             composable(Routes.CLASSROOM) {
                 PlaceholderScreen("空教室查询", "阶段 4 接教务查询接口后替换这里。")

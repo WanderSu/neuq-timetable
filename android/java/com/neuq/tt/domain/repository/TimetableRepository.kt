@@ -13,6 +13,6 @@ interface TimetableRepository {
     /** 只读快照；实现方负责在同步后推新值。 */
     val snapshot: Flow<TimetableSnapshot>
 
-    /** 主动同步。阶段 1 是空实现（Demo 数据），阶段 4 接教务。 */
+    /** 主动同步入口。阶段 3c 的网络同步由 InitRepository 负责，这里保留仓库级扩展点。 */
     suspend fun refresh()
 }

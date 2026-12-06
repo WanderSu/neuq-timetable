@@ -1,45 +1,102 @@
 package com.neuq.tt
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.viewModels
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
-import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.neuq.tt.core.designsystem.NeuqTheme
+import com.neuq.tt.core.navigation.AppNavHost
+import com.neuq.tt.feature.auth.LoginEvent
 import com.neuq.tt.feature.auth.LoginScreen
 import com.neuq.tt.feature.auth.LoginViewModel
+import com.neuq.tt.feature.init.AppDestination
+import com.neuq.tt.feature.init.BootstrapViewModel
+import com.neuq.tt.feature.init.InitScreen
+import com.neuq.tt.feature.timetable.TimetableViewModel
 
 /**
- * 原生壳入口：阶段 3b 起应用启动后先进原生 CAS 登录页。
+ * 原生壳入口：登录 → 初始化 → 课表主页。
  *
- * 只负责把 [AppGraph.authRepository] 与设置流交给 [LoginViewModel]；
- * 登录成功后的初始化与主界面切换留给后续阶段。旧的 [MainActivity]（WebView + LocalServer）
- * 仍原样保留，但本轮不再从原生入口跳转过去。
+ * 冷启动由 [BootstrapViewModel] 根据 Room + 完成标记决定目的地；已初始化用户
+ * 不重新登录。旧 [MainActivity] 仍保留，作为设置页可进入的旧版 WebView 入口。
  */
 class ShellActivity : ComponentActivity() {
 
-    /* 手写容器只在这里被读到一次：ViewModel 拿到的是接口，不认识具体实现 */
     private val loginViewModel: LoginViewModel by viewModels {
-        object : ViewModelProvider.Factory {
-            @Suppress("UNCHECKED_CAST")
-            override fun <T : ViewModel> create(modelClass: Class<T>): T =
-                LoginViewModel(AppGraph.authRepository, AppGraph.settingsRepository) as T
+        factory { LoginViewModel(AppGraph.authRepository, AppGraph.settingsRepository) }
+    }
+
+    private val bootstrapViewModel: BootstrapViewModel by viewModels {
+        factory { BootstrapViewModel(AppGraph.initRepository, AppGraph.settingsRepository) }
+    }
+
+    private val timetableViewModel: TimetableViewModel by viewModels {
+        factory {
+            TimetableViewModel(
+                AppGraph.timetableRepository,
+                AppGraph.settingsRepository,
+                AppGraph.initRepository,
+            )
         }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContent {
-            val state by loginViewModel.state.collectAsStateWithLifecycle()
-            NeuqTheme(mode = state.themeMode) {
-                LoginScreen(
-                    state = state,
-                    onEvent = loginViewModel::onEvent,
-                )
+            val loginState by loginViewModel.state.collectAsStateWithLifecycle()
+            val bootstrapState by bootstrapViewModel.state.collectAsStateWithLifecycle()
+            val timetableState by timetableViewModel.state.collectAsStateWithLifecycle()
+
+            LaunchedEffect(loginState.success) {
+                if (loginState.success) bootstrapViewModel.onLoginSuccess()
+            }
+            LaunchedEffect(bootstrapState.destination) {
+                if (bootstrapState.destination == AppDestination.LOGIN && loginState.success) {
+                    loginViewModel.onEvent(LoginEvent.Reset)
+                }
+            }
+
+            NeuqTheme(mode = bootstrapState.themeMode) {
+                when (bootstrapState.destination) {
+                    AppDestination.SPLASH -> InitScreen(
+                        state = bootstrapState.copy(syncing = true),
+                        onRetry = bootstrapViewModel::retry,
+                        onRelogin = bootstrapViewModel::relogin,
+                    )
+
+                    AppDestination.LOGIN -> LoginScreen(
+                        state = loginState,
+                        onEvent = loginViewModel::onEvent,
+                    )
+
+                    AppDestination.INITIALIZE -> InitScreen(
+                        state = bootstrapState,
+                        onRetry = bootstrapViewModel::retry,
+                        onRelogin = bootstrapViewModel::relogin,
+                    )
+
+                    AppDestination.TIMETABLE -> AppNavHost(
+                        state = timetableState,
+                        onEvent = timetableViewModel::onEvent,
+                        onRelogin = bootstrapViewModel::relogin,
+                        onOpenLegacy = {
+                            startActivity(Intent(this, MainActivity::class.java))
+                        },
+                    )
+                }
             }
         }
     }
+
+    private inline fun <reified T : ViewModel> factory(crossinline create: () -> T) =
+        object : ViewModelProvider.Factory {
+            @Suppress("UNCHECKED_CAST")
+            override fun <V : ViewModel> create(modelClass: Class<V>): V = create() as V
+        }
 }

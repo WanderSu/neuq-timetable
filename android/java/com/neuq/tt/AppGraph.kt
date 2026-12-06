@@ -8,6 +8,7 @@ import com.neuq.tt.core.network.AuthManager
 import com.neuq.tt.core.network.PersistentCookieJar
 import com.neuq.tt.core.network.SecureStoreCookieStorage
 import com.neuq.tt.data.repository.AuthRepositoryImpl
+import com.neuq.tt.data.repository.InitRepositoryImpl
 import com.neuq.tt.data.repository.RoomExamRepository
 import com.neuq.tt.data.repository.RoomGradeRepository
 import com.neuq.tt.data.repository.RoomTimetableRepository
@@ -15,6 +16,7 @@ import com.neuq.tt.data.repository.SettingsRepositoryImpl
 import com.neuq.tt.domain.repository.AuthRepository
 import com.neuq.tt.domain.repository.ExamRepository
 import com.neuq.tt.domain.repository.GradeRepository
+import com.neuq.tt.domain.repository.InitRepository
 import com.neuq.tt.domain.repository.SettingsRepository
 import com.neuq.tt.domain.repository.TimetableRepository
 
@@ -42,7 +44,7 @@ object AppGraph {
 
     val settingsRepository: SettingsRepository by lazy { SettingsRepositoryImpl(settingsStore) }
 
-    /* 三个业务仓储都落在同一个 Room 库上；阶段 4 接网络后实现换掉，接口保持不变 */
+    /* 三个业务仓储都落在同一个 Room 库上；阶段 3c 的网络同步由 InitRepository 负责，读取接口保持不变 */
     val timetableRepository: TimetableRepository by lazy {
         RoomTimetableRepository(database.terms(), database.courses())
     }
@@ -51,7 +53,7 @@ object AppGraph {
 
     val examRepository: ExamRepository by lazy { RoomExamRepository(database.exams()) }
 
-    /* 认证只暴露领域契约；原生登录 UI 已在 3b 接入，密码记忆与首启编排留给后续阶段。 */
+    /* 认证只暴露领域契约；原生登录 UI 在 3b、首轮初始化在 3c 接入，密码记忆、静默重登与首启清理留给后续阶段。 */
     private val cookieJar: PersistentCookieJar by lazy {
         PersistentCookieJar(SecureStoreCookieStorage(requireContext()))
     }
@@ -60,5 +62,10 @@ object AppGraph {
 
     val authRepository: AuthRepository by lazy {
         AuthRepositoryImpl(AuthManager(academicClient))
+    }
+
+    /* 3c：初始化复用同一 CAS 会话与 HTTP 客户端，业务数据只经 Room 落地。 */
+    val initRepository: InitRepository by lazy {
+        InitRepositoryImpl(authRepository, academicClient, database, settingsStore)
     }
 }

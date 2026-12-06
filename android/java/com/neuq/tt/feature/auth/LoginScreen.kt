@@ -224,7 +224,7 @@ private fun LoginSuccessCard() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "CAS 认证已完成。课表、成绩和考试尚未同步，初始化与主界面将在下一阶段接入。",
+            text = "CAS 认证已完成，正在读取学期与课表。",
             fontSize = 14.sp,
             color = tokens.textSecondary,
             lineHeight = 20.sp,

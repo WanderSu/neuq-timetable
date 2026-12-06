@@ -57,6 +57,17 @@ class LoginViewModel(
                 )
             }
             LoginEvent.Submit -> submit()
+            LoginEvent.Reset -> _state.update {
+                it.copy(
+                    password = "",
+                    passwordError = null,
+                    loading = false,
+                    success = false,
+                    error = null,
+                    unexpectedError = false,
+                    failureKind = null,
+                )
+            }
         }
     }
 
@@ -98,6 +109,7 @@ class LoginViewModel(
             val outcome = try {
                 auth.login(studentId, password)
             } catch (cancelled: CancellationException) {
+                _state.update { it.copy(loading = false) }
                 throw cancelled
             } catch (failure: Exception) {
                 /* 仓储契约之外的意外异常：只显示通用提示，不伪装成 NETWORK，也不输出异常细节。 */

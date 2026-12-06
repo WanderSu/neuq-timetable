@@ -239,6 +239,7 @@ class LoginViewModelTest {
         assertThat(state.failureKind).isNull()
         assertThat(state.error).isNull()
         assertThat(state.success).isFalse()
+        assertThat(state.loading).isFalse()
     }
 
     @Test
@@ -268,5 +269,22 @@ class LoginViewModelTest {
         dispatcher.scheduler.advanceUntilIdle()
 
         assertThat(vm.state.value.themeMode).isEqualTo(ThemeMode.DARK)
+    }
+
+    @Test
+    fun `Reset 清掉成功态和密码但保留学号`() = runTest(dispatcher) {
+        val vm = LoginViewModel(FakeAuth(LoginOutcome.Success), FakeSettings())
+        vm.enter()
+        vm.onEvent(LoginEvent.Submit)
+        dispatcher.scheduler.advanceUntilIdle()
+        assertThat(vm.state.value.success).isTrue()
+
+        vm.onEvent(LoginEvent.Reset)
+
+        val state = vm.state.value
+        assertThat(state.success).isFalse()
+        assertThat(state.password).isEmpty()
+        assertThat(state.studentId).isEqualTo("20230001")
+        assertThat(state.error).isNull()
     }
 }

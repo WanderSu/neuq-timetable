@@ -5,6 +5,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.neuq.tt.domain.model.AppSettings
@@ -29,7 +30,19 @@ class SettingsStore(private val store: DataStore<Preferences>) {
     private object Keys {
         val THEME_MODE = stringPreferencesKey("theme_mode")
         val SELECTED_WEEK = intPreferencesKey("selected_week")
+        val INIT_STATE = stringPreferencesKey("init.state")
+        val INIT_STARTED_AT = longPreferencesKey("init.startedAt")
+        val INIT_COMPLETED_AT = longPreferencesKey("init.completedAt")
+        val INIT_FAILED_STEPS = stringPreferencesKey("init.failedSteps")
+        val SYNC_LAST_AT = longPreferencesKey("sync.lastAt")
+        val SYNC_LAST_RESULT = stringPreferencesKey("sync.lastResult")
     }
+
+    /** 初始化状态判定只需要这两个时间戳；`init.state` 仍是可读的冗余快照。 */
+    data class InitMarkers(
+        val startedAt: Long? = null,
+        val completedAt: Long? = null,
+    )
 
     val settings: Flow<AppSettings> = store.data
         .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
@@ -41,11 +54,55 @@ class SettingsStore(private val store: DataStore<Preferences>) {
             )
         }
 
+    val initMarkers: Flow<InitMarkers> = store.data
+        .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
+        .map { prefs ->
+            InitMarkers(
+                startedAt = prefs[Keys.INIT_STARTED_AT],
+                completedAt = prefs[Keys.INIT_COMPLETED_AT],
+            )
+        }
+
     suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { it[Keys.THEME_MODE] = mode.name }
     }
 
     suspend fun setSelectedWeek(week: Int) {
         store.edit { it[Keys.SELECTED_WEEK] = week }
+    }
+
+    suspend fun markInitStarted(at: Long) {
+        store.edit { prefs ->
+            prefs[Keys.INIT_STARTED_AT] = at
+            prefs[Keys.INIT_STATE] = "INCOMPLETE"
+            prefs[Keys.INIT_FAILED_STEPS] = ""
+        }
+    }
+
+    /** 完成标记只写第一次；后续手动刷新不改写 `init.completedAt`。 */
+    suspend fun markInitCompleted(at: Long) {
+        store.edit { prefs ->
+            prefs[Keys.INIT_STARTED_AT] = prefs[Keys.INIT_STARTED_AT] ?: at
+            prefs[Keys.INIT_COMPLETED_AT] = prefs[Keys.INIT_COMPLETED_AT] ?: at
+            prefs[Keys.INIT_STATE] = "INITIALIZED"
+            prefs[Keys.INIT_FAILED_STEPS] = ""
+            prefs[Keys.SYNC_LAST_AT] = at
+            prefs[Keys.SYNC_LAST_RESULT] = "success"
+        }
+    }
+
+    suspend fun markInitFailed(step: String, at: Long) {
+        store.edit { prefs ->
+            prefs[Keys.INIT_STATE] = "INCOMPLETE"
+            prefs[Keys.INIT_STARTED_AT] = prefs[Keys.INIT_STARTED_AT] ?: at
+            prefs[Keys.INIT_FAILED_STEPS] = step
+        }
+    }
+
+    suspend fun markSyncSuccess(at: Long) {
+        store.edit { prefs ->
+            prefs[Keys.SYNC_LAST_AT] = at
+            prefs[Keys.SYNC_LAST_RESULT] = "success"
+        }
     }
 }

@@ -30,7 +30,7 @@
 
 ### 2.2 原生
 
-当前 `android/java/com/neuq/tt/` 为 41 个 `.kt` + 26 个 `.java`；已落地的 Kotlin 包为 `core/{database,datastore,designsystem,navigation}`、`data/{local,repository}`、`domain/{calculator,model,repository}`、`feature/{timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt`。下表右列中尚未出现的包（如 `core/network`、`data/remote`、`platform/reminder`）按阶段 3–5 补。
+当前 `android/java/com/neuq/tt/` 为 71 个 `.kt` + 26 个 `.java`；已落地的 Kotlin 包为 `core/{database,datastore,designsystem,navigation,network}`、`data/{local,repository,remote}`、`domain/{calculator,model,repository}`、`feature/{auth,init,timetable,settings,placeholder}`、`platform/widget`，根级 `AppGraph.kt` / `NEUQApplication.kt` / `ShellActivity.kt`。下表右列中尚未出现的包（如 `platform/reminder`）按阶段 4–5 补。
 
 | 现有类 | 行数 | 新位置 |
 | --- | --- | --- |
@@ -99,18 +99,22 @@
 
 第一轮现状审查与接口验证方案见 `docs/stage3-audit.md`。
 
-阶段 3 内部分四轮：**2a 网络底座（已完成）** → **2b 认证（已完成）** → **3a 解析器（已完成）** → **3b 原生登录 UI（已完成）**；初始化编排与真机真实账号验证留待后续。
+阶段 3 内部分五轮：**2a 网络底座（已完成）** → **2b 认证（已完成）** → **3a 解析器（已完成）** → **3b 原生登录 UI（已完成）** → **3c 初始化与课表主线（已完成）**；真机真实账号验证留待人工验收。
 
 - **2b 已完成**：`CasLogin`（登录页解析 / 表单构造 / 响应分类）、`AuthManager`（登录与 `homeExt.action` 探测）、`AuthRepository` 门面；MockWebServer 与合成 HTML 覆盖成功、凭据错误、验证码、限流、协议变化、网络与存储失败。未实现首启清理、静默重登、登录 UI 与初始化状态机（3b / 后续）。
 
 - **3a 已完成**：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` 五个纯函数解析器，配 `HomeInfo`、`Semester`、`StudentIds`、`GradeRow` 中间模型；所有接收 HTML 的入口统一检测 CAS 登录页；合成 HTML 覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍。未做空教室 `RoomParser`、`AcademicRepository` 与真实教务请求。
 
-- **3b 已完成**：新增 `feature/auth` 的 `LoginScreen`、`LoginViewModel`、`LoginUiState`；`ShellActivity` 启动进入原生登录页，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，按 `LoginFailureKind` 显示六类中文提示，成功后清空密码并显示认证成功状态。未实现初始化状态机、数据同步、自动重登、密码持久化与主界面切换。
+- **3b 已完成**：新增 `feature/auth` 的 `LoginScreen`、`LoginViewModel`、`LoginUiState`；`ShellActivity` 启动进入原生登录页，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，按 `LoginFailureKind` 显示六类中文提示，成功后清空密码并显示认证成功状态。3b 结束时尚未接入初始化状态机与主界面切换。
 
-- `InitRepository` + `InitCoordinator`：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
-- **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。
-- `feature/init`：后续初始化轮次实现最小初始化页（登录 + 进度 + 核心失败重试），不做完整业务 UI；本轮只交付独立登录页，不进入初始化编排；覆盖安装后仍必须落在初始化页，而不是空白课表。
-- **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。
+- **3c 已完成**：新增 `InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`，登录成功后复用同一 CAS 会话读取 `homeExt.action`、学期列表、课表表单与学生 id、课表 POST；核心数据在单事务写入 Room，写库成功后才写 `init.*` / `sync.lastAt` 标记；`INITIALIZED` 冷启动直接读 Room，`INCOMPLETE` 续跑，失败按会话、网络、存储、限流、协议、空课表、数据库分类且不覆盖旧数据。`TimetableScreen` 改为七天纵向原生课表主页，支持手动刷新、周次切换和失败 / 会话失效横幅；`ShellActivity` 用 SPLASH / LOGIN / INITIALIZE / TIMETABLE 根状态闸门，五个 tab 仍由 `AppNavHost` 承载。未实现记住密码、自动重登、成绩 / 考试同步、提醒与完整设置迁移。
+
+以下为后续轮次的设计目标（3c 已落地核心课表主线）：
+
+- `InitRepository`（阶段 3c 实现为 `InitRepositoryImpl`）：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
+- **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。3c 只实现核心；可选步骤仍待后续。
+- `feature/init`：3c 已落地最小初始化页（进度 + 核心失败重试 + 会话失效重新登录），不做完整业务 UI；覆盖安装后仍落在登录 / 初始化页，不展示空白课表。
+- **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。3c 只保证不读取、不保存密码，旧凭据清理仍待后续。
 - **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话续跑，会话失效时必须要求用户显式登录，**不得读取已保存密码静默重登**（见 `INITIALIZATION.md` 2.3）。
 - 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
@@ -120,7 +124,7 @@
 - 主界面可选同步的重试入口：banner 与设置页两个入口，共用一条重试路径（见 `INITIALIZATION.md` 4.1）。
 - `WidgetSnapshotWriter` 首次按契约写快照（仅核心同步成功后；失败记 `pending=widget`，不降级状态）。
 
-**验收**：`INITIALIZATION.md` 第 11 节的 16 条真机用例全过；真实账号在真实教务环境完成登录并同步课表 / 成绩 / 考试（**在 3b 完成后进行**）；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
+**验收**：`INITIALIZATION.md` 第 11 节的 16 条真机用例全过；真实账号在真实教务环境完成登录并同步核心课表（**3c 后由人工执行**）；四类异常（密码错 / 网络 / 会话失效 / 页面结构变化）都有可读提示；覆盖安装后旧数据未被读也未被删；成绩 / 考试等可选步骤失败时能进主界面且状态不降级；杀进程、断网、单接口失败下 `init.state` 与 `sync.pendingSteps` 都不失真。
 
 ### 阶段 4 · Compose 业务页面（规模 L，8–12 天）
 

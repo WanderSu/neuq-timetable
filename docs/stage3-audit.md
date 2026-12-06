@@ -281,13 +281,13 @@ class InitializeApp(
 | 5 | 失败识别 | `index.html:2065-2069` | URL 含 authserver 或含 salt | `CasLogin.classifyLogin` 先判限流/验证码，再判登录页；成功要求最终落在 EAMS 根且非登录页、非空正文 | 2b 已覆盖成功、凭据错、验证码、限流、协议变化、空白落点 | 若失败页既无 salt 也不跳 authserver 会判协议变化，不猜成密码错 |
 | 6 | 重定向 | `Bridge.java:138-171` | 9 跳；301/302/303 降 GET；307/308 保留 | `RedirectPolicy` + OkHttp 手动链 | 2a 已实现：MockWebServer 覆盖 5 种状态码、根/路径相对、9 跳、无 Location、跨域；origin 单测覆盖端口/scheme/降级 | 旧实现只处理 `/` 开头相对地址，新实现全量解析（行为更正确） |
 | 7 | Cookie 保存/匹配 | `CookieJar.java:49-134` | Domain/Path/Expires/Secure/HttpOnly；Max-Age 优先 | `PersistentCookieJar` 自建实现，Domain 只接受与请求 host 一致 | 2a 已实现：单测覆盖域/路径/过期/删除/Secure/host-only/排序/父域丢弃/跨主机不泄漏 | SameSite、Partitioned 未处理（C） |
-| 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 独立键 `jar_v2`，不读旧 jar | 2a 已用内存存储测重启恢复、旧格式不读取；真机重启待 3b 后 | Keystore 在 JVM 不可用，故以接口注入测试 |
+| 8 | Cookie 持久化 | `Bridge.java:205-222` | JSON 进 `SecureStore("jar")` | 独立键 `jar_v2`，不读旧 jar | 2a 已用内存存储测重启恢复、旧格式不读取；真机重启待 3c 后 | Keystore 在 JVM 不可用，故以接口注入测试 |
 | 9 | 会话探测 | `index.html:2089-2097` | 200 + 非登录页 + 无「过快」+ >200 字节 | `AuthManager.probe()` 映射 `SessionState` | 2b 已覆盖有效、过期、限流、短正文与网络异常；真机响应待验证（C） | 200 但正文过短判 `UNEXPECTED_RESPONSE`，不判过期；是否误伤需真机确认（C） |
 | 10 | 静默重登 | `index.html:2145-2179` | 5 分钟缓存；重试原请求一次 | 只在 `INITIALIZED` 后启用 | 单测用假 Auth + 单测状态机 | 首启误用会违反显式登录（必须用测试锁死） |
 | 11 | 首页解析 | `index.html:2203-2223` | 3 次重试；`teach-week` 块优先 | `HomeParser` 纯函数 | 手工构造样本单测（3a）+ 真机登录后对拍（C） | 解析为空时旧实现会兜底旧数据，新库没有兜底 → 必须判核心失败（C） |
 | 12 | 学期列表 | `index.html:2231-2247` | option 过滤学年+春秋 | `SemesterParser` + 归一化匹配 | 手工构造样本单测（3a） | 匹配失败导致空 semId（C） |
 | 13 | 课表 ids | `index.html:2522-2527` | `addInput(form,"ids",...)` 前两个 | `StudentIds` 解析 | 手工构造样本单测（3a） | 页面表单结构变化（C） |
-| 14 | 课表请求 | `index.html:2528-2530` | 7 个参数；成功判据仅为正文含 `TaskActivity` | `AcademicClient.postForm` | MockWebServer 单测（2a/3a）+ 真机（3b 后） | 该判据对空课表偏弱，新实现以解析条数为准（C） |
+| 14 | 课表请求 | `index.html:2528-2530` | 7 个参数；成功判据仅为正文含 `TaskActivity` | `AcademicClient.postForm` | MockWebServer 单测（2a/3a）+ 真机（3c 后） | 该判据对空课表偏弱，新实现以解析条数为准（C） |
 | 15 | 课表解析 | `parse.js:84-162` | TaskActivity + title 校正 | `GridParser` 迁移同一套规则 | 手工构造样本 + 旧 JS 输出对拍（3a）；真机后再用真实页面复验（C） | 正则脆弱，换版即失效（C） |
 | 16 | 周次与 week1 | `index.html:2540-2545` | `week1 = 本周周一 -(week-1)*7`；总周数夹 16–26 | `Term.week1` 计算放 domain | 单测固定日期 | 跨年/时区边界 |
 | 17 | 成绩 | `index.html:2284-2299` | 11 列起收；列序固定 | `GradeParser` → `GradeRow` → `replaceTerm` | 手工构造样本单测（3a） + 真机比对旧版页面 | 列序、最终分列含义（C） |
@@ -317,14 +317,15 @@ class InitializeApp(
 | 时间/时区 | 低 | week1 偏差一周 | 用 `java.time.LocalDate`，固定 Asia/Shanghai，单测跨年 |
 | 与旧 H5 并存 | 中 | 两套数据被误认为同一份 | 文档与设置页明确「原生数据在 Room，旧版在 localStorage」；不互相读写 |
 
-## 8. 建议实施顺序（第二至第四轮）
+## 8. 建议实施顺序（第二至第五轮）
 
 | 轮次 | 内容 | 退出条件 |
 | --- | --- | --- |
 | 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStoreCookieStorage` | **已完成**：MockWebServer 覆盖重定向/Cookie/超时/跨域；Crypto 与旧 JS 向量逐字节一致；Debug 构建通过 |
 | 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（留待后续） |
 | 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | **已完成**：五个纯函数解析器与四个中间模型；合成 HTML 单测覆盖正常、空列表、缺字段、限流、登录页与异常结构；所有 HTML 入口统一登录页检测；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍；未发起真实教务请求 |
-| 3b | 原生登录 UI：`feature/auth/LoginScreen`、`LoginViewModel`、`LoginUiState`，`ShellActivity` 接入 | **已完成**：输入校验、密码显隐、加载防重复、六类中文失败提示与成功态；初始化状态机与主界面切换未实现 |
+| 3b | 原生登录 UI：`feature/auth/LoginScreen`、`LoginViewModel`、`LoginUiState`，`ShellActivity` 接入 | **已完成**：输入校验、密码显隐、加载防重复、六类中文失败提示与独立意外异常提示；不持久化密码 |
+| 3c | 首轮初始化与课表主线：`InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`、`TimetableScreen` | **已完成**：核心链（home / 学期 / 课表）单事务写 Room，失败分类不覆盖旧数据；冷启动读 Room、手动刷新、防并发；七天纵向课表主页与根状态闸门；新增测试后全量 267 条通过 |
 | 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
 
 每轮结束统一跑：`node --test tools/test/*.test.js`、`bash tools/check-structure.sh`、`ARCH_STRICT=1 bash tools/arch-check.sh`、`:app:assembleDebug`，并记录未完成项。
@@ -339,6 +340,10 @@ class InitializeApp(
 - 3a 仍未验证：真实教务首页、课表、成绩列序、考试批次与页面结构；只证明合成样本与旧 JS 语义一致。
 - 3a 未发起真实教务请求，未使用真实账号、密码或 Cookie；未发起真实 CAS 请求，未在设备上登录。
 - **3b 已实施**：新增 `feature/auth` 的 `LoginScreen.kt`、`LoginViewModel.kt`、`LoginUiState.kt`，`ShellActivity` 启动后直接进入原生登录页；ViewModel 只依赖 `AuthRepository` 与 `SettingsRepository`，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，网络线程切换仍在 `AuthRepositoryImpl`。界面提供学号 / 密码、密码显隐、回车提交、空值校验、加载禁用与重复提交保护；`LoginFailureKind` 六类分别显示中文提示，成功后清空密码并显示“登录成功”，不伪造课表 / 成绩 / 考试已同步；仓储契约之外的意外异常显示独立通用提示，不伪装成网络错误。新增 `LoginViewModelTest` 14 条；全量 JVM 246 条通过（25 个测试类，0 失败 0 跳过）。浅色 / 深色预览使用同一 `NeuqTheme` 与设计令牌。
-- 3b 未实现：`InitRepository` / `InitCoordinator` / 初始化状态机、课表成绩考试同步、静默重登、密码持久化、退出登录与主界面切换；这些留给后续轮次。
+- 3b 未实现（当时）：`InitRepository` / `InitCoordinator` / 初始化状态机、课表成绩考试同步、静默重登、密码持久化、退出登录与主界面切换；这些在原计划中留给后续轮次。
+- **3c 已实施**：新增 `domain/model/InitState.kt`、`domain/repository/InitRepository.kt`、`data/repository/InitRepositoryImpl.kt`、`feature/init/{BootstrapViewModel,InitScreen}.kt`；`InitRepositoryImpl` 在 `AuthManager.probe()` 为 `Valid` 后依次 GET `homeExt.action`、学期列表、课表表单，POST 课表；课程非空才在 `AppDatabase.replaceActiveTerm` 单事务内 upsert 学期、清 active、激活新学期并覆盖课程，成功后写 `init.completedAt` / `init.state=INITIALIZED` / `sync.lastAt` / `week.selected`。失败分类为 `SESSION_EXPIRED` / `NETWORK` / `STORAGE` / `RATE_LIMITED` / `PROTOCOL_CHANGED` / `EMPTY_TIMETABLE` / `DATABASE`，失败不写库、不覆盖旧课表。`InitRepository.state` 由 `SettingsStore` 标记与 Room active term + courses 复算；`BootstrapViewModel` 管理 SPLASH / LOGIN / INITIALIZE / TIMETABLE，`TimetableViewModel` 冷启动只读 Room，手动刷新失败保留快照，`TimetableScreen` 为七天纵向卡片。
+- 3c 新增测试：`InitRepositoryTest` 8 条、`BootstrapViewModelTest` 7 条，`TimetableViewModelTest` 扩到 11 条，`LoginViewModelTest` 增加 `Reset` 1 条；全量 JVM 267 条通过（27 个测试类，0 失败 0 跳过）。
+- 3c 未实现：成绩 / 考试同步、空教室、提醒、Widget 完整接入、记住密码、自动重登、首次安装旧凭据清理、学期切换和完整设置迁移；这些仍待后续。
+- 3c 未做真实教务请求前，不能声称已验证 `homeExt.action` / 学期列表 / 课表页面的真实现行结构；只证明合成样本与旧 JS 语义一致。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等用户真机登录确认后再核对。
 - 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。
