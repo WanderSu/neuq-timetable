@@ -322,10 +322,10 @@ class InitializeApp(
 | 轮次 | 内容 | 退出条件 |
 | --- | --- | --- |
 | 2a | 网络底座：`AcademicClient`、`RedirectPolicy`、`PersistentCookieJar`、`CasCrypto`、`SecureStoreCookieStorage` | **已完成**：MockWebServer 覆盖重定向/Cookie/超时/跨域；Crypto 与旧 JS 向量逐字节一致；Debug 构建通过 |
-| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；未实现首启清理与静默重登（留待后续） |
+| 2b | 认证：`CasLogin`、`AuthManager`、`AuthRepositoryImpl` | **已完成**：解析/提交/六类失败；`homeExt.action` 探测三态；MockWebServer 覆盖成功、密码错、验证码、限流、结构变化、网络、Cookie 保存失败；当时未实现首启清理与静默重登，首启清理已在 3c 修正补齐 |
 | 3a | 解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` | **已完成**：五个纯函数解析器与四个中间模型；合成 HTML 单测覆盖正常、空列表、缺字段、限流、登录页与异常结构；所有 HTML 入口统一登录页检测；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍；未发起真实教务请求 |
 | 3b | 原生登录 UI：`feature/auth/LoginScreen`、`LoginViewModel`、`LoginUiState`，`ShellActivity` 接入 | **已完成**：输入校验、密码显隐、加载防重复、六类中文失败提示与独立意外异常提示；不持久化密码 |
-| 3c | 首轮初始化与课表主线：`InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`、`TimetableScreen` | **已完成**：核心链（home / 学期 / 课表）单事务写 Room，失败分类不覆盖旧数据；冷启动读 Room、手动刷新、防并发；七天纵向课表主页与根状态闸门；新增测试后全量 267 条通过 |
+| 3c | 首轮初始化与课表主线：`InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`、`TimetableScreen` | **已完成**：核心链（home / 学期 / 课表）单事务写 Room，失败分类不覆盖旧数据；冷启动读 Room、手动刷新、防并发；七天纵向课表主页与根状态闸门；修正停课标记持久化，补齐首次认证一次性清理；全量 278 条通过 |
 | 4 | 接入 UI 闸门与可选重试；Debug 真机走一次真实登录 | 真实账号完成核心同步；成绩失败仍能进主界面；杀进程重启不重复登录 |
 
 每轮结束统一跑：`node --test tools/test/*.test.js`、`bash tools/check-structure.sh`、`ARCH_STRICT=1 bash tools/arch-check.sh`、`:app:assembleDebug`，并记录未完成项。
@@ -334,7 +334,7 @@ class InitializeApp(
 
 - **2a 已实施**：新增 `core/network` 五个文件与四个测试类；未改业务代码、数据库、Manifest、构建配置（仅加 OkHttp 依赖，并把 `SecureStore` 的对外方法改为 public 以便复用）。
 - **2b 已实施**：新增 `core/network/CasLogin.kt`（纯解析/表单/分类）、`core/network/AuthManager.kt`（登录与探测门面）、`domain/model/AuthResult.kt`、`domain/repository/AuthRepository.kt`、`data/repository/AuthRepositoryImpl.kt`，并在 `AppGraph` 中装配 `authRepository`（懒加载，不触发网络）。`CasLoginTest` 20 条、`AuthManagerTest` 13 条，覆盖字段解析、HTML 实体单次解码、表单、成功/已有会话/密码错/验证码/限流/协议变化/网络/存储失败、会话三态（含 403 区分）、认证跳转 Cookie 与日志脱敏。
-- 2b 未实现：密码记忆、首启清理、静默重登、初始化状态机、登录 UI；这些明确留给 3b 及后续轮次。
+- 2b 未实现：密码记忆、静默重登、初始化状态机、登录 UI；这些明确留给 3b 及后续轮次。首启清理已由 3c 修正补齐。
 - **3a 已实施**：新增 `data/remote` 的 `AcademicParseException.kt`、`HtmlText.kt`、五个解析器，以及 `domain/model/{HomeInfo,Semester,StudentIds,GradeRow}.kt`。所有接收 HTML 的入口（`HomeParser.parse`、`SemesterParser.parse`、`GridParser.parse`、`GridParser.parseStudentIds`、`GradeParser.parse`、`ExamParser.parseTable`、`ExamParser.parseBatches`）在解析前统一经 `HtmlText.rejectLoginPage` 抛 `LOGIN_PAGE`，不把 CAS 登录页当成空课表、空成绩或空考试。新增 6 个测试类共 56 条：`HomeParserTest` 7、`SemesterParserTest` 9、`GridParserTest` 14、`GradeParserTest` 10、`ExamParserTest` 14、`ParserParityTest` 2；其中对拍测试实际启动 Node，用 `android/assets/js/parse.js` 的 `parseGrid` / `parseExamTable` 比较同输入输出。全量 JVM 232 条通过（24 个测试类，0 失败 0 跳过）。
 - 3a 未做：空教室 `RoomParser`、`AcademicRepository`、初始化编排、真实教务样本对拍；`GridParser` 保留每条 `TaskActivity`，不按 `name|code` 合并；`ExamParser` 的批次选择是纯函数，不发起请求。
 - 3a 仍未验证：真实教务首页、课表、成绩列序、考试批次与页面结构；只证明合成样本与旧 JS 语义一致。
@@ -342,8 +342,8 @@ class InitializeApp(
 - **3b 已实施**：新增 `feature/auth` 的 `LoginScreen.kt`、`LoginViewModel.kt`、`LoginUiState.kt`，`ShellActivity` 启动后直接进入原生登录页；ViewModel 只依赖 `AuthRepository` 与 `SettingsRepository`，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，网络线程切换仍在 `AuthRepositoryImpl`。界面提供学号 / 密码、密码显隐、回车提交、空值校验、加载禁用与重复提交保护；`LoginFailureKind` 六类分别显示中文提示，成功后清空密码并显示“登录成功”，不伪造课表 / 成绩 / 考试已同步；仓储契约之外的意外异常显示独立通用提示，不伪装成网络错误。新增 `LoginViewModelTest` 14 条；全量 JVM 246 条通过（25 个测试类，0 失败 0 跳过）。浅色 / 深色预览使用同一 `NeuqTheme` 与设计令牌。
 - 3b 未实现（当时）：`InitRepository` / `InitCoordinator` / 初始化状态机、课表成绩考试同步、静默重登、密码持久化、退出登录与主界面切换；这些在原计划中留给后续轮次。
 - **3c 已实施**：新增 `domain/model/InitState.kt`、`domain/repository/InitRepository.kt`、`data/repository/InitRepositoryImpl.kt`、`feature/init/{BootstrapViewModel,InitScreen}.kt`；`InitRepositoryImpl` 在 `AuthManager.probe()` 为 `Valid` 后依次 GET `homeExt.action`、学期列表、课表表单，POST 课表；课程非空才在 `AppDatabase.replaceActiveTerm` 单事务内 upsert 学期、清 active、激活新学期并覆盖课程，成功后写 `init.completedAt` / `init.state=INITIALIZED` / `sync.lastAt` / `week.selected`。失败分类为 `SESSION_EXPIRED` / `NETWORK` / `STORAGE` / `RATE_LIMITED` / `PROTOCOL_CHANGED` / `EMPTY_TIMETABLE` / `DATABASE`，失败不写库、不覆盖旧课表。`InitRepository.state` 由 `SettingsStore` 标记与 Room active term + courses 复算；`BootstrapViewModel` 管理 SPLASH / LOGIN / INITIALIZE / TIMETABLE，`TimetableViewModel` 冷启动只读 Room，手动刷新失败保留快照，`TimetableScreen` 为七天纵向卡片。
-- 3c 新增测试：`InitRepositoryTest` 8 条、`BootstrapViewModelTest` 7 条，`TimetableViewModelTest` 扩到 11 条，`LoginViewModelTest` 增加 `Reset` 1 条；全量 JVM 267 条通过（27 个测试类，0 失败 0 跳过）。
-- 3c 未实现：成绩 / 考试同步、空教室、提醒、Widget 完整接入、记住密码、自动重登、首次安装旧凭据清理、学期切换和完整设置迁移；这些仍待后续。
+- 3c 新增测试：`InitRepositoryTest` 10 条、`BootstrapViewModelTest` 7 条，`TimetableViewModelTest` 11 条，`LoginViewModelTest` 增加 `Reset` 1 条，`AppDatabaseTest` 6 条，`FirstAuthCleanupTest` 7 条；全量 JVM 278 条通过（28 个测试类，0 失败 0 跳过）。本轮修正新增停课标记往返、部分 / 全部周次停课、v2→v3 迁移与首次认证清理用例。
+- 3c 未实现：成绩 / 考试同步、空教室、提醒、Widget 完整接入、记住密码、自动重登、学期切换和完整设置迁移；首次安装旧凭据清理已在本轮修正实现。
 - 3c 未做真实教务请求前，不能声称已验证 `homeExt.action` / 学期列表 / 课表页面的真实现行结构；只证明合成样本与旧 JS 语义一致。
 - 自动化测试证明「按旧语义实现正确」，不证明「教务现在仍这么返回」；真实结构等用户真机登录确认后再核对。
 - 不把抓包/HAR 作为开发前置，也未创建 `tools/parity/fixtures/`；后续需要真实页面时，以用户真机登录结果为准。

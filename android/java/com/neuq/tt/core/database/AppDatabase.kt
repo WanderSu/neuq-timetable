@@ -39,9 +39,9 @@ interface AppMetaDao {
  * 业务库。阶段 2 起按 `MIGRATION.md` 第 5 节建齐课程 / 成绩 / 考试 / 手动调课 / 隐藏格，
  * `app_meta` 仍是 v1 就有的元信息表。
  *
- * 版本策略：v1 → v2 只做「加表加索引」的增量迁移，**不用 destructive migration**——
- * 正式用户的本地数据不能被一次升级抹掉。schema 导出关掉（`exportSchema = false`），
- * 迁移的正确性由 `AppDatabaseTest` 在真库上跑一遍来保证。
+ * 版本策略：v1 → v2 只做「加表加索引」的增量迁移，v2 → v3 只补 `courses.cancelled`，
+ * **不用 destructive migration**——正式用户的本地数据不能被一次升级抹掉。schema 导出关掉
+ * （`exportSchema = false`），迁移的正确性由 `AppDatabaseTest` 在真库上跑一遍来保证。
  */
 @Database(
     entities = [
@@ -53,7 +53,7 @@ interface AppMetaDao {
         ManualChangeEntity::class,
         HiddenCellEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -121,9 +121,18 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /** v2 → v3：只补停课标记列，旧课程默认 false，已有行与周次全部保留。 */
+        val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "ALTER TABLE `courses` ADD COLUMN `cancelled` INTEGER NOT NULL DEFAULT 0"
+                )
+            }
+        }
+
         fun build(context: Context): AppDatabase =
             Room.databaseBuilder(context, AppDatabase::class.java, NAME)
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

@@ -34,6 +34,7 @@ class SettingsStore(private val store: DataStore<Preferences>) {
         val INIT_STARTED_AT = longPreferencesKey("init.startedAt")
         val INIT_COMPLETED_AT = longPreferencesKey("init.completedAt")
         val INIT_FAILED_STEPS = stringPreferencesKey("init.failedSteps")
+        val AUTH_FIRST_CLEANUP_AT = longPreferencesKey("auth.firstCleanupAt")
         val SYNC_LAST_AT = longPreferencesKey("sync.lastAt")
         val SYNC_LAST_RESULT = stringPreferencesKey("sync.lastResult")
     }
@@ -62,6 +63,15 @@ class SettingsStore(private val store: DataStore<Preferences>) {
                 completedAt = prefs[Keys.INIT_COMPLETED_AT],
             )
         }
+
+    /** 首次认证清理是否已经成功完成；失败不写这个标记，下一次登录会重试。 */
+    val firstAuthCleanupDone: Flow<Boolean> = store.data
+        .catch { emit(androidx.datastore.preferences.core.emptyPreferences()) }
+        .map { prefs -> prefs[Keys.AUTH_FIRST_CLEANUP_AT] != null }
+
+    suspend fun markFirstAuthCleanupDone(at: Long) {
+        store.edit { prefs -> prefs[Keys.AUTH_FIRST_CLEANUP_AT] = at }
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         store.edit { it[Keys.THEME_MODE] = mode.name }

@@ -4,10 +4,12 @@ import android.content.Context
 import com.neuq.tt.core.database.AppDatabase
 import com.neuq.tt.core.datastore.SettingsStore
 import com.neuq.tt.core.network.AcademicClient
+import com.neuq.tt.core.network.AndroidSecureStoreLegacyCleaner
 import com.neuq.tt.core.network.AuthManager
 import com.neuq.tt.core.network.PersistentCookieJar
 import com.neuq.tt.core.network.SecureStoreCookieStorage
 import com.neuq.tt.data.repository.AuthRepositoryImpl
+import com.neuq.tt.data.repository.FirstAuthCleanup
 import com.neuq.tt.data.repository.InitRepositoryImpl
 import com.neuq.tt.data.repository.RoomExamRepository
 import com.neuq.tt.data.repository.RoomGradeRepository
@@ -53,15 +55,24 @@ object AppGraph {
 
     val examRepository: ExamRepository by lazy { RoomExamRepository(database.exams()) }
 
-    /* 认证只暴露领域契约；原生登录 UI 在 3b、首轮初始化在 3c 接入，密码记忆、静默重登与首启清理留给后续阶段。 */
+    /* 认证只暴露领域契约；首启清理必须发生在首次 CAS 登录请求之前。 */
     private val cookieJar: PersistentCookieJar by lazy {
         PersistentCookieJar(SecureStoreCookieStorage(requireContext()))
     }
 
     private val academicClient: AcademicClient by lazy { AcademicClient(cookieJar) }
 
+    private val firstAuthCleanup: FirstAuthCleanup by lazy {
+        FirstAuthCleanup(
+            terms = database.terms(),
+            settings = settingsStore,
+            cookieJar = cookieJar,
+            legacyCleaner = AndroidSecureStoreLegacyCleaner(requireContext()),
+        )
+    }
+
     val authRepository: AuthRepository by lazy {
-        AuthRepositoryImpl(AuthManager(academicClient))
+        AuthRepositoryImpl(AuthManager(academicClient), firstAuthCleanup)
     }
 
     /* 3c：初始化复用同一 CAS 会话与 HTTP 客户端，业务数据只经 Room 落地。 */

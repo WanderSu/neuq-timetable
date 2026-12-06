@@ -245,11 +245,11 @@ val LocalTokens = staticCompositionLocalOf { LightTokens() }
 
 | 允许 | 具体动作 | 为什么必须做 |
 | --- | --- | --- |
-| 认证状态清理 | 删除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`；定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不再读取 `neuq_cookies.xml` 的 `theme_mode` | 旧 jar 的域名与加密上下文都可能失效；新版 `jar_v2` 也必须清掉才能保证首启显式登录；`pwd` 常驻会让「首次必须显式登录」形同虚设 |
+| 认证状态清理 | 删除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`；通过同一个 `PersistentCookieJar` 实例执行 `clear()`，同时清内存与持久化 Cookie；不再读取 `neuq_cookies.xml` 的 `theme_mode` | 旧 jar 的域名与加密上下文都可能失效；新版 `jar_v2` 也必须清掉才能保证首启显式登录；`pwd` 常驻会让「首次必须显式登录」形同虚设 |
 | Widget 快照更新 | 仅在新架构核心同步**完整成功**后，按 `docs/widget-snapshot-contract.md` 覆写 `neuq_widget` / 键 `data` | 四个 RemoteViews 组件只认这一份快照；不写就等于组件永远停在旧账号数据 |
 | 提醒重排 | 首启成功后按新数据重排，覆盖 `neuq_reminders.xml` / `neuq_exam_reminders.xml` 里的记录 | 旧闹钟指向旧课程，不重排会按旧课表响 |
 
-认证清理只在**本次安装的首次初始化**执行一次；之后的失败重试不得再次无条件清除刚建立的 Cookie 与密码（`INITIALIZATION.md` 2.5）。
+认证清理只在**本次安装的首次初始化**执行一次；实现为 `FirstAuthCleanup` 在首次 CAS 登录请求前运行，成功写 `auth.firstCleanupAt`，失败返回 `STORAGE` 且不继续登录；之后的失败重试不得再次无条件清除刚建立的 Cookie 与密码（`INITIALIZATION.md` 2.5）。
 
 禁止清单：
 

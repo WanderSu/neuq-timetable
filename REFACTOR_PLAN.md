@@ -101,22 +101,22 @@
 
 阶段 3 内部分五轮：**2a 网络底座（已完成）** → **2b 认证（已完成）** → **3a 解析器（已完成）** → **3b 原生登录 UI（已完成）** → **3c 初始化与课表主线（已完成）**；真机真实账号验证留待人工验收。
 
-- **2b 已完成**：`CasLogin`（登录页解析 / 表单构造 / 响应分类）、`AuthManager`（登录与 `homeExt.action` 探测）、`AuthRepository` 门面；MockWebServer 与合成 HTML 覆盖成功、凭据错误、验证码、限流、协议变化、网络与存储失败。未实现首启清理、静默重登、登录 UI 与初始化状态机（3b / 后续）。
+- **2b 已完成**：`CasLogin`（登录页解析 / 表单构造 / 响应分类）、`AuthManager`（登录与 `homeExt.action` 探测）、`AuthRepository` 门面；MockWebServer 与合成 HTML 覆盖成功、凭据错误、验证码、限流、协议变化、网络与存储失败。当时未实现首启清理、静默重登、登录 UI 与初始化状态机（3b / 后续）；首启清理由 3c 修正补齐。
 
 - **3a 已完成**：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser` 五个纯函数解析器，配 `HomeInfo`、`Semester`、`StudentIds`、`GradeRow` 中间模型；所有接收 HTML 的入口统一检测 CAS 登录页；合成 HTML 覆盖正常、空列表、缺字段、限流、登录页与异常结构；`GridParser` / `ExamParser` 用 Node 执行旧版 `parse.js` 对拍。未做空教室 `RoomParser`、`AcademicRepository` 与真实教务请求。
 
 - **3b 已完成**：新增 `feature/auth` 的 `LoginScreen`、`LoginViewModel`、`LoginUiState`；`ShellActivity` 启动进入原生登录页，经 `AppGraph.authRepository` 调用 `AuthRepository.login()`，按 `LoginFailureKind` 显示六类中文提示，成功后清空密码并显示认证成功状态。3b 结束时尚未接入初始化状态机与主界面切换。
 
-- **3c 已完成**：新增 `InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`，登录成功后复用同一 CAS 会话读取 `homeExt.action`、学期列表、课表表单与学生 id、课表 POST；核心数据在单事务写入 Room，写库成功后才写 `init.*` / `sync.lastAt` 标记；`INITIALIZED` 冷启动直接读 Room，`INCOMPLETE` 续跑，失败按会话、网络、存储、限流、协议、空课表、数据库分类且不覆盖旧数据。`TimetableScreen` 改为七天纵向原生课表主页，支持手动刷新、周次切换和失败 / 会话失效横幅；`ShellActivity` 用 SPLASH / LOGIN / INITIALIZE / TIMETABLE 根状态闸门，五个 tab 仍由 `AppNavHost` 承载。未实现记住密码、自动重登、成绩 / 考试同步、提醒与完整设置迁移。
+- **3c 已完成**：新增 `InitRepositoryImpl`、`BootstrapViewModel`、`InitScreen`，登录成功后复用同一 CAS 会话读取 `homeExt.action`、学期列表、课表表单与学生 id、课表 POST；核心数据在单事务写入 Room，写库成功后才写 `init.*` / `sync.lastAt` 标记；`INITIALIZED` 冷启动直接读 Room，`INCOMPLETE` 续跑，失败按会话、网络、存储、限流、协议、空课表、数据库分类且不覆盖旧数据。`TimetableScreen` 改为七天纵向原生课表主页，支持手动刷新、周次切换和失败 / 会话失效横幅；`ShellActivity` 用 SPLASH / LOGIN / INITIALIZE / TIMETABLE 根状态闸门，五个 tab 仍由 `AppNavHost` 承载。修正轮次补齐停课标记的 Room 持久化与停课视觉，并在首次认证前一次性清理 CookieJar 内存/持久化及 `jar` / `jar_v2` / `pwd`。未实现记住密码、自动重登、成绩 / 考试同步、提醒与完整设置迁移。
 
 以下为后续轮次的设计目标（3c 已落地核心课表主线）：
 
 - `InitRepository`（阶段 3c 实现为 `InitRepositoryImpl`）：三态判定（`NOT_INITIALIZED` / `INCOMPLETE` / `INITIALIZED`），条件同时看 DataStore 标记与库内实际数据（见 `INITIALIZATION.md` 第 2 节）。
 - **核心 / 可选的划分必须先落地**：核心 = `home` + 学期 + 课表（≥ 1 门课），可选 = 成绩 / 考试 / 快照 / 提醒；状态只由核心决定，可选失败只写 `sync.pendingSteps`（见 `INITIALIZATION.md` 2.1 与 4.2）。3c 只实现核心；可选步骤仍待后续。
 - `feature/init`：3c 已落地最小初始化页（进度 + 核心失败重试 + 会话失效重新登录），不做完整业务 UI；覆盖安装后仍落在登录 / 初始化页，不展示空白课表。
-- **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。3c 只保证不读取、不保存密码，旧凭据清理仍待后续。
+- **首次登录必须显式**：清 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`，不预填密码、不自动提交；静默重登只允许出现在 `INITIALIZED` 之后（见 `INITIALIZATION.md` 2.5）。3c 修正已实现首次认证前的一次性清理（含 CookieJar 内存与持久化），但仍不读取、不保存密码。
 - **重启不重复登录**：`INITIALIZED` 直接进主界面；`INCOMPLETE` 先用现有会话续跑，会话失效时必须要求用户显式登录，**不得读取已保存密码静默重登**（见 `INITIALIZATION.md` 2.3）。
-- 旧认证清理：`SecureStore` 两个键 + 定向删除 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 WebView cookie；不动 localStorage。
+- 旧认证清理：`FirstAuthCleanup` 在首次 CAS 登录请求前清 CookieJar 内存/持久化，并删除 `SecureStore("jar")` / `("jar_v2")` / `("pwd")`；不动 localStorage。一次性标记写在 DataStore，失败不继续登录。
 - `AcademicClient`（OkHttp，`followRedirects(false)`）+ 301/302/303/307/308 显式处理，307/308 保留方法与请求体。
 - `PersistentCookieJar`：属性保留、加密落盘、会话恢复；`CasCrypto` 复刻 AES-128-CBC + 64 位随机前缀。
 - 五个解析器：`HomeParser`、`SemesterParser`、`GridParser`、`GradeParser`、`ExamParser`（规则从 `index.html` 与 `assets/js/parse.js` 迁，不重写语义）。

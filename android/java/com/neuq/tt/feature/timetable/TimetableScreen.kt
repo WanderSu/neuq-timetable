@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.neuq.tt.core.designsystem.GlassCard
@@ -204,7 +205,11 @@ private fun DayCard(label: String, courses: List<Course>) {
 @Composable
 private fun CourseRow(course: Course) {
     val tokens = LocalTokens.current
-    val color = COURSE_COLORS[course.name.hashCode().absoluteValue() % COURSE_COLORS.size]
+    val color = if (course.cancelled) {
+        Color(0xFFB05252)
+    } else {
+        COURSE_COLORS[course.name.hashCode().absoluteValue() % COURSE_COLORS.size]
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -221,12 +226,28 @@ private fun CourseRow(course: Course) {
         )
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = course.name,
-                color = tokens.textPrimary,
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Medium,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (course.cancelled) {
+                    Text(
+                        text = "停课",
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(4.dp))
+                            .background(color.copy(alpha = 0.14f))
+                            .padding(horizontal = 5.dp, vertical = 1.dp),
+                        color = color,
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Spacer(Modifier.width(6.dp))
+                }
+                Text(
+                    text = course.name,
+                    color = if (course.cancelled) tokens.textSecondary else tokens.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    textDecoration = if (course.cancelled) TextDecoration.LineThrough else TextDecoration.None,
+                )
+            }
             Text(
                 text = buildString {
                     append("第 ")
@@ -238,7 +259,7 @@ private fun CourseRow(course: Course) {
                         append(range)
                     }
                 },
-                color = tokens.accent,
+                color = if (course.cancelled) tokens.textSecondary else tokens.accent,
                 fontSize = tokens.courseFont,
             )
             val detail = listOf(course.teacher, course.place)

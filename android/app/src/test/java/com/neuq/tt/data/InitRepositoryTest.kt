@@ -11,6 +11,7 @@ import com.neuq.tt.core.network.AcademicClient
 import com.neuq.tt.core.network.CookieStorage
 import com.neuq.tt.core.network.PersistentCookieJar
 import com.neuq.tt.core.network.RedirectPolicy
+import com.neuq.tt.data.local.Mappers.toDomain
 import com.neuq.tt.data.repository.InitRepositoryImpl
 import com.neuq.tt.domain.model.InitState
 import com.neuq.tt.domain.model.LoginOutcome
@@ -120,6 +121,39 @@ class InitRepositoryTest {
         db.close()
         server.shutdown()
         scope.cancel()
+    }
+
+    @Test
+    fun `部分周次停课经解析写库读取后保留标记且正常课被扣周次`() = runBlocking {
+        enqueueGrid(partialCancellationGrid())
+
+        val result = repo.initialize()
+
+        assertThat(result).isEqualTo(SyncResult.Success)
+        val rows = db.courses().observeByTerm("202402").first().map { it.toDomain() }
+        assertThat(rows).hasSize(2)
+        val normal = rows.single { !it.cancelled }
+        assertThat(normal.name).isEqualTo("大学物理")
+        assertThat(normal.weeks).containsExactly(1, 2, 4)
+        val cancelled = rows.single { it.cancelled }
+        assertThat(cancelled.name).isEqualTo("大学物理")
+        assertThat(cancelled.weeks).containsExactly(3)
+        assertThat(cancelled.place).isEqualTo("B201")
+    }
+
+    @Test
+    fun `全部周次停课经解析写库读取后只保留停课记录`() = runBlocking {
+        enqueueGrid(fullCancellationGrid())
+
+        val result = repo.initialize()
+
+        assertThat(result).isEqualTo(SyncResult.Success)
+        val rows = db.courses().observeByTerm("202402").first().map { it.toDomain() }
+        assertThat(rows).hasSize(1)
+        assertThat(rows.single().cancelled).isTrue()
+        assertThat(rows.single().name).isEqualTo("体育")
+        assertThat(rows.single().weeks).containsExactly(2, 3)
+        Unit
     }
 
     @Test
@@ -252,6 +286,13 @@ class InitRepositoryTest {
         enqueueResponse(gridHtml())
     }
 
+    private fun enqueueGrid(grid: String) {
+        enqueueResponse(homeHtml())
+        enqueueResponse(semesterHtml())
+        enqueueResponse(formHtml())
+        enqueueResponse(grid)
+    }
+
     private fun enqueueResponse(body: String) {
         server.enqueue(MockResponse().setResponseCode(200).setHeader("Content-Type", "text/html; charset=utf-8").setBody(body))
     }
@@ -278,6 +319,27 @@ class InitRepositoryTest {
         var actTeachers = [{name:"王立新"}];
         new TaskActivity("高等数学", +"(MATH101)", "A301(学校本部)", "1111111111111111111111",
            index = 0*unitCount+0, index = 0*unitCount+1);
+        </script>
+    """.trimIndent()
+
+    private fun partialCancellationGrid() = """
+        <script>
+        var courseName = '大学物理';
+        var teachers = [{name:"李老师"}];
+        new TaskActivity("大学物理", +"(PHYS101)", "B201(学校本部)", "1111100000000000000000",
+           index = 0*unitCount+0);
+        new TaskActivity("大学物理", +"(PHYS101)", "停课(学校本部)", "0001000000000000000000",
+           index = 0*unitCount+0);
+        </script>
+    """.trimIndent()
+
+    private fun fullCancellationGrid() = """
+        <script>
+        var courseName = '体育';
+        new TaskActivity("体育", +"(PE101)", "操场(学校本部)", "0011000000000000000000",
+           index = 0*unitCount+0);
+        new TaskActivity("体育", +"(PE101)", "停课(学校本部)", "0011000000000000000000",
+           index = 0*unitCount+0);
         </script>
     """.trimIndent()
 }

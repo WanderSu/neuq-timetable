@@ -100,6 +100,16 @@ public final class SecureStore {
         prefs(c).edit().remove(key).apply();
     }
 
+    /**
+     * 删除并同步确认结果。清理旧凭据时不能只看 apply() 已排队就当作成功。
+     * 不读取 key 的内容，只判断删除是否落盘。
+     */
+    public static boolean removeChecked(Context c, String key) {
+        MEM.remove(key);
+        boolean committed = prefs(c).edit().remove(key).commit();
+        return committed && !prefs(c).contains(key);
+    }
+
     public static boolean has(Context c, String key) {
         return getString(c, key).length() > 0;
     }

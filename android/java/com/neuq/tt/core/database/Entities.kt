@@ -1,5 +1,6 @@
 package com.neuq.tt.core.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
@@ -38,6 +39,7 @@ data class CourseEntity(
     val span: Int = 1,
     val weeksRaw: String? = null,
     val weeksExpanded: String? = null,
+    @ColumnInfo(defaultValue = "0") val cancelled: Boolean = false,
 )
 
 @Entity(

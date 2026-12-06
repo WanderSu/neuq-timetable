@@ -103,7 +103,28 @@ class AppDatabaseTest {
     }
 
     @Test
-    fun `v1 到 v2 迁移保留 app_meta 并建好业务表`() = runBlocking {
+    fun `停课标记经 Room 写入读回与领域转换后仍为 true`() = runBlocking {
+        db.courses().insertAll(
+            listOf(
+                CourseEntity(
+                    termId = "2026-1",
+                    name = "体育",
+                    day = 2,
+                    start = 5,
+                    span = 1,
+                    weeksExpanded = "1,2,3",
+                    cancelled = true,
+                )
+            )
+        )
+
+        val row = db.courses().observeByTerm("2026-1").first().single()
+        assertThat(row.cancelled).isTrue()
+        assertThat(row.toDomain().cancelled).isTrue()
+    }
+
+    @Test
+    fun `v1 到 v3 迁移保留 app_meta 并建好业务表`() = runBlocking {
         val name = "migrate-test.db"
         context.deleteDatabase(name)
         val file = context.getDatabasePath(name)
@@ -117,7 +138,7 @@ class AppDatabaseTest {
         }
 
         val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
-            .addMigrations(AppDatabase.MIGRATION_1_2)
+            .addMigrations(AppDatabase.MIGRATION_1_2, AppDatabase.MIGRATION_2_3)
             .allowMainThreadQueries()
             .build()
         try {
@@ -125,6 +146,78 @@ class AppDatabaseTest {
             migrated.terms().upsert(TermEntity(id = "2026-1", name = "迁移后学期", week1 = "2026-09-07"))
             assertThat(migrated.terms().observeActive().first()).isNull()
             assertThat(migrated.terms().observeAll().first()).hasSize(1)
+        } finally {
+            migrated.close()
+            context.deleteDatabase(name)
+        }
+    }
+
+    @Test
+    fun `v2 到 v3 迁移为旧课程补 cancelled 且保留周次`() = runBlocking {
+        val name = "migrate-v2-v3.db"
+        context.deleteDatabase(name)
+        val file = context.getDatabasePath(name)
+        file.parentFile?.mkdirs()
+
+        /* 手工造 v2：courses 是 v1→v2 的旧结构，没有 cancelled 列。 */
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { legacy ->
+            legacy.execSQL("CREATE TABLE IF NOT EXISTS `app_meta` (`key` TEXT NOT NULL, `value` TEXT NOT NULL, PRIMARY KEY(`key`))")
+            legacy.execSQL("INSERT INTO app_meta (`key`, `value`) VALUES ('parseV', '6')")
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `terms` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, " +
+                    "`week1` TEXT, `totalWeeks` INTEGER NOT NULL, `lastWeek` INTEGER NOT NULL, " +
+                    "`active` INTEGER NOT NULL, PRIMARY KEY(`id`))"
+            )
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `courses` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`termId` TEXT NOT NULL, `name` TEXT NOT NULL, `code` TEXT, `teacher` TEXT, `room` TEXT, " +
+                    "`campus` TEXT, `day` INTEGER NOT NULL, `start` INTEGER NOT NULL, `span` INTEGER NOT NULL, " +
+                    "`weeksRaw` TEXT, `weeksExpanded` TEXT)"
+            )
+            legacy.execSQL("CREATE INDEX IF NOT EXISTS `idx_courses_term` ON `courses` (`termId`, `day`, `start`)")
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `grades` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`termId` TEXT NOT NULL, `name` TEXT NOT NULL, `credit` REAL NOT NULL, `raw` TEXT, " +
+                    "`cat` TEXT, `status` TEXT, `excluded` INTEGER NOT NULL, `gpRounded` REAL)"
+            )
+            legacy.execSQL("CREATE INDEX IF NOT EXISTS `idx_grades_term` ON `grades` (`termId`)")
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `exams` (`id` TEXT NOT NULL, `termId` TEXT NOT NULL, " +
+                    "`name` TEXT NOT NULL, `type` TEXT, `date` TEXT NOT NULL, `start` TEXT, `end` TEXT, " +
+                    "`room` TEXT, `note` TEXT, `src` TEXT, PRIMARY KEY(`id`))"
+            )
+            legacy.execSQL("CREATE INDEX IF NOT EXISTS `idx_exams_term` ON `exams` (`termId`, `date`)")
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `manual_changes` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`termId` TEXT NOT NULL, `kind` TEXT NOT NULL, `name` TEXT, `teacher` TEXT, `room` TEXT, " +
+                    "`day` INTEGER, `start` INTEGER, `span` INTEGER, `weeksRaw` TEXT, `note` TEXT)"
+            )
+            legacy.execSQL(
+                "CREATE TABLE IF NOT EXISTS `hidden_cells` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                    "`termId` TEXT NOT NULL, `day` INTEGER NOT NULL, `start` INTEGER NOT NULL, `span` INTEGER NOT NULL)"
+            )
+            legacy.execSQL(
+                "INSERT INTO `terms` (`id`, `name`, `week1`, `totalWeeks`, `lastWeek`, `active`) " +
+                    "VALUES ('2026-1', '旧学期', '2026-09-07', 18, 3, 1)"
+            )
+            legacy.execSQL(
+                "INSERT INTO `courses` (`termId`, `name`, `day`, `start`, `span`, `weeksRaw`, `weeksExpanded`) " +
+                    "VALUES ('2026-1', '工程力学', 3, 3, 2, NULL, '1,3,5')"
+            )
+            legacy.version = 2
+        }
+
+        val migrated = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(AppDatabase.MIGRATION_2_3)
+            .allowMainThreadQueries()
+            .build()
+        try {
+            assertThat(migrated.appMeta().get("parseV")).isEqualTo("6")
+            assertThat(migrated.terms().observeActive().first()?.name).isEqualTo("旧学期")
+            val row = migrated.courses().observeByTerm("2026-1").first().single()
+            assertThat(row.name).isEqualTo("工程力学")
+            assertThat(row.weeksExpanded).isEqualTo("1,3,5")
+            assertThat(row.cancelled).isFalse()
         } finally {
             migrated.close()
             context.deleteDatabase(name)

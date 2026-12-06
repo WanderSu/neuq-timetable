@@ -25,7 +25,10 @@ class SecureStoreCookieStorage(context: Context) : CookieStorage {
     }
 
     override fun clear() {
-        SecureStore.remove(appContext, KEY)
+        /* 删除必须同步落盘；失败时抛给 CookieJar，不能留下「内存已清、磁盘还有」的假状态。 */
+        if (!SecureStore.removeChecked(appContext, KEY)) {
+            throw CookieStorageException("cookie storage clear failed")
+        }
     }
 
     companion object {

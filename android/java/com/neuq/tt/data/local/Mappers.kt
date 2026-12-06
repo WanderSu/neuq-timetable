@@ -45,6 +45,7 @@ object Mappers {
         startSlot = start,
         span = span,
         weeks = Weeks.parse(weeksExpanded ?: weeksRaw),
+        cancelled = cancelled,
     )
 
     fun Course.toEntity(termId: String): CourseEntity = CourseEntity(
@@ -60,6 +61,7 @@ object Mappers {
         span = span,
         weeksRaw = null,
         weeksExpanded = weeks.sorted().joinToString(","),
+        cancelled = cancelled,
     )
 
     fun GradeEntity.toDomain(): Grade = Grade(

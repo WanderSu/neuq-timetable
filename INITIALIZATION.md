@@ -19,7 +19,7 @@
 
 | 用途 | 接触对象 | 时机 |
 | --- | --- | --- |
-| 认证状态清理 | `SecureStore("jar")`、`SecureStore("jar_v2")`、`SecureStore("pwd")`、`CookieManager` 中 `ids.neuq.edu.cn` / `jwxt.neuq.edu.cn` 的 cookie | 本次安装首次初始化开始前，仅执行一次 |
+| 认证状态清理 | `SecureStore("jar")`、`SecureStore("jar_v2")`、`SecureStore("pwd")` 与 CookieJar 内存/持久化 Cookie | 本次安装首次初始化开始前，仅执行一次 |
 | Widget 快照更新 | 四组件读取的 `neuq_widget` 快照（键 `data`） | 核心同步成功后覆写 |
 | 提醒重排 | `neuq_reminders` / `neuq_exam_reminders` 中已登记的闹钟 | 核心同步成功后按新课表重排 |
 
@@ -81,7 +81,7 @@ INITIALIZED
 
 INCOMPLETE
   → 先尝试续跑，不立刻要用户登录：
-      ① probeSession 有效                → 自动继续未完成的核心步骤（不要求输密码）
+      ① probeSession 有效                → 自动重新执行核心请求链路（不要求输密码）
       ② 会话失效                          → 初始化页：预填学号、密码留空，要求显式登录
       （不读取已保存密码静默重登；「记住密码」只在 INITIALIZED 之后使用）
 
@@ -89,7 +89,7 @@ NOT_INITIALIZED
   → 初始化页：必须由用户显式输入学号 + 密码（见 2.5）
 ```
 
-`INCOMPLETE` 的重启默认不弹登录页；登录后从**未完成的那一步**继续，已成功的核心步骤不重跑。
+`INCOMPLETE` 的重启默认不弹登录页；登录后会重新执行核心请求链路，不保证从上次中断的步骤精确续跑。
 
 ### 2.4 判定式（以库为准，不看单一标记）
 
@@ -105,7 +105,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 
 `NOT_INITIALIZED` 推进到 `INITIALIZED` 的过程中，认证只能来自用户当次输入：
 
-1. 开始前清除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。**只在本次安装的首次初始化执行一次**；之后的失败重试不得再无条件清除刚建立的 Cookie 与密码。
+1. 开始前清除 `SecureStore("jar")`、`SecureStore("jar_v2")` 与 `SecureStore("pwd")`（认证清理，见 `ARCHITECTURE.md` §10）。**只在本次安装的首次初始化执行一次**；之后的失败重试不得再无条件清除刚建立的 Cookie 与密码。当前实现由 `FirstAuthCleanup` 在首次 `AuthRepository.login()` 调用 CAS 之前执行，同时清 CookieJar 内存与持久化，并在成功后写 `auth.firstCleanupAt`；清理失败时登录直接返回 `STORAGE`，不继续 CAS 请求。
 2. 不预填密码、不自动提交、不做「有旧密码就静默登录」。
 3. 旧 Cookie、旧 `pwd`、旧 localStorage 里的任何凭据都不能替代这次显式登录，也不作为「已登录」的证据。
 4. 用户勾选「记住密码」时，**在 CAS 登录成功后**才写入本次输入的密码，供 `INITIALIZED` 之后的静默重登使用；登录失败不保存。
@@ -117,18 +117,17 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 ```
 0. Application 启动 → AppGraph 初始化 DB / DataStore / 三个仓储
 1. InitCoordinator 计算状态：见第 2 节
-2. 需要初始化时，先清旧认证（只清认证，不动业务数据；**仅本次安装首次初始化执行一次**，重试不复清）
-   a. SecureStore.remove("jar")
-   b. SecureStore.remove("pwd")
-   c. CookieManager 定向删除 ids.neuq.edu.cn / jwxt.neuq.edu.cn 的 cookie
-   d. 不调用 CookieManager.removeAllCookies()：会顺带清掉其它站点的 cookie
-   e. 写 init.startedAt，state = INCOMPLETE
+2. 首次进入 NOT_INITIALIZED 且尚未写过一次性完成标记时，先清旧认证（只清认证，不动业务数据；后续登录失败重试不复清）
+   a. CookieJar.clear()：同时清内存与 `SecureStore("jar_v2")` 持久化
+   b. SecureStore.remove("jar")、SecureStore.remove("pwd")
+   c. 写 `auth.firstCleanupAt` 一次性完成标记
+   d. 清理失败 → 登录返回 STORAGE，不继续 CAS 请求，也不写完成标记
 3. 登录页：学号 + 密码由用户输入（不预填、不自动提交）；
    勾选「记住密码」时，在 CAS 登录成功后写 SecureStore.put("pwd", 本次输入)
 4. CAS 登录（语义见第 5 节）
 5. 核心步骤，逐项落结果：
    home（当前学期 / 教学周 / 姓名 / 学号）
-     → 学期列表（失败可按 home 学期名兜底）
+     → 学期列表（必须拿到带真实 id 的学期；失败不按 home 学期名猜测兜底）
      → 课表（先取 ids，再拉 courseTable；0 门课按失败处理）
    核心任一项失败 → 停在此处，state = INCOMPLETE，进初始化重试页，不写 completedAt
 6. 写库（单事务）：terms(active) / courses
@@ -141,7 +140,8 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 
 约束：
 
-- 第 5 步每步都落「成功/失败」事实；核心步骤之间不互相连带（学期列表失败可兜底），但核心失败整体停在初始化页。
+- 第 5 步每步都落「成功/失败」事实；核心步骤之间不互相连带，但核心失败整体停在初始化页。
+- 学期列表失败按核心失败处理，不进行无 `semester.id` 的猜测兜底；课表 POST 必须使用真实学期 id。
 - 第 6 步必须是事务，不允许「学期写进去了、课程写了一半」。
 - **先库后标记**：库提交成功但标记未写 → 下次启动判为 `INCOMPLETE`，按 `termId` 覆盖写，不会产生两套学期。
 - 第 8 步失败不回滚库、不改 state，只把条目写进 `sync.pendingSteps`；组件与提醒继续用上一次成功的内容。
@@ -154,8 +154,8 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 | 学号/密码错 | 核心 | 「账号或密码不正确」 | 不写库 | INCOMPLETE | 改密码重试 |
 | 认证页结构变化（找不到 `salt` / `execution` / `lt`） | 核心 | 「认证页结构异常，稍后重试」 | 不写库 | INCOMPLETE | 全流程重试 |
 | 网络不可达 / 超时（连接 20s、读 45s） | 核心 | 「网络不可用，请检查网络后重试」 | 不写库 | INCOMPLETE | 重试 |
-| 核心步骤中会话失效 | 核心 | 「登录状态已失效，请重新登录」 | 已成功的核心项保留 | INCOMPLETE | 用户显式登录后从未完成的那一步续跑，**不静默重登** |
-| 学期列表失败 | 核心（可兜底） | 无（按 home 学期名兜底） | 继续 | 不变 | 兜底也拿不到学期 → 按核心失败处理 |
+| 核心步骤中会话失效 | 核心 | 「登录状态已失效，请重新登录」 | 已成功的核心项保留 | INCOMPLETE | 用户显式登录后重新执行核心请求链路，**不静默重登** |
+| 学期列表失败 | 核心 | 无（严格失败） | 不继续 | INCOMPLETE | 不按 home 学期名猜测；重试核心请求 |
 | 课表为空（0 门课） | 核心 | 「本学期课表为空」 | **不写空课表**、不写快照 | INCOMPLETE | 允许重试 |
 | 课表拉取失败 | 核心 | 「读取课表失败（状态码）」 | 不写库 | INCOMPLETE | 重试 |
 | 写库失败（磁盘满 / 约束冲突） | 核心 | 「数据保存失败，请重试」 | 事务回滚，保持上一次状态 | INCOMPLETE | 重试 |
@@ -223,7 +223,7 @@ NOT_INITIALIZED⇔ 非 INITIALIZED ∧ init.startedAt == null ∧ 库内无业�
 | 空教室 | `classroom/apply/free.action` → `classroom/apply/free!search.action`，先 GET 建立会话再 POST | `data/remote/RoomParser` |
 | 凭据存储 | RSA 密钥在 Keystore，AES-GCM 密文进 `neuq_secure`，失败不降级明文 | `core/network/SecureStoreCookieStorage`（复用旧 `SecureStore`） |
 
-必须保留的行为：`ensureSession()` 的静默重登。会话一两天就失效，重新打登录页会让用户以为「数据丢了」；新实现在**已 `INITIALIZED`** 的前提下，遇到登录页先用 `SecureStore` 里的密码静默重登一次，再考虑提示用户。`NOT_INITIALIZED` 与 `INCOMPLETE` 没有这条路径（§2.3、§2.5）。
+必须保留的行为：`ensureSession()` 的静默重登。会话一两天就失效，重新打登录页会让用户以为「数据丢了」；新实现在**已 `INITIALIZED`** 的前提下，遇到登录页先用 `SecureStore` 里的密码静默重登一次，再考虑提示用户。`NOT_INITIALIZED` 与 `INCOMPLETE` 没有这条路径（§2.3、§2.5）。**当前状态：尚未实现；本轮不做密码记忆、自动重登或静默重登。**
 
 ### 5.1 尚未验证的能力
 
