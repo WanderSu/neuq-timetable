@@ -31,13 +31,27 @@ public class WidgetPreviewActivity extends Activity {
         mountToday(d);
         mountWeek(d);
         mountExam();
+        /* 今日与考试在桌面上都是 2×2：预览按半屏宽摆放，不被整屏拉成 4×2 的样子 */
+        sizeToHalfWidth(R.id.pv_today);
+        sizeToHalfWidth(R.id.pv_exam);
 
         TextView hint = (TextView) findViewById(R.id.pv_hint);
         if (hint != null) {
             hint.setText(d.valid()
-                ? "数据来自最近一次同步的快照；桌面上此刻看到的与上面一致。尺寸按 4×2 / 5×5 / 2×2 摆放。"
+                ? "数据来自最近一次同步的快照；桌面上此刻看到的与上面一致。尺寸按 2×2 / 4×4 / 2×2 摆放。"
                 : "还没有课表快照：先在 App 里登录同步一次，预览才会有内容。");
         }
+    }
+
+    /** 把预览槽位收成两列宽（对应桌面的 2×2），高度沿用布局里的 dp。 */
+    private void sizeToHalfWidth(int id) {
+        View slot = findViewById(id);
+        if (slot == null) return;
+        int density = Math.round(getResources().getDisplayMetrics().density);
+        int pad = 16 * density;
+        ViewGroup.LayoutParams lp = slot.getLayoutParams();
+        lp.width = Math.max(0, (getResources().getDisplayMetrics().widthPixels - pad * 2) / 2);
+        slot.setLayoutParams(lp);
     }
 
     /** 今日：inflate 真实列表布局，列表换成普通 adapter，每行仍用 widget_today_row + WidgetRow。 */

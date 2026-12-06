@@ -1476,7 +1476,6 @@ html[data-theme="dark"] .cpick{border-color:rgba(255,255,255,.28)}
         <div class="hint" id="remindDiag" style="margin-top:6px"></div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
           <button class="btn ghost sm" id="testNotify" style="flex:1">发一条测试通知</button>
-          <button class="btn ghost sm" id="openNotifSet" style="flex:1">打开通知设置</button>
         </div>
         <button class="btn ghost sm" id="channelSet" style="margin-top:8px">声音 / 震动 / 悬浮通知</button>
         <button class="btn ghost sm" id="exactAlarmBtn" style="margin-top:8px;display:none">授权精确闹钟</button>
@@ -3257,7 +3256,7 @@ $('#gTarget').onclick=openTargetGpa;
 
 /* ============ 更新说明 ============ */
 const NEWS_KEY='neuq_seen_ver';
-const APP_VER_FALLBACK='6.5.1';
+const APP_VER_FALLBACK='6.5.2';
 const CHANGELOG=window.NEUQ_CHANGELOG||{};
 function appVersion(){
   try{ if(window.Neuq&&Neuq.versionName){ const v=Neuq.versionName(); if(v) return String(v).trim(); } }catch(e){}
@@ -3334,20 +3333,13 @@ function checkUpdate(){
     })
     .catch(e=>done('检查失败：'+((e&&e.message)||'网络不可用')));
 }
-/* 发现新版本：普通更新用卡片，新框架版本用弹窗把差异讲清楚再由用户选择 */
+/* 发现新版本：在「我的」页给一张更新卡，下载完成后拉起系统安装器 */
 function showUpdateCard(tag,url,size,now,ch){
   const out=$('#meUpd'); if(!out) return;
   out.textContent='';
   const kind=isBetaVer(tag)?'测试版':'正式版';
-  /* 6.5.1 是旧框架最后一版，之后都是原生重构的新框架：包名相同但数据互不兼容，
-     体积也从不到 1 MB 涨到二十多 MB。升级前必须把代价讲清楚，并且允许用户暂不升级。 */
-  const nf=typeof isNewFramework==='function'&&isNewFramework(tag);
   const head='发现'+kind+' <b>'+esc(tag)+'</b>（当前 '+esc(now)+'）'+
     (size?' · '+(size/1048576).toFixed(1)+' MB':'');
-  const warn='<div style="margin-bottom:8px;padding:9px 10px;border-radius:8px;background:rgba(255,159,64,.12);border:1px solid rgba(255,159,64,.45);line-height:1.65">'+
-    '<b>这是新框架版本（原生重构）。</b>它与当前版本<b>数据不兼容</b>：升级后需要重新登录并重新同步，'+
-    '本机的手动补课、调课、外观设置等数据不会迁移；安装包也会从不到 1 MB 增大到约 20 MB。'+
-    '旧版本仍可继续使用，是否升级由你决定。</div>';
   const tipLine='<div class="hint" id="updTip" style="margin-top:6px">下载完成后会拉起系统安装器；国内网络会自动走加速镜像，某个源失败会换下一个。</div>';
   const start=(go)=>{
     const tip=$('#updTip');
@@ -3356,21 +3348,10 @@ function showUpdateCard(tag,url,size,now,ch){
     if(tip) tip.textContent='正在下载，请保持前台运行。';
     try{ Neuq.installUpdate(url, tag); }
     catch(e){
-      go.disabled=false; go.textContent=nf?'仍要升级并安装':'下载并安装';
+      go.disabled=false; go.textContent='下载并安装';
       if(tip) tip.textContent='发起下载失败：'+(e.message||e);
     }
   };
-  if(nf){
-    sheet('发现新框架版本 '+tag,
-      '<div style="margin-bottom:8px;line-height:1.6">'+head+'</div>'+warn+
-      '<button class="btn" id="updGo" style="width:100%;padding:11px 0">仍要升级并安装</button>'+tipLine,
-      [{t:'暂不升级，继续用当前版本',fn:()=>{
-        closeSheet();
-        out.textContent='已暂不升级，继续使用当前版本 '+now+'。需要时再点「检查更新」。';
-      }}]);
-    const go=$('#updGo'); if(go) go.onclick=()=>start(go);
-    return;
-  }
   const box=document.createElement('div');
   box.style.cssText='margin-top:8px';
   box.innerHTML='<div style="margin-bottom:8px;line-height:1.6">'+head+'</div>'+
@@ -4464,11 +4445,6 @@ $('#testNotify').onclick=()=>{
   const silent = st && typeof st.classImportance==='number' && st.classImportance>=0 && st.classImportance<4;
   if(silent){ toast('测试通知已发，但渠道不是高优先级，不会有声音/震动/悬浮——点「声音 / 震动 / 悬浮通知」调整'); return; }
   toast(CFG.remind?'已发测试通知，请检查通知栏':'测试通知已发出——但上课提醒总开关未开，这条只验证通知通道，真实提醒不会响');
-};
-$('#openNotifSet').onclick=()=>{
-  if(!window.Neuq||!Neuq.openNotifSettings) return toast('当前环境不支持通知设置');
-  Neuq.openNotifSettings();
-  setTimeout(updateNotifDiag, 800);
 };
 $('#channelSet').onclick=()=>{
   if(!window.Neuq||!Neuq.openChannelSettings) return toast('当前环境不支持渠道设置');

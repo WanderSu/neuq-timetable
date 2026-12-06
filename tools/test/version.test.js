@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const { parseVer, cmpVer, isBetaVer, isNewFramework } = require('../../android/assets/js/core.js');
+const { parseVer, cmpVer, isBetaVer } = require('../../android/assets/js/core.js');
 
 /* 这组用例守的是「新测试版能被老测试版发现」：
    旧实现只记 pre=true/false，6.4.2-beta2 与 6.4.2-beta1 被判为相等，
@@ -67,18 +67,4 @@ test('isBetaVer 认得预发布标记', () => {
   assert.equal(isBetaVer('6.4.2'), false);
   assert.equal(isBetaVer(''), false);
   assert.equal(isBetaVer(null), false);
-});
-
-/* 6.5.1 是旧框架最后一版；它之后的任何版本都来自原生重构，数据不兼容，
-   更新提示必须单独说明。6.5.1 自己与更早版本不算新框架。 */
-test('只有 6.5.1 之后的版本才算新框架', () => {
-  assert.equal(isNewFramework('6.5.1'), false);
-  assert.equal(isNewFramework('v6.5.1'), false);
-  assert.equal(isNewFramework('6.5.1-beta6'), false);
-  assert.equal(isNewFramework('6.5.0'), false);
-  assert.equal(isNewFramework('6.5.2'), true);
-  assert.equal(isNewFramework('v7.0.0'), true);
-  assert.equal(isNewFramework('7.0.0-beta1'), true);
-  assert.equal(isNewFramework(''), false);
-  assert.equal(isNewFramework(null), false);
 });
