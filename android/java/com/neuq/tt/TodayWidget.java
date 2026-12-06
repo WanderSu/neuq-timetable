@@ -320,7 +320,10 @@ public class TodayWidget extends AppWidgetProvider {
     static void save(Context c, String json) {
         WidgetTrace.add(c, "today.save", "jsonLength=" + (json == null ? -1 : json.length()));
         SharedPreferences sp = c.getSharedPreferences(P, Context.MODE_PRIVATE);
-        sp.edit().putString("data", json).apply();
+        /* 一次同步会推好几遍快照；内容没变就不再重写这二十多 KB 的 prefs */
+        if (json != null && !json.equals(sp.getString("data", ""))) {
+            sp.edit().putString("data", json).apply();
+        }
         refresh(c);
         WeekWidget.refresh(c);
         DaysWidget.refresh(c);

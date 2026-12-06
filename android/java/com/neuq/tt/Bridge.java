@@ -51,6 +51,23 @@ public class Bridge {
     private final ExecutorService pool = Executors.newFixedThreadPool(3);
     private final CookieJar jar = new CookieJar();
 
+    /**
+     * Cookie 落盘是 RSA 包装 + AES-GCM 加密 + SharedPreferences 写，单次几毫秒起步。
+     * 同步链路一次要发七八个请求，逐个请求都落盘会白烧 CPU 和 flash，
+     * 所以合并成一次延迟写：请求返回后只标记，600ms 内没有新请求再真正写盘。
+     */
+    private final java.util.concurrent.ScheduledExecutorService jarWriter =
+        Executors.newSingleThreadScheduledExecutor(r -> {
+            Thread t = new Thread(r, "jar-writer");
+            t.setDaemon(true);
+            return t;
+        });
+    private java.util.concurrent.ScheduledFuture<?> jarSaveTask;
+    private static final long JAR_SAVE_DELAY_MS = 600;
+
+    /** 版本号只在安装时变，设置页会反复问，缓存一次即可。 */
+    private volatile String cachedVersionName;
+
     private static final String UA =
         "Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
 
@@ -217,7 +234,30 @@ public class Bridge {
         }
     }
 
-    private void saveJar() {
+    /** 标记 Cookie 已变更；600ms 内的多次变更只落盘一次。 */
+    private synchronized void saveJar() {
+        if (jarSaveTask != null) jarSaveTask.cancel(false);
+        jarSaveTask = jarWriter.schedule(this::writeJar, JAR_SAVE_DELAY_MS,
+            java.util.concurrent.TimeUnit.MILLISECONDS);
+    }
+
+    /** 立即落盘（Activity 进后台/销毁前调用，避免延迟写被系统连进程一起杀掉）。 */
+    synchronized void flushJar() {
+        if (jarSaveTask == null) return;
+        jarSaveTask.cancel(false);
+        jarSaveTask = null;
+        writeJar();
+    }
+
+    /** 取消尚未执行的落盘（登出、清数据时用，避免把已清除的状态又写回去）。 */
+    private synchronized void cancelJarSave() {
+        if (jarSaveTask != null) {
+            jarSaveTask.cancel(false);
+            jarSaveTask = null;
+        }
+    }
+
+    private void writeJar() {
         SecureStore.putString(ctx, "jar", jar.dump());
     }
 
@@ -244,6 +284,7 @@ public class Bridge {
 
     @JavascriptInterface
     public void logout() {
+        cancelJarSave();
         jar.clear();
         SecureStore.remove(ctx, "jar");
         SecureStore.remove(ctx, "pwd");
@@ -268,6 +309,7 @@ public class Bridge {
 
     @JavascriptInterface
     public void clearAllLocalData() {
+        cancelJarSave();
         jar.clear();
         SecureStore.clear(ctx);
         sp.edit().clear().apply();
@@ -296,8 +338,12 @@ public class Bridge {
     /* ---------- 原生能力：主题 / 通知 / 组件 / 导出 ---------- */
     @JavascriptInterface
     public String versionName() {
+        /* 安装期不会变，Bridge 生命周期内缓存一次，省掉设置页重复的 PackageManager 查询 */
+        if (cachedVersionName != null) return cachedVersionName;
         try {
-            return ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+            String v = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0).versionName;
+            if (v != null) cachedVersionName = v;
+            return v == null ? "" : v;
         } catch (Throwable t) {
             return "";
         }

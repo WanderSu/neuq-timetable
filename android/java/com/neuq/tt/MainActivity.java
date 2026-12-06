@@ -7,10 +7,10 @@ import android.content.res.Configuration;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
-import android.view.DisplayCutout;
 import android.view.View;
 import android.view.Window;
 import android.view.WindowInsets;
+import android.view.WindowInsetsController;
 import android.view.WindowManager;
 import android.webkit.CookieManager;
 import android.webkit.ValueCallback;
@@ -59,6 +59,8 @@ public class MainActivity extends Activity {
 
         web = new WebView(this);
         setContentView(web);
+        /* 前台渲染优先：滚动、切页时不容易被系统降级成低优先级渲染进程 */
+        web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
         WebSettings st = web.getSettings();
         st.setJavaScriptEnabled(true);
         st.setDomStorageEnabled(true);
@@ -81,6 +83,8 @@ public class MainActivity extends Activity {
         st.setUserAgentString("Mozilla/5.0 (Linux; Android 13; Pixel 6) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36");
         /* 本地页面自己不发跨协议请求（教务走原生 Bridge.request），没必要放行混合内容 */
         st.setMixedContentMode(WebSettings.MIXED_CONTENT_NEVER_ALLOW);
+        /* 页面自带深浅色与透明底，禁止系统强制暗色，否则渐变背景会被压成灰黑 */
+        st.setAlgorithmicDarkeningAllowed(false);
         web.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_YES);
         /* 透明底：body 的渐变要能透到状态栏/导航栏后面 */
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -149,21 +153,24 @@ public class MainActivity extends Activity {
 
         int port = LocalServer.start(this);
         web.loadUrl("http://127.0.0.1:" + port + "/index.html");
+        /* decor 已 attach，这时再刷一次系统栏图标明暗，补上 onCreate 早期那次空跑 */
+        applyBars(dark);
     }
 
     /** 沉浸式系统栏：透明 + 按主题切换图标明暗。Bridge.setTheme 也会调这里。 */
-    @SuppressLint("NewApi")
     void applyBars(boolean dark) {
         Window win = getWindow();
         win.setStatusBarColor(Color.TRANSPARENT);
         win.setNavigationBarColor(Color.TRANSPARENT);
-        int f = View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN;
-        f |= View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
-        if (!dark) {
-            f |= View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
-            f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+        /* API 33 起 setSystemUiVisibility 已废弃，改用 WindowInsetsController 控制图标明暗。
+           必须从 decorView 取：PhoneWindow.getInsetsController() 在 attach 之前会抛 NPE。 */
+        WindowInsetsController c = win.getDecorView().getWindowInsetsController();
+        if (c != null) {
+            c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            int mask = WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+            c.setSystemBarsAppearance(dark ? 0 : mask, mask);
         }
-        win.getDecorView().setSystemUiVisibility(f);
         if (web != null) web.setBackgroundColor(Color.TRANSPARENT);
     }
 
@@ -203,9 +210,45 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        /* 延迟落盘的 Cookie 在后台前补写，避免进程被系统回收后会话丢失 */
+        if (bridge != null) bridge.flushJar();
+        if (web != null) {
+            web.onPause();
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
+        }
+    }
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        if (level >= TRIM_MEMORY_UI_HIDDEN && web != null) {
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_BOUND, true);
+        }
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (bridge != null) bridge.flushJar();
+        if (web != null) {
+            try {
+                web.loadUrl("about:blank");
+                web.clearHistory();
+                web.removeAllViews();
+                web.destroy();
+            } catch (Throwable ignored) {}
+            web = null;
+        }
+        super.onDestroy();
+    }
+
+    @Override
     protected void onResume() {
         super.onResume();
         if (web != null) {
+            web.onResume();
+            web.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false);
             boolean sys = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
             web.evaluateJavascript("window.__sysThemeChanged&&window.__sysThemeChanged(" + sys + ")", null);
             web.evaluateJavascript("window.__refreshBatteryOptUI&&window.__refreshBatteryOptUI()", null);
